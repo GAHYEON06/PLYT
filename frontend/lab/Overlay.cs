@@ -18,8 +18,43 @@ class Overlay : Form {
     [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr handle,uint mode);
     [StructLayout(LayoutKind.Sequential)] struct RECT {public int x,y,right,bottom;}
     bool picking=true;
-    Point? start;
-    Rectangle selection;
+    readonly string mode;
+    readonly double ratio;
+    IntPtr content;
+    delegate bool ChildProc(IntPtr h,IntPtr data);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent,ChildProc cb,IntPtr data);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h,System.Text.StringBuilder name,int capacity);
+    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h,int key,out RECT rect,int size);
+    static Rectangle Rect(RECT r){return Rectangle.FromLTRB(r.x,r.y,r.right,r.bottom);}
+    static Rectangle Frame(IntPtr h, RECT fallback){
+        RECT r;
+        return DwmGetWindowAttribute(h,9,out r,16)==0?Rect(r):Rect(fallback);
+    }
+    Rectangle Locate(Point click){
+        if(mode=="monitor")return Screen.FromPoint(click).Bounds;
+        RECT r;
+        if(!GetWindowRect(target,out r))return Rectangle.Empty;
+        Rectangle frame=Frame(target,r);
+        if(mode!="browser")return frame;
+        Rectangle best=Rectangle.Empty;
+        double score=0.1;
+        EnumChildWindows(target,delegate(IntPtr child,IntPtr data){
+            RECT inner;
+            var name=new System.Text.StringBuilder(128);
+            GetClassName(child,name,128);
+            if(!name.ToString().StartsWith("Chrome_RenderWidgetHostHWND")||!IsWindowVisible(child)||!GetWindowRect(child,out inner))return true;
+            var rect=Rectangle.Intersect(frame,Rect(inner));
+            if(rect.Width<60||rect.Height<60||!rect.Contains(click))return true;
+            double diff=Math.Abs((double)rect.Width/rect.Height/ratio-1);
+            if(diff<score){score=diff;best=rect;content=child;}
+            return true;
+        },IntPtr.Zero);
+        if(!best.IsEmpty)return best;
+        // For browsers without an exposed render child, fit a bottom-aligned viewport.
+        int height=Math.Min(frame.Height,(int)Math.Round(frame.Width/ratio));
+        int width=Math.Min(frame.Width,(int)Math.Round(height*ratio));
+        return new Rectangle(frame.Left+(frame.Width-width)/2,frame.Bottom-height,width,height);
+    }
     IntPtr target;
     RECT original;
     Bitmap bitmap;
@@ -33,7 +68,8 @@ class Overlay : Form {
         if(!picking&&m.Msg==0x84){m.Result=new IntPtr(-1);return;}
         base.WndProc(ref m);
     }
-    Overlay(){
+    Overlay(string surface,double aspect){
+        mode=surface;ratio=aspect;
         Text="PLYT Ink";
         AutoScaleMode=AutoScaleMode.None;
         FormBorderStyle=FormBorderStyle.None;
@@ -46,19 +82,14 @@ class Overlay : Form {
         Cursor=Cursors.Cross;
         Bounds=SystemInformation.VirtualScreen;
         KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape) Close();};
-        MouseDown+=(s,e)=>{if(e.Button!=MouseButtons.Left){Close();return;}start=e.Location;};
-        MouseMove+=(s,e)=>{
-            if(!start.HasValue)return;
-            Point a=start.Value;
-            selection=Rectangle.FromLTRB(Math.Min(a.X,e.X),Math.Min(a.Y,e.Y),Math.Max(a.X,e.X),Math.Max(a.Y,e.Y));
-            Invalidate();
-        };
         MouseUp+=(s,e)=>{
-            if(!picking||selection.Width<60||selection.Height<60){Close();return;}
-            var rect=RectangleToScreen(selection);
+            if(!picking||e.Button!=MouseButtons.Left){Close();return;}
+            Point click=PointToScreen(e.Location);
             Hide();
-            target=GetAncestor(WindowFromPoint(new Point(rect.Left+rect.Width/2,rect.Top+rect.Height/2)),2);
+            target=GetAncestor(WindowFromPoint(click),2);
             if(target==IntPtr.Zero||!GetWindowRect(target,out original)){Close();return;}
+            var rect=Locate(click);
+            if(!rect.Contains(click)||rect.Width<60||rect.Height<60){Close();return;}
             picking=false;
             Opacity=1;
             BackColor=TransparencyKey=Color.FromArgb(1,2,3);
@@ -68,12 +99,24 @@ class Overlay : Form {
             Show();
             SetWindowDisplayAffinity(Handle,0x11);
             RegisterHotKey(Handle,1,6,(uint)Keys.F8);
-            Console.WriteLine("ready");
+            Console.WriteLine(mode=="browser" && content==IntPtr.Zero?"estimated":"ready");
             check.Start();
         };
         check.Tick+=(s,e)=>{
             RECT r;
-            if(!GetWindowRect(target,out r)||!IsWindowVisible(target)||IsIconic(target)||!original.Equals(r)){Close();return;}
+            if(!GetWindowRect(target,out r)||!IsWindowVisible(target)||IsIconic(target)){Close();return;}
+            if(mode=="monitor")return;
+            if(content!=IntPtr.Zero){
+                RECT inner;
+                if(!IsWindowVisible(content)||!GetWindowRect(content,out inner)){Close();return;}
+                Rectangle next=Rectangle.Intersect(Frame(target,r),Rect(inner));
+                if(next.Width<60||next.Height<60){Close();return;}
+                if(Bounds!=next)Bounds=next;
+            }else if(!original.Equals(r)){
+                if(mode=="browser"&&(r.right-r.x!=original.right-original.x||r.bottom-r.y!=original.bottom-original.y)){Close();return;}
+                Bounds=mode=="browser"?new Rectangle(Left+r.x-original.x,Top+r.y-original.y,Width,Height):Frame(target,r);
+            }
+            original=r;
         };
         Shown+=(s,e)=>Task.Run(()=>{
             try{
@@ -94,15 +137,17 @@ class Overlay : Form {
     protected override void OnPaint(PaintEventArgs e){
         if(picking){
             using(var font=new Font("Malgun Gothic",20,FontStyle.Bold))
-            e.Graphics.DrawString("PLYT   원본의 영상 영역을 드래그하세요   ·   Esc 취소",font,Brushes.White,40,40);
-            e.Graphics.DrawRectangle(Pens.Aqua,selection);
+            e.Graphics.DrawString("PLYT   공유 중인 원본 안쪽을 한 번 클릭하세요   ·   Esc 취소",font,Brushes.White,40,40);
+
         }else if(bitmap!=null){
             e.Graphics.InterpolationMode=InterpolationMode.NearestNeighbor;
             e.Graphics.DrawImage(bitmap,ClientRectangle);
         }
     }
-    [STAThread] static void Main(){
+    [STAThread] static void Main(string[] args){
         try{SetProcessDpiAwarenessContext(new IntPtr(-4));}catch{SetProcessDPIAware();}
-        Application.Run(new Overlay());
+        double ratio;
+        if(args.Length!=2||!double.TryParse(args[1],System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out ratio)||!(ratio>0 && ratio<100))return;
+        Application.Run(new Overlay(args[0],ratio));
     }
 }

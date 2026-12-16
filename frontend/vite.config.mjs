@@ -15,13 +15,14 @@ export default {
         });
         const attach = roomServer(randomUUID);
         server.httpServer.on("upgrade", (req, socket, head) => {
-          if (req.url != "/lab-room" && req.url != "/lab-ink") return;
+          if (req.url != "/lab-room" && req.url?.split("?")[0] != "/lab-ink")
+            return;
           if (
             !req.headers.origin ||
             new URL(req.headers.origin).host !== req.headers.host
           )
             return socket.destroy();
-          if (req.url === "/lab-ink")
+          if (req.url?.split("?")[0] === "/lab-ink")
             return ink.handleUpgrade(req, socket, head, (ws) =>
               openOverlay(req, ws),
             );

@@ -17,6 +17,16 @@ export async function openOverlay(req, ws) {
     ws.close(1008);
     return;
   }
+  const params = new URL(req.url, "http://localhost").searchParams;
+  const surface = params.get("surface"),
+    aspect = Number(params.get("aspect"));
+  if (
+    !["browser", "window", "monitor"].includes(surface) ||
+    !(aspect > 0 && aspect < 100)
+  ) {
+    ws.close(1008);
+    return;
+  }
   busy = true;
   let dir, child;
   try {
@@ -36,16 +46,16 @@ export async function openOverlay(req, ws) {
       { windowsHide: true },
     );
     if (ws.readyState !== 1) return;
-    child = spawn(exe, [], { windowsHide: true });
+    child = spawn(exe, [surface, String(aspect)], { windowsHide: true });
     child.stdin.on("error", () => ws.close());
     const stop = () => {
       if (!child.killed) child.kill();
     };
     ws.once("close", stop);
     const timeout = setTimeout(stop, 30000);
-    child.stdout.once("data", () => {
+    child.stdout.once("data", (data) => {
       clearTimeout(timeout);
-      if (ws.readyState === 1) ws.send("ready");
+      if (ws.readyState === 1) ws.send(data.toString().trim());
     });
     ws.on("message", (data) => {
       if (!child.stdin.writableNeedDrain && data.length < 3000000)

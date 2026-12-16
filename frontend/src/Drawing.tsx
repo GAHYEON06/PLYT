@@ -31,6 +31,7 @@ export function Drawing({
   const [width, setWidth] = useState(5);
   const lines = useRef<Stroke[]>([]);
   const active = useRef<{ pointer: number; line: Stroke } | null>(null);
+  const effect = useRef<InkEvent | null>(null);
   const [burst, setBurst] = useState<InkEvent | null>(null);
   const [, refresh] = useState(0);
   function box() {
@@ -77,6 +78,17 @@ export function Drawing({
       }
       ctx.stroke();
     }
+    const fx = effect.current;
+    if (fx?.at) {
+      ctx.font = "60px Segoe UI Emoji";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        fx.effect === "먹물" ? "⚫" : "🪨",
+        b.left + b.width * fx.at.x,
+        b.top + b.height * fx.at.y,
+      );
+    }
     ctx.restore();
     c.dispatchEvent(new Event("inkpaint", { bubbles: true }));
   }
@@ -92,7 +104,10 @@ export function Drawing({
         ...lines.current.filter((l) => l.id !== e.stroke!.id).slice(-99),
         e.stroke,
       ];
-    if (e.effect) setBurst(e);
+    if (e.clear || e.effect) {
+      effect.current = e.effect ? e : null;
+      setBurst(effect.current);
+    }
     paint();
   }
   function publish(e: InkEvent) {
@@ -114,7 +129,11 @@ export function Drawing({
   }, [video]);
   useEffect(() => {
     if (!burst) return;
-    const t = setTimeout(() => setBurst(null), 1500);
+    const t = setTimeout(() => {
+      effect.current = null;
+      setBurst(null);
+      paint();
+    }, 1500);
     return () => clearTimeout(t);
   }, [burst]);
   function sample(e: PointerEvent<HTMLCanvasElement>) {
@@ -181,17 +200,6 @@ export function Drawing({
         onLostPointerCapture={end}
         onPointerCancel={end}
       />
-      {burst?.at && b && (
-        <span
-          className="burst"
-          style={{
-            left: b.left + b.width * burst.at.x,
-            top: b.top + b.height * burst.at.y,
-          }}
-        >
-          {burst.effect === "먹물" ? "⚫" : "🪨"}
-        </span>
-      )}
       <div className="tools">
         {["펜", "지우개", "먹물", "돌", "재생 조작"].map((t) => (
           <button

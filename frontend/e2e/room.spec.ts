@@ -111,7 +111,7 @@ test("실시간 버퍼, 과거 영상, 클립 저장과 새로고침", async ({ 
 test("원본 표시용 그림 레이어는 검은 여백과 공유 영상 자체를 제외한다", async ({
   page,
 }) => {
-  await page.routeWebSocket("**/lab-ink", (ws) => {
+  await page.routeWebSocket("**/lab-ink?**", (ws) => {
     ws.send("ready");
     ws.onMessage((data) => {
       if (Buffer.isBuffer(data))

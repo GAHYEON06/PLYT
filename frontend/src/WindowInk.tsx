@@ -18,10 +18,22 @@ export function WindowInk({
       conn.current.close();
       return;
     }
+    const source = stage.current?.querySelector("video");
+    const track = (
+      source?.srcObject as MediaStream | null
+    )?.getVideoTracks()[0];
+    if (!source?.videoWidth || !track) {
+      set("failed");
+      return;
+    }
+    const mode = track.getSettings().displaySurface ?? "window";
     const socket = new WebSocket(
       (location.protocol === "https:" ? "wss://" : "ws://") +
         location.host +
-        "/lab-ink",
+        "/lab-ink?surface=" +
+        mode +
+        "&aspect=" +
+        source.videoWidth / source.videoHeight,
     );
     conn.current = socket;
     set("select");
@@ -35,9 +47,9 @@ export function WindowInk({
     root.addEventListener("inkpaint", changed);
     const close = () => socket.close();
     window.addEventListener("pagehide", close);
-    socket.onmessage = () => {
+    socket.onmessage = (e) => {
       ready = true;
-      set("ready");
+      set(e.data === "estimated" ? "estimated" : "ready");
     };
     const timer = setInterval(() => {
       if (
@@ -96,18 +108,20 @@ export function WindowInk({
   return (
     <div>
       <button onClick={connect}>
-        {state === "ready" || state === "select"
+        {state === "estimated" || state === "ready" || state === "select"
           ? "원본 표시 끄기"
           : "원본 창에 그리기"}
       </button>
       <p role="status">
-        {state === "ready"
-          ? "원본 표시 중 · Ctrl + Alt + F8로 종료 · 다른 창으로 전환하기 전에 꺼주세요."
-          : state === "select"
-            ? "화면이 어두워지면 원본 탭의 내용 영역만 드래그하세요. Esc 취소"
-            : state === "failed"
-              ? "연결 실패 또는 취소 · Windows localhost에서 개발 서버를 다시 확인하세요."
-              : "Windows 전용 · 원본 창과 PLYT를 나란히 놓고, 탭 공유 시 주소창을 제외한 내용만 지정하세요. 방 참여자의 그림도 표시됩니다."}
+        {state === "estimated"
+          ? "탭 크기를 영상 비율로 추정했어요. 위치가 맞지 않으면 창 전체 공유로 바꿔주세요."
+          : state === "ready"
+            ? "원본 표시 중 · Ctrl + Alt + F8로 종료 · 다른 창으로 전환하기 전에 꺼주세요."
+            : state === "select"
+              ? "어두워지면 공유 중인 원본 안쪽을 한 번 클릭하세요. Esc 취소"
+              : state === "failed"
+                ? "연결 실패 또는 취소 · Windows localhost에서 개발 서버를 다시 확인하세요."
+                : "Windows 전용 · 원본 창과 PLYT를 나란히 놓고, 원본 안쪽을 한 번 클릭하면 됩니다. 방 참여자의 그림도 표시됩니다."}
       </p>
     </div>
   );
