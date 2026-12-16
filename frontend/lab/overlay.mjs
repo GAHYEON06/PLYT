@@ -53,12 +53,31 @@ export async function openOverlay(req, ws) {
     };
     ws.once("close", stop);
     const timeout = setTimeout(stop, 30000);
-    child.stdout.once("data", (data) => {
-      clearTimeout(timeout);
-      if (ws.readyState === 1) ws.send(data.toString().trim());
+    let phase = "start";
+    child.stdout.on("data", (data) => {
+      const msg = data.toString().trim();
+      if (msg === "ready" || msg === "estimated") {
+        clearTimeout(timeout);
+        phase = "ink";
+      }
+      if (msg === "probe") phase = "probe";
+      if (ws.readyState === 1) ws.send(msg);
     });
-    ws.on("message", (data) => {
-      if (!child.stdin.writableNeedDrain && data.length < 3000000)
+    ws.on("message", (data, binary) => {
+      if (
+        phase === "probe" &&
+        !binary &&
+        data.length < 18000 &&
+        /^[a-zA-Z0-9+/=]*[|][a-zA-Z0-9+/=]+$/.test(data.toString())
+      ) {
+        phase = "matching";
+        child.stdin.write(data.toString() + "\n");
+      } else if (
+        phase === "ink" &&
+        binary &&
+        !child.stdin.writableNeedDrain &&
+        data.length < 3000000
+      )
         child.stdin.write(data.toString("base64") + "\n");
     });
     await new Promise((resolve) => {

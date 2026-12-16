@@ -112,8 +112,13 @@ test("원본 표시용 그림 레이어는 검은 여백과 공유 영상 자체
   page,
 }) => {
   await page.routeWebSocket("**/lab-ink?**", (ws) => {
-    ws.send("ready");
+    ws.send("probe");
     ws.onMessage((data) => {
+      if (typeof data === "string") {
+        expect(data.split("|")[1].length).toBeGreaterThan(13000);
+        ws.send("ready");
+        return;
+      }
       if (Buffer.isBuffer(data))
         page
           .evaluate(async (base) => {
@@ -136,7 +141,7 @@ test("원본 표시용 그림 레이어는 검은 여백과 공유 영상 자체
   });
   await page.goto("/");
   await fake(page);
-  await btn(page, "원본 창에 그리기").click();
+  await expect(page.getByText(/원본 표시 중/)).toBeVisible();
   await draw(page);
   await expect(page.locator("body")).toHaveAttribute("data-ink", "ok");
   await btn(page, "원본 표시 끄기").click();

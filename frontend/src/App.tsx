@@ -190,6 +190,12 @@ export function App() {
         화면은 송출 버튼을 눌러야 공유돼요.
       </p>
       <RoomPanel room={room} />
+      {import.meta.env.DEV && !local && !room.remote && (
+        <p>
+          Windows에서 공유를 시작하면 원본 창을 자동으로 찾습니다. 방 참여자의
+          그림과 효과도 원본 위에 보입니다.
+        </p>
+      )}
       <section>
         <button disabled={busy || saving || !!room.remote} onClick={capture}>
           화면 공유 미리보기
