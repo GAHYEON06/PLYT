@@ -1,16 +1,207 @@
-body{background:#10121b;color:#eef1ff;font:16px/1.55 system-ui,sans-serif}
-main{max-width:880px;margin:auto;padding:4vw}
-header{color:#52f4d0;font-weight:700;letter-spacing:.13em}
-h1{font-size:clamp(22px,4vw,34px);margin-bottom:0}
-p{color:#b9bed2}
-section{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:16px 0}
-button,::file-selector-button{border:0;background:#30364b;color:white;border-radius:8px;cursor:pointer;padding:10px 14px;font:inherit}
-button:first-child,button[aria-pressed=true],article button{background:#52f4d0;color:#10121b;font-weight:700}
-button:disabled{opacity:.45;cursor:default}
-.stage{background:#06070b;aspect-ratio:16/9;position:relative}
-video,svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-svg{touch-action:none}
-input{max-width:100%;accent-color:#52f4d0}
-input[type=range]{display:block;width:100%;margin:12px 0 20px}
-article{padding:20px;background:#1b1e2c;border-radius:12px}
-h2{margin:0;font-size:20px}
+body {
+  background: #10121b;
+  color: #eef1ff;
+  font:
+    16px/1.55 system-ui,
+    sans-serif;
+}
+main {
+  max-width: 880px;
+  margin: auto;
+  padding: 4vw;
+}
+header {
+  color: #52f4d0;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+h1 {
+  font-size: clamp(22px, 4vw, 34px);
+  margin-bottom: 0;
+}
+p {
+  color: #b9bed2;
+}
+section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+button,
+::file-selector-button {
+  border: 0;
+  background: #30364b;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 10px 14px;
+  font: inherit;
+}
+button[aria-pressed="true"],
+article button {
+  background: #52f4d0;
+  color: #10121b;
+  font-weight: 700;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.stage {
+  background: #06070b;
+  aspect-ratio: 16/9;
+  position: relative;
+}
+video,
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+svg {
+  touch-action: none;
+}
+input {
+  max-width: 100%;
+  accent-color: #52f4d0;
+}
+input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 12px 0 20px;
+}
+article {
+  padding: 20px;
+  background: #1b1e2c;
+  border-radius: 12px;
+}
+h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.player {
+  padding-bottom: 124px;
+  background: #090d16;
+}
+.player:fullscreen {
+  padding: 0;
+  display: grid;
+  align-items: center;
+}
+.player:fullscreen .stage {
+  height: calc(100dvh - 130px);
+  width: 100%;
+  aspect-ratio: auto;
+  margin-bottom: 130px;
+}
+.tools {
+  position: absolute;
+  top: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px;
+}
+.tools input[type="range"] {
+  width: 84px;
+  margin: 0;
+}
+.tools button {
+  padding: 8px 12px;
+  background: #30364b;
+  color: white;
+}
+.tools button[aria-pressed="true"] {
+  background: #52f4d0;
+  color: #10121b;
+}
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.burst,
+.hint,
+.cheer {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.burst {
+  font-size: 4rem;
+}
+.hint,
+.cheer {
+  left: 50%;
+  top: 50%;
+  color: #75859a;
+  text-align: center;
+}
+.cheer {
+  z-index: 4;
+  top: 30%;
+  padding: 12px;
+  background: #171e39;
+  color: white;
+}
+.stage .pip {
+  width: 28%;
+  height: 28%;
+  left: auto;
+  bottom: auto;
+  z-index: 3;
+  border: 1px solid cyan;
+  background: black;
+}
+article video {
+  position: static;
+  max-height: 250px;
+}
+form {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+input:not([type="range"], [type="color"], [type="file"]),
+select {
+  background: #10121b;
+  border: 1px solid #505977;
+  color: white;
+  border-radius: 6px;
+  padding: 10px;
+  font: inherit;
+  box-sizing: border-box;
+}
+.chat {
+  max-height: 180px;
+  overflow: auto;
+}
+article {
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+}
+a {
+  color: #52f4d0;
+}
+@media (max-width: 600px) {
+  .player {
+    padding-bottom: 165px;
+  }
+  .tools button {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .tools {
+    padding: 6px;
+  }
+}

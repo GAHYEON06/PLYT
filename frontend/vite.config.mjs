@@ -1,0 +1,24 @@
+import { WebSocketServer } from "ws";
+import { randomUUID } from "node:crypto";
+import { roomServer } from "./lab/rooms.mjs";
+export default {
+  plugins: [
+    {
+      name: "plyt-local-rooms",
+      apply: "serve",
+      configureServer(server) {
+        const wss = new WebSocketServer({ noServer: true, maxPayload: 160000 });
+        const attach = roomServer(randomUUID);
+        server.httpServer.on("upgrade", (req, socket, head) => {
+          if (req.url != "/lab-room") return;
+          if (
+            !req.headers.origin ||
+            new URL(req.headers.origin).host !== req.headers.host
+          )
+            return socket.destroy();
+          wss.handleUpgrade(req, socket, head, (ws) => attach(ws));
+        });
+      },
+    },
+  ],
+};

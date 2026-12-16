@@ -1,0 +1,109 @@
+import { test, expect, type Page } from "@playwright/test";
+const btn = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+async function draw(p: Page) {
+  await p.locator("canvas").scrollIntoViewIfNeeded();
+  const b = (await p.locator("canvas").boundingBox())!;
+  await p.mouse.move(b.x + 80, b.y + 70);
+  await p.mouse.down();
+  await p.mouse.move(b.x + 150, b.y + 70, { steps: 10 });
+  await p.mouse.up();
+}
+const painted = (p: Page) =>
+  p
+    .locator("canvas")
+    .evaluate(
+      (c: HTMLCanvasElement) =>
+        c.getContext("2d")!.getImageData(80, 70, 1, 1).data[3] > 0,
+    );
+async function fake(p: Page) {
+  await p.evaluate(() => {
+    navigator.mediaDevices.getDisplayMedia = async () => {
+      const c = document.createElement("canvas");
+      c.width = 640;
+      c.height = 360;
+      const ctx = c.getContext("2d")!;
+      setInterval(() => {
+        ctx.fillStyle = "teal";
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.fillStyle = "white";
+        ctx.fillText(String(Date.now()), 30, 40);
+      }, 40);
+      return c.captureStream(25);
+    };
+  });
+  await btn(p, "화면 공유 미리보기").click();
+}
+test("빈 화면과 미리보기에서 선·점 그리기, 취소, 삭제", async ({ page: p }) => {
+  await p.goto("/");
+  await draw(p);
+  expect(await painted(p)).toBeTruthy();
+  await btn(p, "한 획 취소").click();
+  expect(await painted(p)).toBeFalsy();
+  await fake(p);
+  await expect(btn(p, "종료")).toBeVisible();
+  await p.locator("canvas").click({ position: { x: 80, y: 70 } });
+  expect(await painted(p)).toBeTruthy();
+  await btn(p, "전체 지우기").click();
+  expect(await painted(p)).toBeFalsy();
+});
+test("두 브라우저 방, 채팅, 드로잉, WebRTC, 미션, 연결 종료", async ({
+  page: p,
+  browser,
+}) => {
+  const q = await browser.newPage();
+  await p.goto("/");
+  await btn(p, "방 만들기").click();
+  await expect(btn(p, "보내기")).toBeVisible();
+  await q.goto(p.url());
+  await expect(q.getByText(/테스트 방 · 2명/)).toBeVisible();
+  await p.getByPlaceholder("메시지", { exact: true }).fill("반가워");
+  await btn(p, "보내기").click();
+  await expect(q.getByRole("log")).toContainText("반가워");
+  await draw(q);
+  await expect.poll(() => painted(p)).toBeTruthy();
+  await fake(p);
+  await btn(p, "이 방에 송출").click();
+  await expect
+    .poll(
+      () =>
+        q
+          .locator("video")
+          .first()
+          .evaluate((v: HTMLVideoElement) => v.videoWidth),
+      { timeout: 10000 },
+    )
+    .toBeGreaterThan(0);
+  await q.getByPlaceholder("미션 내용").fill("점프");
+  await btn(q, "미션 제안").click();
+  await btn(p, "수락").click();
+  await btn(q, "성공").click();
+  await expect(p.getByRole("log")).toContainText("점프 · 성공");
+  await btn(p, "효과 차단").click();
+  await expect(btn(q, "펜")).toBeDisabled();
+  await btn(p, "송출 중지").click();
+  await expect(btn(q, "소리 켜기")).toHaveCount(0);
+  await q.close();
+});
+test("실시간 버퍼, 과거 영상, 클립 저장과 새로고침", async ({ page: p }) => {
+  await p.goto("/");
+  await fake(p);
+  await btn(p, "로컬 되감기 시작").click();
+  await expect(btn(p, "35초 뒤로")).toBeEnabled({ timeout: 15000 });
+  await btn(p, "35초 뒤로").click();
+  await expect(p.locator("video.pip")).toBeVisible();
+  await p.getByPlaceholder("클립 제목").fill("첫 장면");
+  await btn(p, "클립 저장").click();
+  await expect(p.getByText("보관함에 저장했어요.")).toBeVisible({
+    timeout: 10000,
+  });
+  await p.reload();
+  await expect(p.getByText("첫 장면")).toBeVisible();
+  await expect
+    .poll(() =>
+      p
+        .locator("article video")
+        .evaluate((v: HTMLVideoElement) => v.videoWidth),
+    )
+    .toBeGreaterThan(0);
+});
