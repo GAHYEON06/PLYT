@@ -107,3 +107,37 @@ test("실시간 버퍼, 과거 영상, 클립 저장과 새로고침", async ({ 
     )
     .toBeGreaterThan(0);
 });
+
+test("원본 표시용 그림 레이어는 검은 여백과 공유 영상 자체를 제외한다", async ({
+  page,
+}) => {
+  await page.routeWebSocket("**/lab-ink", (ws) => {
+    ws.send("ready");
+    ws.onMessage((data) => {
+      if (Buffer.isBuffer(data))
+        page
+          .evaluate(async (base) => {
+            const img = new Image();
+            img.src = "data:image/png;base64," + base;
+            await img.decode();
+            const c = document.createElement("canvas");
+            c.width = img.width;
+            c.height = img.height;
+            const g = c.getContext("2d")!;
+            g.drawImage(img, 0, 0);
+            if (
+              g.getImageData(80, 70, 1, 1).data[3] > 0 &&
+              g.getImageData(30, 30, 1, 1).data[3] === 0
+            )
+              c.ownerDocument.body.dataset.ink = "ok";
+          }, data.toString("base64"))
+          .catch(() => {});
+    });
+  });
+  await page.goto("/");
+  await fake(page);
+  await btn(page, "원본 창에 그리기").click();
+  await draw(page);
+  await expect(page.locator("body")).toHaveAttribute("data-ink", "ok");
+  await btn(page, "원본 표시 끄기").click();
+});

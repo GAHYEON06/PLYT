@@ -78,6 +78,7 @@ export function Drawing({
       ctx.stroke();
     }
     ctx.restore();
+    c.dispatchEvent(new Event("inkpaint", { bubbles: true }));
   }
   function apply(e: InkEvent) {
     if (e.clear) {

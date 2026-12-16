@@ -1,3 +1,4 @@
+import { WindowInk } from "./WindowInk";
 import { useEffect, useRef, useState } from "react";
 import { Drawing } from "./Drawing";
 import { RoomPanel, useRoom } from "./room";
@@ -217,6 +218,9 @@ export function App() {
         {host && <button onClick={reset}>송출 중지</button>}
       </section>
       <p role="status">{msg}</p>
+      {import.meta.env.DEV && local && !locked && !room.remote && (
+        <WindowInk key={epoch} stage={stage} />
+      )}
       <div ref={stage} className="player">
         <div className="stage">
           <video
