@@ -1,5 +1,5 @@
 // Ephemeral development fixture. No passwords, production accounts or permanent storage.
-export function roomServer(uuid) {
+export function roomServer(uuid, env, members, deliver) {
   const rooms = new Map();
   const send = (ws, data) => {
     if (ws.readyState === 1) ws.send(JSON.stringify(data));
@@ -7,6 +7,43 @@ export function roomServer(uuid) {
   const short = (s, n = 200) =>
     typeof s === "string" ? s.trim().slice(0, n) : "";
   return (ws) => {
+    const ticket = uuid();
+    let checking = false,
+      timer;
+    const member = {
+      replay: uuid(),
+      ticket,
+      room: null,
+      start() {
+        if (!room || room.host) return false;
+        room.host = id;
+        room.enabled = true;
+        sync();
+        return true;
+      },
+      stop() {
+        if (room?.host === id) {
+          room.host = "";
+          room.enabled = true;
+          room.missions = [];
+          sync();
+        }
+      },
+    };
+    async function account(token) {
+      if (typeof token !== "string" || !token || token.length > 4096) return;
+      const res = await fetch(
+        (env.PLYT_API_TARGET || "http://127.0.0.1:18082") + "/api/me",
+        {
+          headers: { Authorization: "Bearer " + token },
+          signal: AbortSignal.timeout(5000),
+        },
+      );
+      if (res.ok) {
+        const body = await res.json();
+        return body.data ?? body;
+      }
+    }
     let room,
       id = uuid(),
       name = "",
@@ -31,23 +68,28 @@ export function roomServer(uuid) {
     }
     function leave() {
       if (!room) return;
+      clearInterval(timer);
+      members.delete(ticket);
+      member.disconnect?.();
       room.peers.delete(id);
       if (room.host === id) {
         room.host = "";
+        room.enabled = true;
         room.missions = [];
       }
       sync();
       if (!room.peers.size) {
         const old = room;
         setTimeout(() => {
-          if (!old.peers.size) rooms.delete(old.key);
+          if (!old.peers.size && rooms.get(old.key) === old)
+            rooms.delete(old.key);
         }, 600000).unref();
       }
       room = null;
     }
     ws.on("error", () => ws.terminate());
     ws.on("close", leave);
-    ws.on("message", (data) => {
+    ws.on("message", async (data) => {
       let m;
       try {
         m = JSON.parse(data.toString());
@@ -58,7 +100,16 @@ export function roomServer(uuid) {
       if (m.type === "join") {
         const key = short(m.key, 64);
         if (!/^[a-zA-Z0-9_-]{6,64}$/.test(key)) return;
-        leave();
+        if (checking || room) return;
+        checking = true;
+        const person = await account(m.token).catch(() => null);
+        if (ws.readyState !== 1) return;
+        if (!person?.id || !person.name) return ws.close(4401);
+        timer = setInterval(async () => {
+          const user = await account(m.token).catch(() => null);
+          if (user?.id !== person.id) ws.close(4401);
+        }, 30000);
+
         if (!rooms.has(key))
           rooms.set(key, {
             key,
@@ -69,9 +120,11 @@ export function roomServer(uuid) {
             enabled: true,
           });
         room = rooms.get(key);
-        name = short(m.name, 20) || "관전자";
+        name = person.name;
+        member.room = room;
+        members.set(ticket, member);
         room.peers.set(id, { name, ws });
-        send(ws, { type: "me", id });
+        send(ws, { type: "me", id, ticket, replay: member.replay });
         sync();
         return;
       }
@@ -79,20 +132,32 @@ export function roomServer(uuid) {
       const host = room.host === id;
       switch (m.type) {
         case "chat":
-          if (short(m.text)) chat(short(m.text));
+          if (!short(m.text)) return;
+          try {
+            await deliver(short(m.text));
+          } catch {
+            return send(ws, {
+              type: "error",
+              message: "채팅 서버에 전달하지 못했어요. 다시 보내주세요.",
+            });
+          }
+          if (!room) return;
+          chat(short(m.text));
           break;
         case "host":
           if (room.host && !host)
             return send(ws, {
               type: "error",
+              code: "HOST_BUSY",
               message: "이미 송출 중인 사람이 있어요.",
             });
           room.host = id;
           room.enabled = true;
           break;
         case "stop":
-          if (!host) return;
+          if (!host || member.publishing) return;
           room.host = "";
+          room.enabled = true;
           room.missions = [];
           break;
         case "allow":

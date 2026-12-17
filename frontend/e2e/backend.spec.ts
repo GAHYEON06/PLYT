@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-test("실제 C++ 계정·세션 복구·Redis 방 인증·메시지 전달", async ({
+test("실제 C++ 계정·세션 복구·미로그인 초대 및 로그아웃", async ({
   page,
   browser,
 }) => {
@@ -23,24 +23,13 @@ test("실제 C++ 계정·세션 복구·Redis 방 인증·메시지 전달", asy
   await expect(page.getByText("가현테스트")).toBeVisible();
   const q = await browser.newPage();
   await q.goto("/");
-  await q.getByPlaceholder("개발용 방 토큰").fill("not-authorized-example");
-  await q.getByText("서버 방 입장").click();
-  await expect(q.getByText("방 이름이나 토큰을 확인하세요.")).toBeVisible();
-  for (const p of [page, q]) {
-    await p.getByPlaceholder("개발용 방 토큰").fill(process.env.TEST_ROOM_KEY!);
-    await p.getByText("서버 방 입장").click();
-    await expect(p.getByText("demo 입장 완료")).toBeVisible();
-  }
-  await page.getByPlaceholder("서버 채팅").fill("실제 서버 메시지");
-  await page.getByText("서버 전송").click();
-  await expect(q.getByText(/실제 서버 메시지/)).toBeVisible();
-  for (const p of [page, q]) {
-    await p.getByText("서버 방 나가기").click();
-    await p.getByText("로컬 서버 방 바로 입장").click();
-    await expect(p.getByText("demo 입장 완료")).toBeVisible({ timeout: 13000 });
-  }
-  await q.getByPlaceholder("서버 채팅").fill("로컬 방 전달");
-  await q.getByText("서버 전송").click();
-  await expect(page.getByText(/로컬 방 전달/)).toBeVisible();
+  await page.getByText("방 만들기").click();
+  await expect(page.getByText("보내기", { exact: true })).toBeVisible();
+  await q.goto(page.url());
+  await expect(q.getByText("보내기", { exact: true })).toHaveCount(0);
+  await page.getByText("로그아웃").click();
+  await expect(page.getByText("보내기", { exact: true })).toHaveCount(0);
+  expect((await q.request.get("/rtc/status")).status()).toBe(401);
+  expect((await q.request.get("/replay/")).status()).toBe(403);
   await q.close();
 });

@@ -83,29 +83,61 @@ export function demoGateway(server, root, distro) {
       });
     });
   }
-  server.middlewares.use(async (req, res, next) => {
-    if (req.url !== "/dev/chat-session") return next();
-    res.setHeader("Cache-Control", "no-store");
-    if (
-      !root ||
-      req.method !== "POST" ||
-      req.headers.origin !== "http://" + req.headers.host ||
-      !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
-        req.socket.remoteAddress,
-      )
-    ) {
-      res.statusCode = 403;
-      res.end();
-      return;
-    }
-    try {
-      starting ??= start();
-      const token = await starting;
-      await reachable();
-      res.end(token);
-    } catch {
-      res.statusCode = 503;
-      res.end();
-    }
-  });
+  // Only the server can join the shared Redis transport. Route replies by nonce.
+  let connection;
+  const pending = new Map();
+  function connect(token) {
+    return new Promise((resolve, reject) => {
+      const socket = new WebSocket("ws://127.0.0.1:19085/ws", {
+        handshakeTimeout: 3000,
+      });
+      const timer = setTimeout(() => socket.terminate(), 5000);
+      socket.on("error", () => socket.terminate());
+      socket.on("close", () => {
+        clearTimeout(timer);
+        connection = null;
+        reject();
+        for (const p of pending.values()) p.fail();
+      });
+      socket.on("open", () =>
+        socket.send(JSON.stringify({ type: "join", room: "demo", token })),
+      );
+      socket.on("message", (raw) => {
+        const m = JSON.parse(raw.toString());
+        if (m.type === "joined") {
+          clearTimeout(timer);
+          resolve(socket);
+        }
+        if (m.type === "chat") pending.get(m.text)?.ok();
+        if (m.type === "error") socket.close();
+      });
+    });
+  }
+  async function open() {
+    starting ??= start();
+    const token = await starting;
+    await reachable();
+    return connect(token);
+  }
+  return async (text) => {
+    if (!root) throw Error("Missing backend");
+    const ws = await (connection ??= open().catch((e) => {
+      connection = null;
+      throw e;
+    }));
+    const payload = randomBytes(16).toString("hex") + " " + text;
+    return new Promise((resolve, reject) => {
+      const finish = (fn) => {
+        clearTimeout(timeout);
+        pending.delete(payload);
+        fn();
+      };
+      const timeout = setTimeout(() => finish(reject), 5000);
+      pending.set(payload, {
+        ok: () => finish(resolve),
+        fail: () => finish(reject),
+      });
+      ws.send(JSON.stringify({ type: "chat", text: payload }));
+    });
+  };
 }

@@ -15,12 +15,6 @@ export default ({ mode }) => {
           target: env.PLYT_API_TARGET || "http://127.0.0.1:18082",
           changeOrigin: true,
         },
-        "^/dev/chat-ws$": {
-          target: "ws://127.0.0.1:19085",
-          rewrite: () => "/ws",
-          ws: true,
-          changeOrigin: true,
-        },
         "^/ws$": {
           target: env.PLYT_WS_TARGET || "ws://127.0.0.1:18084",
           ws: true,
@@ -33,8 +27,9 @@ export default ({ mode }) => {
         name: "plyt-local-rooms",
         apply: "serve",
         configureServer(server) {
-          server.middlewares.use(relayBridge(env));
-          demoGateway(
+          const members = new Map();
+          server.middlewares.use(relayBridge(env, members));
+          const chat = demoGateway(
             server,
             env.PLYT_BACK_ROOT,
             env.PLYT_DISTRO || "Ubuntu-24.04",
@@ -50,7 +45,7 @@ export default ({ mode }) => {
             noServer: true,
             maxPayload: 3000000,
           });
-          const attach = roomServer(randomUUID);
+          const attach = roomServer(randomUUID, env, members, chat);
           server.httpServer.on("upgrade", (req, socket, head) => {
             if (req.url != "/lab-room" && req.url?.split("?")[0] != "/lab-ink")
               return;

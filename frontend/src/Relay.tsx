@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 type Status = {
+  busy?: boolean;
   live: boolean;
   viewers: number;
   recording: string;
@@ -7,17 +8,23 @@ type Status = {
   audio: boolean;
 };
 type Peer = { pc: RTCPeerConnection; key?: string; role: "publish" | "view" };
-async function request(path: string, body?: object) {
+async function request(ticket: string, path: string, body?: object) {
   const r = await fetch(
     "/rtc/" + path,
     body
       ? {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "X-Plyt-Room": ticket,
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify(body),
           keepalive: path === "leave" || path === "cancel",
         }
-      : { signal: AbortSignal.timeout(5000) },
+      : {
+          headers: { "X-Plyt-Room": ticket },
+          signal: AbortSignal.timeout(5000),
+        },
   );
   if (!r.ok) {
     const code = await r.text();
@@ -39,7 +46,7 @@ async function request(path: string, body?: object) {
   }
   return r.json();
 }
-export function useRelay() {
+export function useRelay(ticket: string, replay: string) {
   const peer = useRef<Peer | null>(null);
   const [status, show] = useState<Status | null>(null);
   const [message, notice] = useState("");
@@ -53,17 +60,19 @@ export function useRelay() {
     change(null);
     notice(reason);
     if (p?.key)
-      request("leave", { key: p.key }).catch(() => {
+      request(ticket, "leave", { key: p.key }).catch(() => {
         if (!peer.current) notice("서버 종료 응답을 확인하지 못했어요.");
       });
   }
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    show(null);
+    notice("");
+    if (!import.meta.env.DEV || !ticket) return;
     let done = false,
       timer = 0;
     async function poll() {
       try {
-        const data = await request("status");
+        const data = await request(ticket, "status");
         if (!done) {
           show(data);
           if (
@@ -87,7 +96,7 @@ export function useRelay() {
       end();
       window.removeEventListener("pagehide", end);
     };
-  }, []);
+  }, [ticket]);
   async function connect(stream?: MediaStream) {
     if (peer.current) return;
     const pc = new RTCPeerConnection({ iceServers: [] });
@@ -139,11 +148,11 @@ export function useRelay() {
           };
         });
       if (peer.current !== p) return;
-      const answer = await request("offer/" + p.role, {
+      const answer = await request(ticket, "offer/" + p.role, {
         sdp: pc.localDescription!.sdp,
       });
       if (peer.current !== p) {
-        await request("leave", { key: answer.key });
+        await request(ticket, "leave", { key: answer.key });
         return;
       }
       p.key = answer.key;
@@ -156,7 +165,7 @@ export function useRelay() {
       if (peer.current === p) stop((e as Error).message);
     }
   }
-  return { remote, status, message, role, stop, connect };
+  return { replay, ticket, remote, status, message, role, stop, connect };
 }
 
 type Edit = {
@@ -166,7 +175,7 @@ type Edit = {
   sessionId: string;
   expiresAt: number;
 };
-function ServerClip({ id }: { id: string }) {
+function ServerClip({ id, ticket }: { id: string; ticket: string }) {
   const [range, set] = useState<Edit | null>(null);
   const [from, start] = useState(0),
     [to, end] = useState(0);
@@ -202,9 +211,10 @@ function ServerClip({ id }: { id: string }) {
       if (ended) return;
       ended = true;
       destroy();
-      request("cancel", { streamId: id, sessionId: range.sessionId }).catch(
-        () => {},
-      );
+      request(ticket, "cancel", {
+        streamId: id,
+        sessionId: range.sessionId,
+      }).catch(() => {});
     };
     window.addEventListener("pagehide", release);
     const t = setTimeout(
@@ -233,7 +243,7 @@ function ServerClip({ id }: { id: string }) {
     try {
       if (make)
         save(
-          await request("clip", {
+          await request(ticket, "clip", {
             streamId: id,
             start: from,
             end: to,
@@ -241,7 +251,7 @@ function ServerClip({ id }: { id: string }) {
           }),
         );
       else {
-        const r = await request("range", { streamId: id });
+        const r = await request(ticket, "range", { streamId: id });
         set(r);
         start(Math.max(r.start, r.end - 20000));
         end(r.end);
@@ -371,12 +381,13 @@ export function Relay({
   reset: () => void;
 }) {
   const s = r.status;
+  const [expanded, expand] = useState(false);
   return (
     <article>
-      <h2>Linux 방송실</h2>
+      <h2>방 라이브 · Linux 중계</h2>
       <p>
         {s
-          ? (s.live ? "방송 중" : "방송 대기") +
+          ? (s.busy ? "다른 방송 중계 중" : s.live ? "방송 중" : "방송 대기") +
             " · 시청 " +
             s.viewers +
             "/4 · " +
@@ -386,7 +397,8 @@ export function Relay({
       </p>
       <small>
         이 PC에서 공유하는 개발 방송실입니다. 송출하면 자동으로 녹화되며 종료
-        후에도 Linux에 파일이 남습니다. 회원 인증은 적용되지 않습니다.
+        후에도 Linux에 파일이 남습니다. 다른 방에서 중계 중이면 직접 송출을
+        이용하세요.
       </small>
       <section>
         {r.role ? (
@@ -396,7 +408,7 @@ export function Relay({
         ) : (
           <>
             <button
-              disabled={disabled || !s || s.live || !local}
+              disabled={disabled || !s || s.busy || s.live || !local}
               onClick={() => local && r.connect(local)}
             >
               Linux 송출 및 녹화
@@ -416,7 +428,21 @@ export function Relay({
         </small>
       )}
       <p role="status">{r.message}</p>
-      {s?.streamId && <ServerClip key={s.streamId} id={s.streamId} />}
+      {s?.streamId && (
+        <details onToggle={(e) => expand(e.currentTarget.open)}>
+          <summary>다시보기와 클립 열기</summary>
+          {expanded && (
+            <iframe
+              title="다시보기와 클립"
+              src={"/replay/" + r.replay + "/"}
+              style={{ width: "100%", height: 900, border: 0 }}
+            />
+          )}
+        </details>
+      )}
+      {s?.streamId && (
+        <ServerClip ticket={r.ticket} key={s.streamId} id={s.streamId} />
+      )}
     </article>
   );
 }

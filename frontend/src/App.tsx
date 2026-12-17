@@ -9,7 +9,8 @@ import { Library, save, exportRange } from "./Library";
 import { windowAt, validClip, stopCapture, type RangeMs } from "./media";
 
 export function App() {
-  const room = useRoom();
+  const [person, user] = useState<import("./client").Person | null>(null);
+  const room = useRoom(person?.id);
   const stage = useRef<HTMLDivElement>(null);
   const v = useRef<HTMLVideoElement>(null),
     past = useRef<HTMLVideoElement>(null);
@@ -28,7 +29,7 @@ export function App() {
   const [saving, loading] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const preview = useRef(false);
-  const relay = useRelay();
+  const relay = useRelay(room.ticket, room.replay);
   const remote = room.remote || relay.remote;
   const source = remote || local;
   useEffect(() => {
@@ -42,6 +43,11 @@ export function App() {
   const locked =
     rewind || saving || !room.state.enabled || Boolean(room.key && !room.me);
   const target = () => (rewind ? past.current! : v.current!);
+  const previousRoom = useRef(room.me);
+  useEffect(() => {
+    if (previousRoom.current && previousRoom.current !== room.me) reset();
+    previousRoom.current = room.me;
+  }, [room.me]);
   function reset() {
     controller.current?.abort();
     room.stop();
@@ -198,16 +204,27 @@ export function App() {
         개발용 테스트 · 방에 들어가면 그림과 메시지가 참여자에게 전달됩니다.
         화면은 송출 버튼을 눌러야 공유돼요.
       </p>
-      <Backend />
-      {import.meta.env.DEV && (
+      <Backend person={person} user={user} />
+      {person ? (
+        <RoomPanel key={room.key} room={room} />
+      ) : (
+        <p>
+          로그인하면{" "}
+          {location.hash
+            ? "초대받은 방에 입장합니다."
+            : "방을 만들고 친구를 초대할 수 있어요."}
+        </p>
+      )}
+      {room.me && (
         <Relay
+          key={room.me}
           relay={relay}
           reset={reset}
           local={local}
           disabled={!!room.remote || !!host || !!file || busy || saving}
         />
       )}
-      <RoomPanel room={room} />
+
       {import.meta.env.DEV && !local && !remote && (
         <p>
           Windows에서 공유를 시작하면 원본 창을 자동으로 찾습니다. 방 참여자의
@@ -242,7 +259,7 @@ export function App() {
         {local && !relay.role && room.me && !room.state.host && (
           <button onClick={() => room.broadcast(local)}>이 방에 송출</button>
         )}
-        {host && <button onClick={reset}>송출 중지</button>}
+        {host && !relay.role && <button onClick={reset}>송출 중지</button>}
       </section>
       <p role="status">{msg}</p>
       {import.meta.env.DEV && local && !locked && !remote && (

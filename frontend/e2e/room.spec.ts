@@ -1,4 +1,21 @@
 import { test, expect, type Page } from "@playwright/test";
+async function login(p: Page, name: string, url = "/") {
+  await p.goto(url);
+  await p.getByText("회원가입", { exact: true }).click();
+  await p.getByPlaceholder("이름", { exact: true }).fill(name);
+  await p
+    .getByPlaceholder("이메일")
+    .fill(crypto.randomUUID() + "@example.test");
+  await p.getByPlaceholder("비밀번호").fill(crypto.randomUUID());
+  await p.getByText("가입하기").click();
+  await expect(
+    p
+      .locator("strong")
+      .getByText(name)
+      .or(p.locator("strong").filter({ hasText: name }))
+      .first(),
+  ).toBeVisible();
+}
 const btn = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 async function draw(p: Page) {
@@ -62,14 +79,16 @@ test("두 브라우저 방, 채팅, 드로잉, WebRTC, 미션, 연결 종료", a
   browser,
 }) => {
   const q = await browser.newPage();
-  await p.goto("/");
+  test.skip(!process.env.TEST_ROOM_KEY);
+  await login(p, "호스트");
   await btn(p, "방 만들기").click();
   await expect(btn(p, "보내기")).toBeVisible();
-  await q.goto(p.url());
-  await expect(q.getByText(/테스트 방 · 2명/)).toBeVisible();
+  await login(q, "친구", p.url());
+  await expect(q.getByText(/함께하는 방 · 2명/)).toBeVisible();
   await p.getByPlaceholder("메시지", { exact: true }).fill("반가워");
   await btn(p, "보내기").click();
-  await expect(q.getByRole("log")).toContainText("반가워");
+  await expect(q.getByRole("log")).toContainText("반가워", { timeout: 20000 });
+  await expect(q.getByRole("log")).toContainText("호스트");
   await draw(q);
   await expect.poll(() => painted(p)).toBeTruthy();
   await fake(p);
@@ -168,13 +187,33 @@ test("Linux 방송 중계, 서버 녹화 파일 추출과 퇴장", async ({
   test.skip(!process.env.TEST_ROOM_KEY);
   test.setTimeout(85000);
   const q = await browser.newPage();
-  await p.goto("/");
+  await login(p, "송출자");
+  await btn(p, "방 만들기").click();
+  await expect(btn(p, "보내기")).toBeVisible();
   await fake(p, true);
   await btn(p, "Linux 송출 및 녹화").click();
   await expect(p.getByText("Linux 송출 연결됨")).toBeVisible({
     timeout: 22000,
   });
-  await q.goto("/");
+  await login(q, "관전자");
+  await btn(q, "방 만들기").click();
+  await expect(q.getByText(/다른 방송 중계 중/)).toBeVisible();
+  await expect(btn(q, "서버 방송 시청")).toBeDisabled();
+  await p.getByPlaceholder("메시지", { exact: true }).fill("방 전용");
+  await btn(p, "보내기").click();
+  await expect(p.getByRole("log")).toContainText("방 전용", { timeout: 20000 });
+  await expect(q.getByRole("log")).not.toContainText("방 전용");
+  await q.goto(p.url());
+  await expect(q.getByRole("log")).toContainText("방 전용");
+  await q.getByPlaceholder("미션 내용").fill("점프");
+  await btn(q, "미션 제안").click();
+  await btn(p, "수락").click();
+  await btn(q, "성공").click();
+  await expect(p.getByRole("log")).toContainText("점프 · 성공");
+  await btn(p, "효과 차단").click();
+  await expect(btn(q, "펜")).toBeDisabled();
+  await btn(p, "효과 허용").click();
+  await expect(btn(q, "펜")).toBeEnabled();
   await btn(q, "서버 방송 시청").click();
   await expect(q.getByText("Linux 시청 연결됨")).toBeVisible({
     timeout: 22000,
@@ -212,6 +251,10 @@ test("Linux 방송 중계, 서버 녹화 파일 추출과 퇴장", async ({
         .evaluate((v: HTMLVideoElement) => v.videoWidth),
     )
     .toBeGreaterThan(0);
+  await q.getByText("다시보기와 클립 열기").click();
+  await expect(
+    q.frameLocator('iframe[title="다시보기와 클립"]').locator("video").first(),
+  ).toBeAttached();
   await btn(q, "편집 닫기").click();
   await btn(q, "서버 시청 종료").click();
   await btn(p, "서버 송출 종료").click();

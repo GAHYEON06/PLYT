@@ -28,11 +28,11 @@ export const uid = () =>
     n.toString(16).padStart(2, "0"),
   ).join("");
 
-export function useRoom() {
-  const [key, join] = useState(location.hash.slice(1));
-  const [name, rename] = useState(
-    sessionStorage.plytName || "친구" + uid().slice(0, 3),
-  );
+export function useRoom(account?: string) {
+  const [hash, join] = useState(location.hash.slice(1));
+  const key = account ? hash : "";
+  const [replay, setReplay] = useState("");
+  const [ticket, authenticate] = useState("");
   const [me, setMe] = useState("");
   const [state, set] = useState(empty);
   const [msg, notice] = useState("");
@@ -72,6 +72,7 @@ export function useRoom() {
   useEffect(() => {
     set(empty);
     setMe("");
+    authenticate("");
     receive(null);
     notice("");
     if (!key || !import.meta.env.DEV) return;
@@ -127,9 +128,14 @@ export function useRoom() {
           send({ type: "signal", to, signal: pc.localDescription });
       }
       ws.onopen = () => {
+        if (disposed) return;
         retries = 0;
         notice("");
-        send({ type: "join", name, key });
+        send({
+          type: "join",
+          token: sessionStorage.getItem("plyt.http.session"),
+          key,
+        });
       };
       ws.onmessage = async (ev) => {
         if (disposed) return;
@@ -139,6 +145,8 @@ export function useRoom() {
             case "me":
               id = m.id;
               setMe(id);
+              authenticate(m.ticket);
+              setReplay(m.replay);
               break;
             case "state":
               if (host !== m.host) {
@@ -179,20 +187,25 @@ export function useRoom() {
               break;
             case "error":
               notice(m.message);
-              out.current = null;
+              if (m.code === "HOST_BUSY") out.current = null;
               break;
           }
         } catch {
           notice("영상 연결 상태를 확인하세요.");
         }
       };
-      ws.onclose = () => {
+      ws.onclose = (event) => {
         closeAll();
         if (disposed) return;
         out.current = null;
         receive(null);
         setMe("");
+        authenticate("");
         set(empty);
+        if (event.code === 4401) {
+          notice("로그인이 만료됐어요. 다시 로그인하세요.");
+          return;
+        }
         notice("연결이 끊겨 다시 접속 중입니다. 송출은 직접 다시 시작하세요.");
         timer = window.setTimeout(
           connect,
@@ -211,7 +224,7 @@ export function useRoom() {
       socket.current = null;
       cheer(null);
     };
-  }, [key, name, send]);
+  }, [key, account, send]);
   const broadcast = (s: MediaStream) => {
     if (!me || state.host) return;
     out.current = s;
@@ -219,8 +232,8 @@ export function useRoom() {
   };
   return {
     key,
-    name,
-    rename,
+    ticket,
+    replay,
     me,
     state,
     msg,
@@ -267,28 +280,9 @@ export function RoomPanel({ room: r }: { room: ReturnType<typeof useRoom> }) {
   if (!import.meta.env.DEV) return null;
   return (
     <article>
-      <h2>테스트 방 {me ? "· " + s.users.length + "명" : ""}</h2>
+      <h2>함께하는 방 {me ? "· " + s.users.length + "명" : ""}</h2>
       {!key ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const n = String(new FormData(e.currentTarget).get("nick")).trim();
-            if (n) {
-              sessionStorage.plytName = n;
-              r.rename(n);
-              location.hash = uid();
-            }
-          }}
-        >
-          <input
-            name="nick"
-            aria-label="내 이름"
-            maxLength={20}
-            defaultValue={r.name}
-            required
-          />
-          <button>방 만들기</button>
-        </form>
+        <button onClick={() => (location.hash = uid())}>방 만들기</button>
       ) : (
         <>
           <section>
