@@ -67,11 +67,11 @@ def record(root, source, realtime=False, on_segment=None):
         (root / "clips").mkdir()
         src = "pipe:0" if source == "-" else str(Path(source).resolve(strict=True))
         args = FF + (["-re"] if realtime else []) + [
-            "-protocol_whitelist", "file,pipe", "-i", src,
+            "-protocol_whitelist", "file,pipe", *([] if source != "-" else ["-analyzeduration", "500000", "-probesize", "500000"]), "-i", src,
             "-map", "0:v:0", "-map", "0:a:0?", "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
             "-threads", "2", "-bf", "0", "-g", "60", "-sc_threshold", "0",
-            "-c:a", "aac", "-ar", "48000", "-b:a", "128k", "-avoid_negative_ts", "disabled",
+            "-af", "aresample=async=1:first_pts=0", "-c:a", "aac", "-ar", "48000", "-b:a", "128k", "-avoid_negative_ts", "disabled",
             "-f", "segment", "-segment_time", "2", "-segment_format", "mpegts", "-segment_format_options", "mpegts_flags=+initial_discontinuity",
             "-segment_list_type", "csv", "-segment_list", "pipe:1", "%08d.ts"]
         rows = []
@@ -197,7 +197,7 @@ def render(folder, rows, out, start, end):
     mp4, jpg = out / "clip.mp4", out / "thumbnail.jpg"
     subprocess.run(FF + ["-i",source,"-ss",str(offset),"-t",str(duration),
         "-map","0:v:0","-map","0:a:0?","-c:v","libx264","-threads","2","-preset","veryfast",
-        "-pix_fmt","yuv420p","-c:a","aac","-movflags","+faststart",str(mp4)],
+        "-pix_fmt","yuv420p","-af","asetpts=N/SR/TB+STARTPTS","-c:a","aac","-movflags","+faststart",str(mp4)],
         cwd=folder, check=True, timeout=600)
     source.unlink()
     for name, _, _ in rows:

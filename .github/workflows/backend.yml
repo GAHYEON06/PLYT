@@ -64,3 +64,23 @@ jobs:
           ffmpeg -version
       - name: Verify 120-second HLS, protected edits, MP4, A/V sync and JPEG
         run: python3 media/test_pipeline.py -v
+
+  webrtc:
+    name: WebRTC / live relay / FFmpeg
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Install media runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-venv
+          /usr/bin/python3 -m venv build/rtc
+          build/rtc/bin/pip install --only-binary=:all: -r media/webrtc/requirements.txt
+          build/rtc/bin/pip check
+      - name: Send and receive WebRTC tracks, record live HLS and extract clip
+        run: timeout 90 build/rtc/bin/python -u media/webrtc/test_e2e.py

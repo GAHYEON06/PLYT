@@ -1,6 +1,6 @@
 # PLYT 영상 처리 워커 v0.1
 
-Ubuntu에서 Python 표준 라이브러리와 FFmpeg CLI로 실행한다. 저장소 루트에서 sudo apt-get install ffmpeg로 FFmpeg와 ffprobe를 준비한다. API-031~035의 파일 처리 부분이며 HTTP 인증, PostgreSQL 작업 큐, WebRTC 수신기와 자동 배포는 포함하지 않는다.
+Ubuntu에서 Python 표준 라이브러리와 FFmpeg CLI로 실행한다. 저장소 루트에서 sudo apt-get install ffmpeg로 FFmpeg와 ffprobe를 준비한다. API-031~035의 파일 처리 부분이며 HTTP 인증, PostgreSQL 작업 큐, 자동 배포는 포함하지 않는다. [로컬 WebRTC 수신기](webrtc/README.md)는 이 워커의 표준 입력에 연결된다.
 
 ## 실행 예시
 

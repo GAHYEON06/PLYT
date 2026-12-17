@@ -46,3 +46,7 @@ Docker 권한이 필요하면 sudo를 사용한다. 포트를 바꾸려면 .env.
 ## 영상 처리
 
 [FFmpeg 녹화·120초 순환 보관·클립과 썸네일 생성](media/README.md)
+
+## 로컬 WebRTC 방송실
+
+[송출·시청과 FFmpeg 녹화 실행 가이드](media/webrtc/README.md) · build/rtc/bin/python media/webrtc/server.py · http://127.0.0.1:18085
