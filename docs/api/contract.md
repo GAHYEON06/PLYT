@@ -26,6 +26,7 @@ X-Request-Id와 X-Api-Code 헤더는 각각 requestId와 code에 대응한다. �
 | 429 | RATE_LIMITED | 요청 빈도 낮추기 |
 | 500 | INTERNAL_ERROR | 요청 ID로 로그 확인 |
 | 503 | DB_UNAVAILABLE | PostgreSQL 상태 확인 |
+| 503 | REDIS_UNAVAILABLE | Redis 연결 및 인증 확인 |
 | 503 | SERVICE_UNAVAILABLE | 서비스 가용성 확인 |
 | 기타 4xx | REQUEST_ERROR | 요청 형식 확인 |
 
