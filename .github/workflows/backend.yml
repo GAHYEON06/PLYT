@@ -68,7 +68,22 @@ jobs:
   webrtc:
     name: WebRTC / live relay / FFmpeg
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 16
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: plyt_media_test
+          POSTGRES_PASSWORD: local-ci
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+    env:
+      PLYT_MEDIA_DSN: postgresql://postgres:local-ci@127.0.0.1:5432/plyt_media_test
     permissions:
       contents: read
     steps:
@@ -78,19 +93,24 @@ jobs:
       - name: Install media runtime
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg python3-venv
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-venv libssl-dev libpq-dev libhiredis-dev libwebsockets-dev pkg-config
           /usr/bin/python3 -m venv build/rtc
           build/rtc/bin/pip install --only-binary=:all: -r media/webrtc/requirements.txt
           build/rtc/bin/pip check
+          cmake -S . -B build/auth
+          cmake --build build/auth --target plyt-server --parallel 2
       - name: Send and receive WebRTC tracks, record live HLS and extract clip
         run: timeout 90 build/rtc/bin/python -u media/webrtc/test_e2e.py
+      - name: Two independent rooms, 120s buffers, Postgres metadata and Redis counts
+        run: LONG_REPLAY=1 timeout 210 build/rtc/bin/python -u media/webrtc/test_rooms.py
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
-          ref: 9f4e0b5f83a25b44b84084e76fe5e8e23f1613ff
+          ref: 8c7aa8f9f53db1de23e4be33ab4a7cd5c379cb5d
           path: build/front
           persist-credentials: false
       - name: Build React with replay integration
         run: |
+          cp media/webrtc/media-rooms.mjs build/front/frontend/lab/
           git -C build/front apply "$PWD/media/webrtc/front.patch"
           cd build/front/frontend
           npm ci --ignore-scripts --no-audit --no-fund
@@ -100,11 +120,15 @@ jobs:
           python3 media/webrtc/install_player.py
           export NODE_PATH="$PWD/build/front/frontend/node_modules"
           export REACT_URL=http://127.0.0.1:5187/
-          node "$NODE_PATH/vite/bin/vite.js" build/front/frontend --host 127.0.0.1 --port 5187 --strictPort &
+          export PLYT_API_TARGET=http://127.0.0.1:19182
+          mkdir -p build/room-auth
+          PORT=19182 build/auth/plyt-server "$PWD/build/room-auth" >build/auth.log 2>&1 &
+          auth=$!
+          (cd build/front/frontend && exec node "$NODE_PATH/vite/bin/vite.js" --host 127.0.0.1 --port 5187 --strictPort) &
           vite=$!
           build/rtc/bin/python media/webrtc/server.py &
           pid=$!
-          trap 'kill "$pid" "$vite" || true' EXIT
+          trap 'kill "$pid" "$vite" "$auth" || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:18085/status
-          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "${REACT_URL}replay/status"
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "${REACT_URL}api/health"
           LONG_REPLAY=1 timeout 220 node media/webrtc/test_player.cjs

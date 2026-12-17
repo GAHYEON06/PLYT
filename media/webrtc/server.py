@@ -1,4 +1,4 @@
-"""Loopback-only, single broadcast WebRTC development gateway."""
+"""Loopback-only, multi-room WebRTC development gateway."""
 import asyncio
 import os
 import secrets
@@ -10,12 +10,19 @@ from aiortc import RTCPeerConnection, RTCConfiguration, RTCSessionDescription
 from aiortc.contrib.media import MediaRelay
 from recorder import Recorder
 from replay import install
+from rooms import Rooms
+from redis.exceptions import RedisError
 
 HERE = Path(__file__).resolve().parent
 
 
 class Gateway:
-    def __init__(self, root):
+    def __init__(self, root, rid, title, store):
+        self.id, self.title, self.store = rid, title, store
+        self.closed = False
+        self.exporting = asyncio.Lock()
+        self.negotiating = asyncio.Lock()
+        self.counter = "plyt:media:room:" + rid + ":viewers"
         self.root = root
         self.peers = {}
         self.publisher = None
@@ -23,21 +30,47 @@ class Gateway:
         self.closing = False
         self.sources = {}
 
+    def count(self):
+        return sum(k != self.publisher and v.connectionState == "connected"
+                   for k, v in self.peers.items())
+
+    async def sync(self):
+        try:
+            await self.store.redis.set(self.counter, self.count(), ex=15)
+        except RedisError:
+            return False
+        return True
+
     async def close(self, key):
         pc = self.peers.pop(key, None)
         if pc is None:
             return
-        if key == self.publisher:
-            self.closing = True
-            self.publisher = None
-            self.sources.clear()
-            await asyncio.gather(*(self.close(k) for k in list(self.peers)))
-            if self.recorder:
-                await self.recorder.stop()
-            self.closing = False
-        await pc.close()
+        publishing = key == self.publisher
+        try:
+            if publishing:
+                self.closing = True
+                self.publisher = None
+                self.sources.clear()
+                await asyncio.gather(*(self.close(k) for k in list(self.peers)))
+                if self.recorder:
+                    try:
+                        await self.recorder.stop()
+                    finally:
+                        state = "finished" if self.recorder.state == "finished" else "failed"
+                        await self.store.finish(self.recorder.root.name, state)
+        finally:
+            await pc.close()
+            await self.sync()
+            if publishing:
+                self.closing = False
 
     async def offer(self, req):
+        async with self.negotiating:
+            if self.closed:
+                raise web.HTTPGone()
+            return await self.negotiate(req)
+
+    async def negotiate(self, req):
         role = req.match_info["role"]
         body = await req.json()
         if not isinstance(body, dict) or not isinstance(body.get("sdp"), str):
@@ -58,6 +91,11 @@ class Gateway:
 
         @pc.on("connectionstatechange")
         async def state():
+            if pc.connectionState == "connected":
+                await self.sync()
+                if key == self.publisher and self.recorder:
+                    await self.store.sql("""UPDATE plyt_media.broadcasts SET state='live'
+                        WHERE id=%s AND ended_at IS NULL""", (self.recorder.root.name,))
             if pc.connectionState in ("failed", "closed"):
                 await self.close(key)
 
@@ -76,7 +114,9 @@ class Gateway:
                 for tr in pc.getTransceivers():
                     tr.direction = "recvonly"
                 self.sources = sources
-                self.recorder = Recorder(self.root / str(uuid.uuid4()),
+                stream = str(uuid.uuid4())
+                await self.store.publish(self.id, stream)
+                self.recorder = Recorder(self.root / stream,
                                          [self.relay.subscribe(t, buffered=False) for t in tracks])
 
                 @sources["video"].on("ended")
@@ -95,13 +135,20 @@ class Gateway:
             raise
 
     async def status(self, req):
+        return web.json_response(await self.info())
+
+    async def info(self):
+        try:
+            count = await self.store.redis.get(self.counter)
+        except RedisError:
+            count = None
         r = self.recorder
         pc = self.peers.get(self.publisher)
-        return web.json_response(dict(live=bool(pc and pc.connectionState == "connected"),
-            viewers=sum(k != self.publisher and v.connectionState == "connected" for k,v in self.peers.items()),
+        return dict(roomId=self.id, title=self.title, live=bool(pc and pc.connectionState == "connected"),
+            viewers=int(count) if count else self.count(),
             recording=r.state if r else "idle", streamId=r.root.name if r else None,
             audio="audio" in self.sources,
-            segments=len(list((r.root/"live").glob("*.ts"))) if r and (r.root/"live/segments.json").is_file() else 0))
+            segments=len(list((r.root/"live").glob("*.ts"))) if r and (r.root/"live/segments.json").is_file() else 0)
 
     async def leave(self, req):
         body = await req.json()
@@ -109,8 +156,10 @@ class Gateway:
         return web.json_response({"ok": True})
 
     async def shutdown(self, app):
-        for key in list(self.peers):
-            await self.close(key)
+        async with self.negotiating:
+            for key in list(self.peers):
+                await self.close(key)
+            await self.sync()
 
 
 @web.middleware
@@ -128,16 +177,31 @@ async def local(req, handler):
 
 
 def create_app(root):
-    gateway = Gateway(root)
+    rooms = Rooms(root, Gateway)
     app = web.Application(middlewares=[local], client_max_size=65536)
-    app.router.add_post("/offer/{role:publish|view}", gateway.offer)
-    app.router.add_post("/leave", gateway.leave)
-    app.router.add_get("/status", gateway.status)
+    app.cleanup_ctx.append(rooms.lifespan)
+    app.router.add_post("/rooms", rooms.create)
+    app.router.add_get("/rooms", rooms.listing)
+    app.router.add_post("/rooms/{room}/close", rooms.close)
+
     async def index(req):
         return web.FileResponse(HERE/"index.html")
+
+    async def offer(req):
+        return await rooms.get(req).offer(req)
+
+    async def leave(req):
+        return await rooms.get(req).leave(req)
+
+    async def status(req):
+        return await rooms.get(req).status(req)
+
     app.router.add_get("/", index)
-    install(app, gateway)
-    app.on_shutdown.append(gateway.shutdown)
+    for prefix in ("", "/rooms/{room}"):
+        app.router.add_post(prefix + "/offer/{role:publish|view}", offer)
+        app.router.add_post(prefix + "/leave", leave)
+        app.router.add_get(prefix + "/status", status)
+        install(app, rooms, prefix)
     return app
 
 

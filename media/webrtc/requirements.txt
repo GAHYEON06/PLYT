@@ -2,3 +2,6 @@ aiortc==1.14.0
 aiohttp>=3.13,<4
 av>=14,<17
 pyOpenSSL==25.3.0
+
+psycopg[binary]==3.3.10
+redis==6.4.0

@@ -57,8 +57,9 @@ def media(root, group, name):
     return web.Response(body=(folder / name).read_bytes(), content_type="video/mp2t")
 
 
-def install(app, gateway):
-    exporting = asyncio.Lock()
+def install(app, rooms, prefix):
+    async def status(req):
+        return await rooms.get(req).status(req)
 
     async def player(req):
         name = req.match_info["asset"]
@@ -66,9 +67,14 @@ def install(app, gateway):
         return web.FileResponse(path)
 
     async def listing(req):
+        gateway = rooms.get(req)
+        if prefix:
+            return web.json_response(await gateway.store.clips(gateway.id))
         return web.json_response(await asyncio.to_thread(library, gateway.root))
 
     async def handle(req):
+        gateway = rooms.get(req)
+        exporting = gateway.exporting
         m = req.match_info
         try:
             root = gateway.root / uid(m["stream"])
@@ -101,6 +107,7 @@ def install(app, gateway):
                 raise web.HTTPConflict(text="BUSY")
             async with exporting:
                 result = await asyncio.to_thread(p.extract, root, edit, uid(body["requestId"]), start, end)
+            await gateway.store.save(root.name, result)
             return web.json_response(result)
         except BlockingIOError:
             raise web.HTTPConflict(text="BUSY")
@@ -112,10 +119,10 @@ def install(app, gateway):
             raise web.HTTPBadRequest(text="INVALID_REQUEST")
 
     routes = app.router
-    routes.add_get("/replay/status", gateway.status)
-    routes.add_get(r"/replay/{asset:hls\.min\.js|LICENSE|}", player)
-    routes.add_get("/replay/clips", listing)
-    base = "/replay/{stream}/"
+    routes.add_get(prefix + "/replay/status", status)
+    routes.add_get(prefix + r"/replay/{asset:hls\.min\.js|LICENSE|}", player)
+    routes.add_get(prefix + "/replay/clips", listing)
+    base = prefix + "/replay/{stream}/"
     routes.add_get(base + "window", handle)
     routes.add_get(base + r"{group}/{name:index\.m3u8|[0-9]{8}\.ts}", handle)
     routes.add_get(base + r"clips/{clip}/{name:clip\.mp4|thumbnail\.jpg}", handle)

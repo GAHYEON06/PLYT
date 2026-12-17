@@ -1,36 +1,33 @@
+diff --git a/frontend/vite.config.mjs b/frontend/vite.config.mjs
+--- a/frontend/vite.config.mjs
++++ b/frontend/vite.config.mjs
+@@ -1,4 +1,4 @@
+-import { relayBridge } from "./lab/relay.mjs";
++import { relayBridge } from "./lab/media-rooms.mjs";
+ import { demoGateway } from "./lab/demo.mjs";
+ import { openOverlay } from "./lab/overlay.mjs";
+ import { WebSocketServer } from "ws";
 diff --git a/frontend/src/Relay.tsx b/frontend/src/Relay.tsx
-index 9785f69..7633a3e 100644
+index 39eb25b..ac1acc2 100644
 --- a/frontend/src/Relay.tsx
 +++ b/frontend/src/Relay.tsx
-@@ -416,6 +416,7 @@ export function Relay({
+@@ -397,8 +397,8 @@ export function Relay({
+       </p>
+       <small>
+         이 PC에서 공유하는 개발 방송실입니다. 송출하면 자동으로 녹화되며 종료
+-        후에도 Linux에 파일이 남습니다. 다른 방에서 중계 중이면 직접 송출을
+-        이용하세요.
++        후에도 Linux에 파일이 남습니다. 방마다 송출자 1명과 시청자 최대
++        4명이 연결되며 다시보기와 클립은 이 방에서만 표시됩니다.
+       </small>
+       <section>
+         {r.role ? (
+@@ -428,7 +428,7 @@ export function Relay({
          </small>
        )}
        <p role="status">{r.message}</p>
-+      <iframe title="다시보기와 클립" src="/replay/" style={{ width: "100%", height: 900, border: 0 }} />
-       {s?.streamId && <ServerClip key={s.streamId} id={s.streamId} />}
-     </article>
-   );
-diff --git a/frontend/vite.config.mjs b/frontend/vite.config.mjs
-index 1b1f8d8..966044d 100644
---- a/frontend/vite.config.mjs
-+++ b/frontend/vite.config.mjs
-@@ -11,6 +11,19 @@ export default ({ mode }) => {
-   return {
-     server: {
-       proxy: {
-+        "/replay/": {
-+          target: "http://127.0.0.1:" + (env.PLYT_RTC_PORT || 18085),
-+          changeOrigin: true,
-+          bypass(req, res) {
-+            if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host) ||
-+                (req.headers.origin && req.headers.origin !== "http://" + req.headers.host) ||
-+                (req.method === "POST" && !req.headers.origin)) {
-+              res.writeHead(403).end();
-+              return false;
-+            }
-+            delete req.headers.origin;
-+          },
-+        },
-         "/api/": {
-           target: env.PLYT_API_TARGET || "http://127.0.0.1:18082",
-           changeOrigin: true,
+-      {s?.streamId && (
++      {s && (
+         <details onToggle={(e) => expand(e.currentTarget.open)}>
+           <summary>다시보기와 클립 열기</summary>
+           {expanded && (

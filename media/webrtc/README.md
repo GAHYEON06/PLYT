@@ -1,13 +1,14 @@
 # PLYT 로컬 WebRTC 방송실
 
-Ubuntu 24.04, Python 3.12 기준이다. 한 번에 송출자 1명과 관전자 최대 4개 연결을 받는 개발용 중계기다. C++ HTTP 서버(18082), 채팅 서버(18084)와 별도로 실행한다. 개발 PC의 브라우저와 로컬 프로세스를 신뢰하는 환경에서만 사용한다.
+Ubuntu 24.04, Python 3.12 기준이다. 방마다 송출자 1명과 관전자 최대 4개 연결을 받는 개발용 중계기다. C++ HTTP 서버(18082), 채팅 서버(18084)와 별도로 실행한다. 개발 PC의 브라우저와 로컬 프로세스를 신뢰하는 환경에서만 사용한다.
 
 ## 준비 및 실행
 
 저장소 루트에서 실행한다. pyOpenSSL은 로컬에서 DTLS 미완료를 재현한 조합을 피하기 위해 검증한 버전으로 고정했다.
 
 ```sh
-sudo apt-get install python3-venv ffmpeg
+sudo apt-get install python3-venv ffmpeg postgresql redis-server
+# PostgreSQL plyt_dev와 Redis를 먼저 실행한다.
 python3 -m venv build/rtc
 build/rtc/bin/pip install --only-binary=:all: -r media/webrtc/requirements.txt
 python3 media/webrtc/install_player.py
@@ -58,4 +59,53 @@ python3 media/test_pipeline.py -v
 
 ### React 개발 서버
 
-front 커밋 9f4e0b5 기준, 프론트 저장소 루트에서 git apply로 이 폴더의 front.patch를 한 번 적용한 뒤 frontend에서 npm ci와 npm run dev를 실행한다. 패치는 로컬 Vite 프록시와 Linux 방송실의 동일 출처 iframe을 추가한다. 이미 적용된 경우 재적용할 필요가 없다. CI는 해당 커밋을 별도 폴더에 받아 빌드하고 두 Chrome 페이지를 사용한다. 실제 모니터 대신 캔버스와 합성 오디오를 사용한다.
+front 8c7aa8f 기준이다. 원본 프론트 저장소 루트에서 아래 명령을 실행한다. 이미 연결한 개발 PC에서는 다시 적용하지 않는다.
+
+```sh
+cp "$BACK/media/webrtc/media-rooms.mjs" frontend/lab/
+git apply "$BACK/media/webrtc/front.patch"
+cd frontend
+npm ci
+npm run dev
+```
+
+BACK은 back 체크아웃의 절대 경로다. C++ 인증 서버(기본 18082)와 미디어 서버(18085)가 필요하다.
+가입 또는 로그인 → 방 만들기 → 화면 공유 미리보기 → Linux 송출 및 녹화 순서로 진행한다.
+별도 브라우저에서 로그인한 후 초대 주소로 들어가 서버 방송 시청을 누른다.
+다른 방에서는 같은 순서로 두 번째 방송을 시작할 수 있다. 기존 개발용 계정 인증은 C++ 서버가 처리한다.
+
+## 방 API와 저장 정책
+
+루프백 전용 내부 API다. Vite 어댑터는 로그인한 회원의 방 티켓을 확인한 후 서버 쪽 방 키에서 안정적인 UUID를 계산한다.
+클라이언트가 지정한 미디어 경로를 그대로 전달하지 않는다. 미디어 포트 자체는 계정 인증을 하지 않으므로 외부에 노출하지 않는다.
+
+| 요청 | 동작 |
+|---|---|
+| POST /rooms | JSON 객체에 선택적으로 title과 roomId(UUID)를 전달한다. 같은 열린 ID는 재사용한다. |
+| GET /rooms | 열린 방 목록과 방송 상태, 시청자 연결 수 |
+| GET /rooms/{id}/status | 개별 방 상태 |
+| POST /rooms/{id}/offer/publish 또는 /offer/view | 해당 방에 송출 또는 시청 연결. 방마다 송출자 1명, WebRTC 시청자 4명 |
+| POST /rooms/{id}/leave | key에 해당하는 연결을 종료. 송출자 퇴장 시 해당 방의 시청 연결도 종료 |
+| POST /rooms/{id}/close | 빈 JSON 객체로 영구 종료. 파일과 DB 기록은 보존하고 해당 방 API 접근 종료 |
+| /rooms/{id}/replay/ 이하 | 위 HLS 및 클립 API를 해당 방에 한정 |
+
+송출 종료 후에도 방은 재사용할 수 있다. 같은 방에서 다시 송출하면 새로운 방송 ID와 버퍼가 생긴다.
+서버 재기동 시 열린 방과 클립 목록을 복구한다. 진행 중이던 방송은 실패로 기록한다.
+기존 단독 방송실은 기본 방으로 별도 유지하고 이전 파일 목록도 제공한다.
+
+- PLYT_MEDIA_DSN 기본값은 dbname=plyt_dev다. schema.sql로 전용 plyt_media 스키마를 준비한다. DB 계정에 초기 생성 권한이 필요하다.
+- rooms → broadcasts → clips 외래 키로 연결한다. MP4와 JPEG는 data/media/rooms/{roomId}/{streamId}/clips/{clipId}에 저장한다. 파일과 DB는 함께 백업한다.
+- PLYT_MEDIA_REDIS 기본값은 redis://127.0.0.1:6379/0이다. plyt:media:room:{roomId}:viewers는 연결된 WebRTC 시청자 수다. 송출자와 HLS 전용 접속은 제외한다.
+- 연결 변화 즉시 갱신하고 5초마다 다시 집계한다. 키 TTL은 15초이며 Redis 응답이 없으면 프로세스의 연결 수를 사용한다. 기동 시 두 저장소가 필요하다.
+- PostgreSQL advisory lock으로 DB당 게이트웨이 한 개만 허용한다. 다중 서버 분산 구성과 자동 보존 기한은 포함하지 않는다.
+
+### 격리 테스트
+
+Redis를 실행한 후 아래 명령을 사용한다. 개발 서버와 별도의 PostgreSQL 클러스터에서 실행한다.
+
+```sh
+PLYT_MEDIA_DSN=dbname=postgres PLYT_MEDIA_REDIS=redis://127.0.0.1:6379/14 pg_virtualenv -v 16 build/rtc/bin/python media/webrtc/test_e2e.py
+LONG_REPLAY=1 PLYT_MEDIA_DSN=dbname=postgres PLYT_MEDIA_REDIS=redis://127.0.0.1:6379/14 pg_virtualenv -v 16 build/rtc/bin/python media/webrtc/test_rooms.py
+```
+
+CI에서는 별도 PostgreSQL과 Redis, C++ 계정 서버, Vite를 시작한다. Chrome 네 페이지에서 서로 다른 계정으로 두 방송을 동시에 송출 및 시청하고 각 방에서 120초 되감기와 저장을 검사한다.

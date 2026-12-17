@@ -3,29 +3,46 @@ const assert = require('node:assert/strict')
 const react = !!process.env.REACT_URL
 const url = process.env.REACT_URL || 'http://127.0.0.1:18085/'
 const click = (p,name)=>p.getByRole('button',{name,exact:true}).click()
-async function run(browser){
+async function login(tab){
+  await click(tab,'회원가입')
+  await tab.getByPlaceholder('이름',{exact:true}).fill('MediaTest')
+  await tab.getByPlaceholder('이메일').fill(crypto.randomUUID()+'@example.test')
+  await tab.getByPlaceholder('비밀번호').fill(crypto.randomUUID())
+  await click(tab,'가입하기')
+  await tab.locator('strong').filter({hasText:'MediaTest'}).first().waitFor()
+}
+async function run(browser,color){
   const p=await browser.newPage(), q=await browser.newPage()
   for(const tab of [p,q]){
     tab.on('pageerror',e=>console.error(e.message))
-    tab.on('response',r=>{if(r.status()>=400&&r.url().includes('/replay/')) console.error(r.status(),r.url())})
+    tab.on('response',r=>{if(r.status()>=400&&r.url().includes('/replay/')) console.error(r.status(),r.url().split('/').pop())})
     await tab.goto(url)
+    if(react)await login(tab)
   }
-  await p.evaluate(()=>{
+  if(react){
+    await click(p,'방 만들기')
+    await p.getByRole('button',{name:'보내기',exact:true}).waitFor()
+    await q.goto(p.url())
+    await q.getByRole('button',{name:'보내기',exact:true}).waitFor()
+  }
+  await p.evaluate(color=>{
     navigator.mediaDevices.getDisplayMedia=async()=>{
       const c=document.createElement('canvas')
       c.width=640;c.height=360
       const g=c.getContext('2d')
-      setInterval(()=>{g.fillStyle='teal';g.fillRect(0,0,640,360);g.fillStyle='white';g.fillText(String(Date.now()),60,60)},40)
+      setInterval(()=>{g.fillStyle=color;g.fillRect(0,0,640,360);g.fillStyle='white';g.fillText(String(Date.now()),60,60)},40)
       const stream=c.captureStream(25)
       const audio=new AudioContext(), osc=audio.createOscillator(),dest=audio.createMediaStreamDestination()
       osc.connect(dest);osc.start();await audio.resume()
       stream.addTrack(dest.stream.getAudioTracks()[0])
       return stream
     }
-  })
+  },color)
   if(react)await click(p,'화면 공유 미리보기')
   await click(p,react?'Linux 송출 및 녹화':'화면 공유 시작')
-  const status=async()=>await (await q.request.get(url+'replay/status')).json()
+  if(react)await q.getByText('다시보기와 클립 열기',{exact:true}).click()
+  const replay=react?new URL(await q.locator('iframe[title="다시보기와 클립"]').getAttribute('src'),url).href:url+'replay/'
+  const status=async()=>await (await q.request.get(replay+'status')).json()
   for(let i=0;i<40&&!(await status()).live;i++)await q.waitForTimeout(500)
   assert((await status()).live)
   await click(q,react?'서버 방송 시청':'방송 시청')
@@ -37,7 +54,7 @@ async function run(browser){
   if(process.env.LONG_REPLAY){
     const id=(await status()).streamId
     for(let i=0;i<160;i++){
-      const r=await q.request.get(url+'replay/'+id+'/window')
+      const r=await q.request.get(replay+id+'/window')
       if(r.ok()&&(await r.json()).latestMs>=124000)break
       await q.waitForTimeout(1000)
     }
@@ -77,13 +94,17 @@ async function run(browser){
   const res=await q.request.get(src,{headers:{Range:'bytes=0-99'}})
   assert.equal(res.status(),206)
   assert.equal((await res.body()).length,100)
-  console.log('clip OK',src)
+  const clips=await (await q.request.get(replay+'clips')).json()
+  assert.equal(clips.length,1)
+  assert.equal(clips[0].streamId,(await status()).streamId)
+  console.log('clip OK',color,clips[0].clipId)
   await click(q,react?'서버 시청 종료':'연결 종료')
   await click(p,react?'서버 송출 종료':'연결 종료')
   for(let i=0;i<30&&(await status()).live;i++)await q.waitForTimeout(500)
   assert(!(await status()).live)
+  return clips[0].streamId
 }
 ;(async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
-  try{await run(browser)}finally{await browser.close()}
+  try{const ids=await Promise.all((react?["teal","orange"]:["teal"]).map(c=>run(browser,c)));assert.equal(new Set(ids).size,ids.length)}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
