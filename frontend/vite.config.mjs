@@ -1,3 +1,4 @@
+import { relayBridge } from "./lab/relay.mjs";
 import { demoGateway } from "./lab/demo.mjs";
 import { openOverlay } from "./lab/overlay.mjs";
 import { WebSocketServer } from "ws";
@@ -32,6 +33,7 @@ export default ({ mode }) => {
         name: "plyt-local-rooms",
         apply: "serve",
         configureServer(server) {
+          server.middlewares.use(relayBridge(env));
           demoGateway(
             server,
             env.PLYT_BACK_ROOT,

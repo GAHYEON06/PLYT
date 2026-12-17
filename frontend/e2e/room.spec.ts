@@ -16,8 +16,8 @@ const painted = (p: Page) =>
       (c: HTMLCanvasElement) =>
         c.getContext("2d")!.getImageData(80, 70, 1, 1).data[3] > 0,
     );
-async function fake(p: Page) {
-  await p.evaluate(() => {
+async function fake(p: Page, audio = false) {
+  await p.evaluate((audio) => {
     navigator.mediaDevices.getDisplayMedia = async () => {
       const c = document.createElement("canvas");
       c.width = 640;
@@ -29,9 +29,19 @@ async function fake(p: Page) {
         ctx.fillStyle = "white";
         ctx.fillText(String(Date.now()), 30, 40);
       }, 40);
-      return c.captureStream(25);
+      const stream = c.captureStream(25);
+      if (audio) {
+        const ctx = new AudioContext(),
+          osc = ctx.createOscillator(),
+          dest = ctx.createMediaStreamDestination();
+        osc.connect(dest);
+        osc.start();
+        await ctx.resume();
+        stream.addTrack(dest.stream.getAudioTracks()[0]);
+      }
+      return stream;
     };
-  });
+  }, audio);
   await btn(p, "화면 공유 미리보기").click();
 }
 test("빈 화면과 미리보기에서 선·점 그리기, 취소, 삭제", async ({ page: p }) => {
@@ -150,4 +160,80 @@ test("원본 표시용 그림 레이어는 검은 여백과 공유 영상 자체
   await draw(page);
   await expect(page.locator("body")).toHaveAttribute("data-ink", "ok");
   await btn(page, "원본 표시 끄기").click();
+});
+test("Linux 방송 중계, 서버 녹화 파일 추출과 퇴장", async ({
+  page: p,
+  browser,
+}) => {
+  test.skip(!process.env.TEST_ROOM_KEY);
+  test.setTimeout(85000);
+  const q = await browser.newPage();
+  await p.goto("/");
+  await fake(p, true);
+  await btn(p, "Linux 송출 및 녹화").click();
+  await expect(p.getByText("Linux 송출 연결됨")).toBeVisible({
+    timeout: 22000,
+  });
+  await q.goto("/");
+  await btn(q, "서버 방송 시청").click();
+  await expect(q.getByText("Linux 시청 연결됨")).toBeVisible({
+    timeout: 22000,
+  });
+  await expect
+    .poll(
+      () =>
+        q
+          .locator('video[aria-label="현재 영상"]')
+          .evaluate((v: HTMLVideoElement) => v.videoWidth),
+      { timeout: 12000 },
+    )
+    .toBeGreaterThan(0);
+  await expect(p.getByText(/방송 중 · 시청 1/)).toBeVisible({ timeout: 9000 });
+  await expect(p.getByText(/시청 1.*소리 포함/)).toBeVisible();
+  await expect
+    .poll(() =>
+      q
+        .locator('video[aria-label="현재 영상"]')
+        .evaluate(
+          (v: HTMLVideoElement) =>
+            (v.srcObject as MediaStream).getAudioTracks().length,
+        ),
+    )
+    .toBe(1);
+  await expect(async () => {
+    if (!(await btn(q, "편집 닫기").isVisible()))
+      await btn(q, "서버 녹화 구간 불러오기").click({ timeout: 3000 });
+    await expect(btn(q, "편집 닫기")).toBeVisible({ timeout: 2500 });
+  }).toPass({ timeout: 22000 });
+  await expect
+    .poll(() =>
+      q
+        .locator('video[aria-label="서버 녹화 미리보기"]')
+        .evaluate((v: HTMLVideoElement) => v.videoWidth),
+    )
+    .toBeGreaterThan(0);
+  await btn(q, "편집 닫기").click();
+  await btn(q, "서버 시청 종료").click();
+  await btn(p, "서버 송출 종료").click();
+  await expect(p.getByText(/녹화 완료/)).toBeVisible({ timeout: 15000 });
+  await btn(p, "서버 녹화 구간 불러오기").click();
+  await expect
+    .poll(
+      () =>
+        p
+          .locator('video[aria-label="서버 녹화 미리보기"]')
+          .evaluate((v: HTMLVideoElement) => v.videoWidth),
+      { timeout: 15000 },
+    )
+    .toBeGreaterThan(0);
+  await btn(p, "서버 클립 생성").click({ timeout: 12000 });
+  await expect(p.getByText(/서버 MP4 저장/)).toBeVisible({ timeout: 22000 });
+  await expect
+    .poll(() =>
+      p
+        .locator('video[aria-label="서버 클립"]')
+        .evaluate((v: HTMLVideoElement) => v.videoWidth),
+    )
+    .toBeGreaterThan(0);
+  await q.close();
 });

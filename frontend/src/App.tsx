@@ -1,3 +1,4 @@
+import { Relay, useRelay } from "./Relay";
 import { Backend } from "./Backend";
 import { WindowInk } from "./WindowInk";
 import { useEffect, useRef, useState } from "react";
@@ -27,7 +28,13 @@ export function App() {
   const [saving, loading] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const preview = useRef(false);
-  const source = room.remote || local;
+  const relay = useRelay();
+  const remote = room.remote || relay.remote;
+  const source = remote || local;
+  useEffect(() => {
+    if (room.remote && relay.role)
+      relay.stop("테스트 방 영상을 우선 표시합니다.");
+  }, [room.remote, relay.role]);
   const replay = useReplay(recording ? source : null, past);
   const [min, max] = replay.bounds;
   const host = room.me && room.me === room.state.host;
@@ -38,6 +45,7 @@ export function App() {
   function reset() {
     controller.current?.abort();
     room.stop();
+    if (relay.role) relay.stop();
     stopCapture(local);
     setLocal(null);
     setFile("");
@@ -79,7 +87,7 @@ export function App() {
       el.removeAttribute("src");
       el.muted = true;
       el.play().catch(() => status("재생 버튼을 눌러주세요."));
-      if (room.remote) {
+      if (remote) {
         setFile("");
         setLocal(null);
         status("친구의 라이브를 수신하고 있어요.");
@@ -191,22 +199,33 @@ export function App() {
         화면은 송출 버튼을 눌러야 공유돼요.
       </p>
       <Backend />
+      {import.meta.env.DEV && (
+        <Relay
+          relay={relay}
+          reset={reset}
+          local={local}
+          disabled={!!room.remote || !!host || !!file || busy || saving}
+        />
+      )}
       <RoomPanel room={room} />
-      {import.meta.env.DEV && !local && !room.remote && (
+      {import.meta.env.DEV && !local && !remote && (
         <p>
           Windows에서 공유를 시작하면 원본 창을 자동으로 찾습니다. 방 참여자의
           그림과 효과도 원본 위에 보입니다.
         </p>
       )}
       <section>
-        <button disabled={busy || saving || !!room.remote} onClick={capture}>
+        <button
+          disabled={busy || saving || !!remote || !!relay.role}
+          onClick={capture}
+        >
           화면 공유 미리보기
         </button>
         <label>
           영상 열기{" "}
           <input
             type="file"
-            disabled={busy || saving || !!room.remote}
+            disabled={busy || saving || !!remote || !!relay.role}
             accept="video/*"
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -220,13 +239,13 @@ export function App() {
           />
         </label>
         {(local || file) && <button onClick={reset}>종료</button>}
-        {local && room.me && !room.state.host && (
+        {local && !relay.role && room.me && !room.state.host && (
           <button onClick={() => room.broadcast(local)}>이 방에 송출</button>
         )}
         {host && <button onClick={reset}>송출 중지</button>}
       </section>
       <p role="status">{msg}</p>
-      {import.meta.env.DEV && local && !locked && !room.remote && (
+      {import.meta.env.DEV && local && !locked && !remote && (
         <WindowInk key={epoch} stage={stage} />
       )}
       <div ref={stage} className="player">
@@ -308,7 +327,7 @@ export function App() {
             재생 / 일시정지
           </button>
         )}
-        {room.remote && (
+        {remote && (
           <button onClick={() => unmute(!sound)}>
             {sound ? "음소거" : "소리 켜기"}
           </button>

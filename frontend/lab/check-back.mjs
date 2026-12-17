@@ -26,9 +26,10 @@ with tempfile.TemporaryDirectory() as folder:
         cfg=dict(PLYT_REDIS_SOCKET=sock,PLYT_REDIS_PASSWORD=password)
         start('./build/plyt-server',folder,PORT='19082',**cfg)
         start('./build/plyt-ws',PLYT_WS_PORT='19084',PLYT_WS_ROOMS=json.dumps({'demo':token}),**cfg)
-        time.sleep(1)
+        ps.append(subprocess.Popen([str(Path("build/rtc/bin/python").absolute()),"-B",str(Path("media/webrtc/server.py").resolve())],cwd=folder,env=dict(os.environ,PLYT_RTC_PORT="19086"),stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL))
+        time.sleep(2)
         assert all(p.poll() is None for p in ps)
-        print("READY",flush=True)
+        print(folder,flush=True)
         sys.stdin.readline()
     finally:
         for p in ps:p.terminate()
@@ -62,16 +63,23 @@ try {
     once(back.stdout, "data"),
     once(back, "exit").then(() => [null]),
   ]);
-  if (!ready?.toString().includes("READY"))
+  if (!ready?.toString().trim().startsWith("/"))
     throw Error("Test backend failed to start");
   const test = spawn(
     process.execPath,
-    ["node_modules/@playwright/test/cli.js", "test", "--reporter=list"],
+    [
+      "node_modules/@playwright/test/cli.js",
+      "test",
+      "--reporter=list",
+      ...process.argv.slice(2),
+    ],
     {
       stdio: "inherit",
       env: {
         ...process.env,
         TEST_ROOM_KEY: token,
+        PLYT_RTC_PORT: "19086",
+        PLYT_RTC_DATA: ready.toString().trim() + "/data/media",
         PLYT_API_TARGET: "http://127.0.0.1:19082",
         PLYT_WS_TARGET: "ws://127.0.0.1:19084",
       },

@@ -1,3 +1,23 @@
+import { WebSocket } from "ws";
+import { setTimeout as delay } from "node:timers/promises";
+// WSL may start forwarding after the process is listening inside Linux.
+async function reachable() {
+  for (let i = 0; i < 20; i++) {
+    const ok = await new Promise((resolve) => {
+      const s = new WebSocket("ws://127.0.0.1:19085/ws", {
+        handshakeTimeout: 500,
+      });
+      s.once("error", () => resolve(false));
+      s.once("open", () => {
+        s.close();
+        resolve(true);
+      });
+    });
+    if (ok) return;
+    await delay(200);
+  }
+  throw Error("Local gateway not ready");
+}
 import { randomBytes } from "node:crypto";
 import { spawn } from "node:child_process";
 // Keep this demo gateway and its Redis isolated from any configured server.
@@ -80,7 +100,9 @@ export function demoGateway(server, root, distro) {
     }
     try {
       starting ??= start();
-      res.end(await starting);
+      const token = await starting;
+      await reachable();
+      res.end(token);
     } catch {
       res.statusCode = 503;
       res.end();
