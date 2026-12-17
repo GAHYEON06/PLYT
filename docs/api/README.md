@@ -1,4 +1,10 @@
-# 기존 HTTP API
+# PLYT API 문서
+
+**[게임 방송 API 명세서 v0.1 초안](v0.1/PLYT_API_v0.1.md)** · [OpenAPI 3.0.3](v0.1/openapi.yaml) · [검색용 HTML](v0.1/PLYT_API_v0.1.html) · [공유용 ZIP](v0.1/PLYT_API_v0.1.zip)
+
+HTTP 53개 중 상태 확인 3개는 구현됐고, 게임 방송용 50개는 기능명세서 확정 전 제안이다. WebSocket은 개발용 이벤트와 향후 제안을 구분했다. 검색하려면 ZIP을 내려받아 압축을 풀고 HTML 파일을 브라우저에서 연다.
+
+## 기존 HTTP API
 
 | 메서드 | 경로 | 동작 |
 | --- | --- | --- |

@@ -1,0 +1,470 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLYT · API v0.1</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fc;color:#20233a;font:15px/1.75 "Malgun Gothic",sans-serif}main{max-width:1080px;margin:auto;padding:4vw}header{background:#201940;color:white;padding:30px;border-radius:20px}header b{color:#bea9ff;letter-spacing:3px}h1{font-size:clamp(23px,4vw,36px);margin:10px 0}h2{margin:28px 0 12px;font-size:21px}nav{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}a{background:#e9e5fc;color:#422490;text-decoration:none;padding:5px 11px;border-radius:7px}small{font-weight:bold}details{background:white;border:1px solid #dce0ed;border-radius:10px;padding:13px 18px;margin:7px 0}summary{cursor:pointer;display:flex;align-items:center;flex-wrap:wrap;gap:10px}summary:after{content:'＋';margin-left:auto}details[open]>summary:after{content:'−'}summary span{font:bold 12px monospace;background:#7148cc;color:white;padding:6px;text-align:center;min-width:66px;border-radius:5px}.GET{background:#077563}.DELETE{background:#b5374b}.PATCH,.PUT{background:#3859b3}code{overflow-wrap:anywhere;color:#524a74}pre{white-space:pre-wrap;background:#f2f1fa;padding:14px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:7px;border:1px solid #ddd;overflow-wrap:anywhere}th{background:#eceafa}input{width:100%;padding:14px;font:inherit;border:1px solid #beb6df;border-radius:10px}aside{position:sticky;top:0;background:#f6f7fc;padding:10px 0;z-index:2}section{scroll-margin-top:100px}li{overflow-wrap:anywhere}ul,ol{padding-left:22px}button{font:inherit;color:#463395;background:none;border:0;cursor:pointer}footer{padding:24px} @media(max-width:650px){summary code{width:100%}details{padding:10px}td,th{padding:3px;font-size:12px}summary:after{display:none}}@media print{nav,aside,button{display:none}details{break-inside:avoid}}
+</style><main><header><b>PLYT &nbsp; / &nbsp; BACKEND</b><h1>게임 방송 API 명세서</h1>v0.1 · 검토용 초안 &nbsp; / &nbsp; HTTP 53개 중 구현 3개 · 제안 50개</header><details open><summary><strong>사용 흐름 · 클립 예시 · WebSocket · 미확정 정책</strong></summary><p>2026.12.17 · 검토용 초안 · 기능정의안 2026.12.16과 back 9d79ecc 기준</p>
+<p><strong>구현됨</strong>은 현재 코드에서 확인한 계약이다. <strong>제안</strong>은 화면 설계와 백엔드 협의를 위한 목업 계약이다. /api/v1은 아직 호출할 수 없다. 기존 SQLite 공간 예약용 /api/auth, /api/spaces, /api/requests 등은 신규 앱 연동에서 제외한다.</p>
+<h2>먼저 검토할 사용자 흐름</h2>
+<ol>
+<li>방장이 방을 만들고 초대 링크를 보낸다. 초대받은 사용자는 토큰을 제출해 멤버가 된다.</li>
+<li>송출자가 방송을 열면 streamId가 생성된다. 송출자와 관전자는 각각 단기 미디어 연결권을 받는다. 영상·음성은 WebRTC, 실시간 이벤트는 WebSocket, 기록과 상태는 HTTP로 분리한다.</li>
+<li>관전자는 라이브를 유지한 채 자신만 과거 구간을 재생한다. PiP는 클라이언트에서 처리한다. 다른 사람에게 되감은 화면을 동시 송출하거나 게임 위에 오버레이를 띄우는 기능은 제외한다.</li>
+<li>편집을 열고 구간을 선택한 뒤 저장한다. 완료 이벤트를 놓치면 클립 상태를 다시 조회한다. 외부 공유는 송출자가 승인한 경우에만 허용하는 안이다.</li>
+</ol>
+<h2>공통 계약</h2>
+<ul>
+<li>로컬 HTTP 주소는 http://127.0.0.1:18082 이다. JSON UTF-8을 사용한다. 공개·링크 소지자 이외에는 Authorization 헤더에 Bearer 액세스 토큰을 넣는다. 송신자와 권한은 서버에서 확인한다.</li>
+<li>성공은 HTTP 200, 클립 작업 접수는 202로 제안한다. ok, code, data, error, requestId를 사용한다. 구현된 상태 API는 최상위 service도 유지한다. X-Request-Id와 X-Api-Code가 본문과 대응한다.</li>
+<li>시각은 UTC RFC 3339, 방송 구간은 방송 시작 기준 밀리초이며 시작 포함·끝 제외다. UUID를 기본으로 하며 DB의 64비트 순번은 JS 정밀도 보존을 위해 십진 문자열로 보낸다.</li>
+<li>목록은 items와 선택적 nextCursor를 반환한다. 다음 페이지가 없으면 nextCursor를 생략한다. cursor와 limit은 선택 사항이다. limit 기본 20, 최대 100을 제안한다. 채팅의 첫 복구 요청에 afterId를 쓰고 다음 요청에는 cursor만 쓴다.</li>
+<li>400 INVALID_INPUT 또는 INVALID_JSON, 401 UNAUTHORIZED, 403 FORBIDDEN, 404 NOT_FOUND, 409 CONFLICT, 413 PAYLOAD_TOO_LARGE, 429 RATE_LIMITED, 500 INTERNAL_ERROR, 503 DB_UNAVAILABLE 또는 REDIS_UNAVAILABLE. 410 GONE은 만료·철회용 신규 제안이다. 문구 대신 code로 분기한다.</li>
+<li>재시도 시 생성 요청의 중복을 주의한다. 클립 저장은 clientRequestId를 유지한다. 토큰, 비밀번호, 미디어 URL은 로그에 남기지 않는다.</li>
+</ul>
+<h2>클립 예시 · 방송 180초 시점</h2>
+<ul>
+<li>GET /api/v1/streams/{streamId}/replay 로 재생 가능 구간과 gaps를 조회한다. 빈 구간이 있으면 해당 구간은 선택할 수 없다.</li>
+<li>POST /api/v1/streams/{streamId}/edits 로 anchorMs 180000, windowMs 120000을 받으면 선택 가능 범위는 60000~180000이다. 기준 시각은 서버가 고정한다.</li>
+<li>POST /api/v1/edits/{editId}/clips 에 아래 본문을 전송한다. 35초 전부터 15초 전까지 총 20초다.</li>
+</ul>
+<pre><code class="language-json">{&quot;clientRequestId&quot;:&quot;dbeb0151-15d9-46a3-81bb-a50984ecdaba&quot;,&quot;startMs&quot;:145000,&quot;endMs&quot;:165000}
+</code></pre>
+<pre><code class="language-json">{&quot;ok&quot;:true,&quot;code&quot;:&quot;OK&quot;,&quot;data&quot;:{&quot;clipId&quot;:&quot;fb768d02-3d7d-4195-9225-c4cef67536dd&quot;,&quot;state&quot;:&quot;queued&quot;},&quot;error&quot;:null,&quot;requestId&quot;:&quot;a741ea7d3ccc4b229022b211894639ab&quot;}
+</code></pre>
+<ul>
+<li>GET /api/v1/clips/{clipId} 로 queued → running → ready 또는 failed를 확인한다. 59999ms 시작, 끝이 180000ms 초과, 역순이면 400을 제안한다. 만료된 편집은 410, 녹화 누락은 409다. 저장 접수 후 작업이 끝날 때까지 원본 보호를 유지한다.</li>
+</ul>
+<h2>실시간 통신</h2>
+<p><strong>구현됨</strong> · ws://127.0.0.1:18084/ws 에서 별도 plyt-ws 실행이 필요하다. 개발용 방 토큰은 HTTP 액세스 토큰과 다르다. 연결 10초 내 입장한다. 텍스트 최대 2000바이트, 전체 메시지 최대 8192바이트다.</p>
+<pre><code class="language-json">[
+  {&quot;type&quot;:&quot;join&quot;,&quot;room&quot;:&quot;demo&quot;,&quot;token&quot;:&quot;&lt;room-token&gt;&quot;},
+  {&quot;type&quot;:&quot;joined&quot;,&quot;room&quot;:&quot;demo&quot;,&quot;connectionId&quot;:&quot;node-1&quot;},
+  {&quot;type&quot;:&quot;chat&quot;,&quot;text&quot;:&quot;게임 시작할게!&quot;},
+  {&quot;type&quot;:&quot;chat&quot;,&quot;room&quot;:&quot;demo&quot;,&quot;sender&quot;:&quot;node-1&quot;,&quot;id&quot;:&quot;node-5&quot;,&quot;text&quot;:&quot;게임 시작할게!&quot;},
+  {&quot;type&quot;:&quot;error&quot;,&quot;code&quot;:&quot;FORBIDDEN&quot;}
+]
+</code></pre>
+<p>순서대로 입장 요청, 입장 응답, 채팅 송신, 같은 방 수신, 오류 예시다. 각 객체를 독립된 프레임으로 보낸다. JOIN_REQUIRED, FORBIDDEN, INVALID_EVENT, INVALID_TEXT, REDIS_UNAVAILABLE을 구분한다. 현재 연결 ID는 회원 ID가 아니다. 재접속 시 다시 입장해야 하며 누락 메시지는 자동 복구되지 않는다.</p>
+<p><strong>제안</strong> · 아래 이벤트는 아직 구현되지 않았다. 공통 필드는 type, eventId, roomId, sentAt이고 방송 이벤트에는 streamId도 포함한다. 서버가 발신자를 확정한다. 재전송은 eventId로 중복 제거한다.</p>
+<table>
+<thead>
+<tr>
+<th>이벤트</th>
+<th>방향</th>
+<th>추가 필드 및 규칙</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>chat.send / chat.created</td>
+<td>앱 → 서버 / 서버 → 방</td>
+<td>clientId, text 전송. 저장 후 messageId, senderId, text 수신. 재접속 시 기록 조회</td>
+</tr>
+<tr>
+<td>stream.started / stream.ended</td>
+<td>서버 → 방</td>
+<td>hostId, startedAt 또는 endedAt</td>
+</tr>
+<tr>
+<td>viewer.count</td>
+<td>서버 → 참여자</td>
+<td>viewerCount. 재접속 중복 집계 방지</td>
+</tr>
+<tr>
+<td>draw.stroke</td>
+<td>관전자 → 서버 → 허용 대상</td>
+<td>strokeId, seq, points[{x,y}], color, width, expiresAt. 좌표 0~1, 순번·허용 상태 검사</td>
+</tr>
+<tr>
+<td>effect.send / effect.displayed</td>
+<td>관전자 → 서버 → 대상 / 대상 → 서버</td>
+<td>interactionId, effect, durationMs, expiresAt. 수신과 실제 표시 구분</td>
+</tr>
+<tr>
+<td>mission.changed</td>
+<td>서버 → 방송 참여자</td>
+<td>missionId, state, effect. 판정은 HTTP로 한 번만 처리</td>
+</tr>
+<tr>
+<td>cheer.created</td>
+<td>서버 → 방송 참여자</td>
+<td>interactionId, text, imageKey. 검수된 이미지 사용</td>
+</tr>
+<tr>
+<td>clip.ready / clip.failed</td>
+<td>서버 → 편집자</td>
+<td>clipId, 실패 시 failureCode. 영상 URL은 권한 재검사 후 HTTP 조회</td>
+</tr>
+<tr>
+<td>notification.created</td>
+<td>서버 → 수신자</td>
+<td>notificationId, kind. 재접속 시 알림 목록 조회</td>
+</tr>
+</tbody>
+</table>
+<h2>기능명세서 확정 전 결정 목록</h2>
+<table>
+<thead>
+<tr>
+<th>영역</th>
+<th>이번 초안의 가정</th>
+<th>합의할 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>계정·관계</td>
+<td>이메일 로그인, 친구는 상호 수락, 팔로우는 단방향</td>
+<td>소셜 로그인, 토큰 갱신, 차단의 영향</td>
+</tr>
+<tr>
+<td>방</td>
+<td>지속형 DM과 그룹방, 방장 초대</td>
+<td>인원 제한, 초대 철회, 방장 이전, 동시 송출 수</td>
+</tr>
+<tr>
+<td>방송</td>
+<td>무료 최근 120초, 300초는 확장안</td>
+<td>구독 기준, 편집 권한, 한 편 최대 길이와 원본 보호 시간</td>
+</tr>
+<tr>
+<td>공유</td>
+<td>방 기본 공개, 송출자 직접 승인</td>
+<td>승인 요청 흐름, 철회 시 공개 게시물 처리</td>
+</tr>
+<tr>
+<td>미션·그림</td>
+<td>판정자 미정, 정규화 좌표</td>
+<td>결과 판정자, 효과 대상, 지속 시간과 쿨타임</td>
+</tr>
+<tr>
+<td>응원</td>
+<td>결제 없는 메시지와 이미지 키</td>
+<td>커스텀 이미지 업로드·검수, 실제 결제 도입 여부</td>
+</tr>
+</tbody>
+</table>
+<p>v0.2에서는 화면별 기능 ID를 아래 API 번호에 연결하고 확정한 정책과 변경 이유를 기록한다. 번호는 재사용하지 않는다.</p>
+</details><h2>HTTP 상세 명세</h2><p>?는 선택 필드다. 괄호 안은 타입 또는 허용값이다. 목록은 items 배열의 항목을 표시한다. 경로의 {변수}는 UUID다.</p>
+<nav><a href="#s0">운영 <small>3</small></a><a href="#s1">계정 <small>5</small></a><a href="#s2">관계 <small>9</small></a><a href="#s3">대화방 <small>8</small></a><a href="#s4">라이브 <small>5</small></a><a href="#s5">되감기 <small>3</small></a><a href="#s6">클립 <small>4</small></a><a href="#s7">공유 <small>3</small></a><a href="#s8">참여 <small>3</small></a><a href="#s9">커뮤니티 <small>8</small></a><a href="#s10">알림 <small>2</small></a></nav><aside><input type="search" placeholder="기능명, 경로, 필드 검색" aria-label="API 검색"><button id="toggle">전체 펼치기</button> <output>53개</output></aside><section id="s0"><h2>운영 · 구현됨</h2><details><summary><span class="GET">GET</span><strong>API-001 · 서버 상태</strong><code>/api/health</code></summary><ul>
+<li>권한 — 공개</li>
+<li>쿼리 — 없음</li>
+<li>200 · data — ok (boolean), service (string)</li>
+<li>처리 규칙 — HTTP 서버 응답 확인</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-002 · PostgreSQL 상태</strong><code>/api/health/postgres</code></summary><ul>
+<li>권한 — 공개</li>
+<li>쿼리 — 없음</li>
+<li>200 · data — ok (boolean), service (string)</li>
+<li>처리 규칙 — 503 DB_UNAVAILABLE</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-003 · Redis 상태</strong><code>/api/health/redis</code></summary><ul>
+<li>권한 — 공개</li>
+<li>쿼리 — 없음</li>
+<li>200 · data — ok (boolean), service (string)</li>
+<li>처리 규칙 — 503 REDIS_UNAVAILABLE</li>
+</ul>
+</details></section><section id="s1"><h2>계정 · 제안</h2><details><summary><span class="POST">POST</span><strong>API-004 · 회원가입</strong><code>/api/v1/auth/register</code></summary><ul>
+<li>권한 — 공개</li>
+<li>본문 — email (email), password (password), displayName (string)</li>
+<li>200 · data — userId (uuid), token (string)</li>
+<li>처리 규칙 — 409 이메일 중복</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-005 · 로그인</strong><code>/api/v1/auth/login</code></summary><ul>
+<li>권한 — 공개</li>
+<li>본문 — email (email), password (password)</li>
+<li>200 · data — userId (uuid), token (string)</li>
+<li>처리 규칙 — 401 인증 실패</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-006 · 로그아웃</strong><code>/api/v1/auth/logout</code></summary><ul>
+<li>권한 — 본인</li>
+<li>본문 — 없음</li>
+<li>200 · data — revoked (boolean)</li>
+<li>처리 규칙 — 현재 토큰 폐기</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-007 · 내 프로필</strong><code>/api/v1/me</code></summary><ul>
+<li>권한 — 본인</li>
+<li>쿼리 — 없음</li>
+<li>200 · data — userId (uuid), displayName (string), bio (string)</li>
+<li>처리 규칙 — 세션 만료 시 401</li>
+</ul>
+</details><details><summary><span class="PATCH">PATCH</span><strong>API-008 · 프로필 수정</strong><code>/api/v1/me</code></summary><ul>
+<li>권한 — 본인</li>
+<li>본문 — displayName? (string), bio? (string)</li>
+<li>200 · data — userId (uuid), displayName (string), bio (string)</li>
+<li>처리 규칙 — 최소 한 필드 필요</li>
+</ul>
+</details></section><section id="s2"><h2>관계 · 제안</h2><details><summary><span class="GET">GET</span><strong>API-009 · 사용자 검색</strong><code>/api/v1/users</code></summary><ul>
+<li>권한 — 회원</li>
+<li>쿼리 — q (string), cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — userId (uuid), displayName (string)</li>
+<li>처리 규칙 — 차단 관계 제외</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-010 · 친구 신청</strong><code>/api/v1/friend-requests</code></summary><ul>
+<li>권한 — 회원</li>
+<li>본문 — targetId (uuid)</li>
+<li>200 · data — requesterId (uuid), targetId (uuid), state (pending)</li>
+<li>처리 규칙 — 자기 자신 및 중복 거절</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-011 · 받은 신청</strong><code>/api/v1/friend-requests</code></summary><ul>
+<li>권한 — 본인</li>
+<li>쿼리 — cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — requesterId (uuid), displayName (string)</li>
+<li>처리 규칙 — 대기 중인 신청만 조회</li>
+</ul>
+</details><details><summary><span class="PATCH">PATCH</span><strong>API-012 · 친구 신청 응답</strong><code>/api/v1/friend-requests/{requesterId}</code></summary><ul>
+<li>권한 — 수신자</li>
+<li>본문 — decision (accept / decline)</li>
+<li>200 · data — state (accepted / declined)</li>
+<li>처리 규칙 — 이미 처리한 요청은 409</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-013 · 친구 목록</strong><code>/api/v1/friends</code></summary><ul>
+<li>권한 — 본인</li>
+<li>쿼리 — cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — userId (uuid), displayName (string)</li>
+<li>처리 규칙 — 수락한 관계만 조회</li>
+</ul>
+</details><details><summary><span class="PUT">PUT</span><strong>API-014 · 팔로우</strong><code>/api/v1/following/{userId}</code></summary><ul>
+<li>권한 — 회원</li>
+<li>본문 — 없음</li>
+<li>200 · data — following (boolean)</li>
+<li>처리 규칙 — 팔로우로 비공개 방 권한을 얻지 않음</li>
+</ul>
+</details><details><summary><span class="DELETE">DELETE</span><strong>API-015 · 팔로우 취소</strong><code>/api/v1/following/{userId}</code></summary><ul>
+<li>권한 — 회원</li>
+<li>본문 — 없음</li>
+<li>200 · data — following (boolean)</li>
+<li>처리 규칙 — 반복 호출 허용</li>
+</ul>
+</details><details><summary><span class="PUT">PUT</span><strong>API-016 · 차단</strong><code>/api/v1/blocks/{userId}</code></summary><ul>
+<li>권한 — 회원</li>
+<li>본문 — 없음</li>
+<li>200 · data — blocked (boolean)</li>
+<li>처리 규칙 — 자기 자신은 차단 불가</li>
+</ul>
+</details><details><summary><span class="DELETE">DELETE</span><strong>API-017 · 차단 해제</strong><code>/api/v1/blocks/{userId}</code></summary><ul>
+<li>권한 — 본인</li>
+<li>본문 — 없음</li>
+<li>200 · data — blocked (boolean)</li>
+<li>처리 규칙 — 친구 관계 자동 복원 여부 미정</li>
+</ul>
+</details></section><section id="s3"><h2>대화방 · 제안</h2><details><summary><span class="POST">POST</span><strong>API-018 · 방 생성</strong><code>/api/v1/rooms</code></summary><ul>
+<li>권한 — 회원</li>
+<li>본문 — kind (dm / group), title? (string), peerId? (uuid)</li>
+<li>200 · data — roomId (uuid), kind (dm / group)</li>
+<li>처리 규칙 — DM은 peerId 필요. 방장도 멤버로 등록</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-019 · 내 방 목록</strong><code>/api/v1/rooms</code></summary><ul>
+<li>권한 — 본인</li>
+<li>쿼리 — cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — roomId (uuid), title (string), kind (dm / group)</li>
+<li>처리 규칙 — 탈퇴한 방 제외</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-020 · 참여자 목록</strong><code>/api/v1/rooms/{roomId}/members</code></summary><ul>
+<li>권한 — 방 멤버</li>
+<li>쿼리 — cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — userId (uuid), displayName (string), role (owner / member)</li>
+<li>처리 규칙 — 강퇴와 탈퇴 상태 재검사</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-021 · 초대 링크 생성</strong><code>/api/v1/rooms/{roomId}/invites</code></summary><ul>
+<li>권한 — 방장</li>
+<li>본문 — expiresAt (date-time), useLimit (int64)</li>
+<li>200 · data — inviteUrl (uri), expiresAt (date-time)</li>
+<li>처리 규칙 — 사용 횟수와 만료 시간은 정책 미정</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-022 · 초대 수락</strong><code>/api/v1/invites/accept</code></summary><ul>
+<li>권한 — 회원</li>
+<li>본문 — inviteToken (string)</li>
+<li>200 · data — roomId (uuid), joinedAt (date-time)</li>
+<li>처리 규칙 — 만료·철회·소진 410. 중복 가입 시 횟수 추가 차감 금지</li>
+</ul>
+</details><details><summary><span class="DELETE">DELETE</span><strong>API-023 · 퇴장 또는 강퇴</strong><code>/api/v1/rooms/{roomId}/members/{userId}</code></summary><ul>
+<li>권한 — 본인 또는 방장</li>
+<li>본문 — 없음</li>
+<li>200 · data — removed (boolean)</li>
+<li>처리 규칙 — 방장 퇴장 시 소유권 처리 미정</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-024 · 채팅 기록과 재접속 복구</strong><code>/api/v1/rooms/{roomId}/messages</code></summary><ul>
+<li>권한 — 방 멤버</li>
+<li>쿼리 — afterId? (string), cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — messageId (string), senderId (uuid), text (string), sentAt (date-time)</li>
+<li>처리 규칙 — afterId 이후 오름차순. 실시간 전송은 WS</li>
+</ul>
+</details><details><summary><span class="PUT">PUT</span><strong>API-025 · 읽음 위치 저장</strong><code>/api/v1/rooms/{roomId}/read</code></summary><ul>
+<li>권한 — 방 멤버</li>
+<li>본문 — messageId (string)</li>
+<li>200 · data — messageId (string)</li>
+<li>처리 규칙 — 같은 방의 메시지만 허용. 뒤로 이동 금지</li>
+</ul>
+</details></section><section id="s4"><h2>라이브 · 제안</h2><details><summary><span class="POST">POST</span><strong>API-026 · 방송 시작</strong><code>/api/v1/rooms/{roomId}/streams</code></summary><ul>
+<li>권한 — 송출 가능 멤버</li>
+<li>본문 — allowEffects (boolean)</li>
+<li>200 · data — streamId (uuid), startedAt (date-time), retentionMs (int64)</li>
+<li>처리 규칙 — 방과 방송 회차를 분리. 동시 송출 수 미정</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-027 · 방송 상태</strong><code>/api/v1/streams/{streamId}</code></summary><ul>
+<li>권한 — 방 멤버</li>
+<li>쿼리 — 없음</li>
+<li>200 · data — streamId (uuid), hostId (uuid), live (boolean), recording (off / on / failed / stopped), viewerCount (int64), allowEffects (boolean)</li>
+<li>처리 규칙 — 녹화 실패와 방송 종료 구분</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-028 · 미디어 연결권 발급</strong><code>/api/v1/streams/{streamId}/tickets</code></summary><ul>
+<li>권한 — 방 멤버</li>
+<li>본문 — role (publisher / viewer)</li>
+<li>200 · data — endpoint (uri), mediaToken (string), expiresAt (date-time)</li>
+<li>처리 규칙 — publisher는 송출자만. WebRTC 공급자 미정</li>
+</ul>
+</details><details><summary><span class="PATCH">PATCH</span><strong>API-029 · 효과 허용 설정</strong><code>/api/v1/streams/{streamId}</code></summary><ul>
+<li>권한 — 송출자</li>
+<li>본문 — allowEffects (boolean)</li>
+<li>200 · data — allowEffects (boolean)</li>
+<li>처리 규칙 — 기존 접속자에게 변경 통지</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-030 · 방송 종료</strong><code>/api/v1/streams/{streamId}/end</code></summary><ul>
+<li>권한 — 송출자</li>
+<li>본문 — 없음</li>
+<li>200 · data — endedAt (date-time)</li>
+<li>처리 규칙 — 종료 재요청은 동일 결과. 방과 완성 클립 유지</li>
+</ul>
+</details></section><section id="s5"><h2>되감기 · 제안</h2><details><summary><span class="GET">GET</span><strong>API-031 · 최근 재생 가능 구간</strong><code>/api/v1/streams/{streamId}/replay</code></summary><ul>
+<li>권한 — 방송 참여자</li>
+<li>쿼리 — 없음</li>
+<li>200 · data — earliestMs (int64), latestMs (int64), manifestUrl (uri), gaps (array), expiresAt (date-time)</li>
+<li>처리 규칙 — 무료 최근 120초. 누락은 gaps에 표시. 라이브 연결은 유지</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-032 · 편집 시작</strong><code>/api/v1/streams/{streamId}/edits</code></summary><ul>
+<li>권한 — 방송 참여자</li>
+<li>본문 — 없음</li>
+<li>200 · data — editId (uuid), anchorMs (int64), windowMs (int64), expiresAt (date-time)</li>
+<li>처리 규칙 — 서버 시각 고정 후 원본 보호. 5분 확장 대상 미정</li>
+</ul>
+</details><details><summary><span class="DELETE">DELETE</span><strong>API-033 · 편집 취소</strong><code>/api/v1/edits/{editId}</code></summary><ul>
+<li>권한 — 편집자</li>
+<li>본문 — 없음</li>
+<li>200 · data — cancelled (boolean)</li>
+<li>처리 규칙 — 작업 중인 영상 조각 보호 유지</li>
+</ul>
+</details></section><section id="s6"><h2>클립 · 제안</h2><details><summary><span class="POST">POST</span><strong>API-034 · 클립 저장 요청</strong><code>/api/v1/edits/{editId}/clips</code></summary><ul>
+<li>권한 — 편집자</li>
+<li>본문 — clientRequestId (uuid), startMs (int64), endMs (int64)</li>
+<li>202 · data — clipId (uuid), state (queued / running / ready / failed)</li>
+<li>처리 규칙 — 202 비동기. 같은 편집과 요청 ID는 같은 클립 반환. 다른 구간 재사용은 409</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-035 · 처리 상태와 재생</strong><code>/api/v1/clips/{clipId}</code></summary><ul>
+<li>권한 — 방 멤버</li>
+<li>쿼리 — 없음</li>
+<li>200 · data — clipId (uuid), state (queued / running / ready / failed), videoUrl? (uri), thumbnailUrl? (uri), expiresAt? (date-time), failureCode? (string)</li>
+<li>처리 규칙 — ready일 때만 임시 URL 발급. 실패 시 failureCode</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-036 · 방 클립 목록</strong><code>/api/v1/rooms/{roomId}/clips</code></summary><ul>
+<li>권한 — 방 멤버</li>
+<li>쿼리 — cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — clipId (uuid), thumbnailUrl (uri), createdAt (date-time)</li>
+<li>처리 규칙 — 완성된 클립만 노출</li>
+</ul>
+</details><details><summary><span class="DELETE">DELETE</span><strong>API-037 · 클립 삭제</strong><code>/api/v1/clips/{clipId}</code></summary><ul>
+<li>권한 — 송출자 제안</li>
+<li>본문 — 없음</li>
+<li>200 · data — deleted (boolean)</li>
+<li>처리 규칙 — 공유 링크와 게시물 접근 차단. 편집자 권한 미정</li>
+</ul>
+</details></section><section id="s7"><h2>공유 · 제안</h2><details><summary><span class="POST">POST</span><strong>API-038 · 외부 링크 승인 및 생성</strong><code>/api/v1/clips/{clipId}/shares</code></summary><ul>
+<li>권한 — 송출자</li>
+<li>본문 — expiresAt (date-time)</li>
+<li>200 · data — shareUrl (uri), expiresAt (date-time)</li>
+<li>처리 규칙 — 송출자가 직접 발급하는 흐름 제안</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-039 · 외부 링크 재생</strong><code>/api/v1/shares/resolve</code></summary><ul>
+<li>권한 — 링크 소지자</li>
+<li>본문 — shareToken (string)</li>
+<li>200 · data — videoUrl (uri), expiresAt (date-time)</li>
+<li>처리 규칙 — 만료·철회·원본 삭제 시 410. 토큰 로그 금지</li>
+</ul>
+</details><details><summary><span class="DELETE">DELETE</span><strong>API-040 · 전체 외부 링크 철회</strong><code>/api/v1/clips/{clipId}/shares</code></summary><ul>
+<li>권한 — 송출자</li>
+<li>본문 — 없음</li>
+<li>200 · data — revoked (boolean)</li>
+<li>처리 규칙 — 이미 발급된 미디어 URL도 만료 또는 차단 필요</li>
+</ul>
+</details></section><section id="s8"><h2>참여 · 제안</h2><details><summary><span class="POST">POST</span><strong>API-041 · 미션 제안</strong><code>/api/v1/streams/{streamId}/missions</code></summary><ul>
+<li>권한 — 관전자</li>
+<li>본문 — description (string), successEffect (string), failureEffect (string)</li>
+<li>200 · data — missionId (uuid), state (proposed)</li>
+<li>처리 규칙 — 효과 종류와 방해 범위 미정</li>
+</ul>
+</details><details><summary><span class="PATCH">PATCH</span><strong>API-042 · 미션 상태 변경</strong><code>/api/v1/missions/{missionId}</code></summary><ul>
+<li>권한 — 행동별 권한</li>
+<li>본문 — action (accept / decline / cancel / win / lose)</li>
+<li>200 · data — missionId (uuid), state (accepted / declined / cancelled / won / lost)</li>
+<li>처리 규칙 — 수락·거절은 송출자, 취소는 제안자, 판정자는 미정. 중복 판정 409</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-043 · 무료 응원 전송</strong><code>/api/v1/streams/{streamId}/cheers</code></summary><ul>
+<li>권한 — 관전자</li>
+<li>본문 — text (string), imageKey (string)</li>
+<li>200 · data — interactionId (uuid)</li>
+<li>처리 규칙 — 검수된 기본 또는 커스텀 이미지 키만 허용. 결제 제외</li>
+</ul>
+</details></section><section id="s9"><h2>커뮤니티 · 제안</h2><details><summary><span class="POST">POST</span><strong>API-044 · 클립 게시</strong><code>/api/v1/clips/{clipId}/posts</code></summary><ul>
+<li>권한 — 클립 접근 가능 참여자</li>
+<li>본문 — caption (string), visibility (room / public)</li>
+<li>200 · data — postId (uuid), visibility (room / public)</li>
+<li>처리 규칙 — 기본 방 공개 제안. public은 송출자 승인 확인 필요</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-045 · 피드 조회</strong><code>/api/v1/posts</code></summary><ul>
+<li>권한 — 회원</li>
+<li>쿼리 — roomId? (uuid), cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — postId (uuid), clipId (uuid), authorId (uuid), caption (string), createdAt (date-time)</li>
+<li>처리 규칙 — 공개 범위 및 차단 확인. roomId 생략 시 공개 피드</li>
+</ul>
+</details><details><summary><span class="GET">GET</span><strong>API-046 · 댓글 목록</strong><code>/api/v1/posts/{postId}/comments</code></summary><ul>
+<li>권한 — 게시물 열람자</li>
+<li>쿼리 — cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — commentId (uuid), authorId (uuid), text (string), createdAt (date-time)</li>
+<li>처리 규칙 — 열람 권한 재확인</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-047 · 댓글 작성</strong><code>/api/v1/posts/{postId}/comments</code></summary><ul>
+<li>권한 — 게시물 열람자</li>
+<li>본문 — text (string)</li>
+<li>200 · data — commentId (uuid), createdAt (date-time)</li>
+<li>처리 규칙 — 빈 댓글 거절</li>
+</ul>
+</details><details><summary><span class="PUT">PUT</span><strong>API-048 · 좋아요</strong><code>/api/v1/posts/{postId}/like</code></summary><ul>
+<li>권한 — 게시물 열람자</li>
+<li>본문 — 없음</li>
+<li>200 · data — liked (boolean)</li>
+<li>처리 규칙 — 중복 증가 금지</li>
+</ul>
+</details><details><summary><span class="DELETE">DELETE</span><strong>API-049 · 좋아요 취소</strong><code>/api/v1/posts/{postId}/like</code></summary><ul>
+<li>권한 — 본인</li>
+<li>본문 — 없음</li>
+<li>200 · data — liked (boolean)</li>
+<li>처리 규칙 — 반복 호출 허용</li>
+</ul>
+</details><details><summary><span class="DELETE">DELETE</span><strong>API-050 · 게시물 삭제</strong><code>/api/v1/posts/{postId}</code></summary><ul>
+<li>권한 — 작성자</li>
+<li>본문 — 없음</li>
+<li>200 · data — deleted (boolean)</li>
+<li>처리 규칙 — 원본 클립 보존</li>
+</ul>
+</details><details><summary><span class="POST">POST</span><strong>API-051 · 신고</strong><code>/api/v1/reports</code></summary><ul>
+<li>권한 — 회원</li>
+<li>본문 — postId? (uuid), commentId? (uuid), reason (string)</li>
+<li>200 · data — reportId (uuid)</li>
+<li>처리 규칙 — 게시물과 댓글 중 정확히 하나 지정</li>
+</ul>
+</details></section><section id="s10"><h2>알림 · 제안</h2><details><summary><span class="GET">GET</span><strong>API-052 · 알림 조회</strong><code>/api/v1/notifications</code></summary><ul>
+<li>권한 — 본인</li>
+<li>쿼리 — cursor? (string), limit? (int64)</li>
+<li>200 · data.items[] — notificationId (string), kind (string), readAt? (date-time), createdAt (date-time)</li>
+<li>처리 규칙 — 신규 알림은 WS 통지 제안</li>
+</ul>
+</details><details><summary><span class="PUT">PUT</span><strong>API-053 · 알림 읽음</strong><code>/api/v1/notifications/{notificationId}/read</code></summary><ul>
+<li>권한 — 본인</li>
+<li>본문 — 없음</li>
+<li>200 · data — readAt (date-time)</li>
+<li>처리 규칙 — 다른 사용자의 알림 변경 금지</li>
+</ul>
+</details></section><footer><a href="#">맨 위로 ↑</a></footer></main>
+<script>
+const q=document.querySelector('input'),cards=[...document.querySelectorAll('section details')],btn=document.querySelector('button');
+q.oninput=()=>{let n=0;for(const c of cards){c.hidden=!c.textContent.toLowerCase().includes(q.value.trim().toLowerCase());if(!c.hidden)n++}for(const s of document.querySelectorAll('section'))s.hidden=!s.querySelector('details:not([hidden])');document.querySelector('output').value=n+'개'};
+btn.onclick=()=>{let expand=btn.textContent==='전체 펼치기';for(const c of cards)c.open=expand;btn.textContent=expand?'전체 접기':'전체 펼치기'};
+window.onbeforeprint=()=>{for(const c of document.querySelectorAll('details'))c.open=true};
+</script></html>
