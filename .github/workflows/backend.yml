@@ -27,7 +27,7 @@ jobs:
       - name: Install build and test dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends g++ cmake make libssl-dev libpq-dev libhiredis-dev pkg-config redis-server postgresql-16 postgresql-client-16
+          sudo apt-get install -y --no-install-recommends g++ cmake make libssl-dev libpq-dev libhiredis-dev libwebsockets-dev python3-websockets pkg-config redis-server postgresql-16 postgresql-client-16
           pwsh --version
 
       - name: Build release server and database tests
@@ -40,6 +40,9 @@ jobs:
 
       - name: Test isolated Redis TTL, concurrency, outage and recovery
         run: python3 backend/tests/redis_integration.py
+
+      - name: Test WebSocket rooms and cross-node Redis Pub/Sub
+        run: /usr/bin/python3 backend/tests/websocket.py
 
       - name: Test migrations, transactions and HTTP integration on disposable PostgreSQL
         run: pg_virtualenv -v 16 bash backend/tests/ci.sh

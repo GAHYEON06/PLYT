@@ -1,3 +1,6 @@
+#include <poll.h>
+#include <thread>
+#include <chrono>
 #include "redis_store.hpp"
 #include <hiredis/hiredis.h>
 #include <charconv>
@@ -79,5 +82,44 @@ bool erase(const std::string &key) {
   auto r = command("DEL %b",k.data(),k.size());
   if (r->type != REDIS_REPLY_INTEGER) throw std::runtime_error("Unexpected Redis DEL result");
   return r->integer != 0;
+}
+}
+
+namespace plyt::cache {
+void publish(const std::string &event) {
+  auto r = command("PUBLISH plyt:v1:realtime %b",event.data(),event.size());
+  if (r->type != REDIS_REPLY_INTEGER || r->integer < 1)
+    throw std::runtime_error("No subscribers");
+}
+
+// Dedicated thread: never reuse its subscribed connection for cache commands.
+void subscribe(const std::atomic<bool> &stop, std::atomic<bool> &online,
+               const std::function<void(std::string)> &receive) {
+  while (!stop) {
+    try {
+      auto ack = command("SUBSCRIBE plyt:v1:realtime");
+      if (ack->type != REDIS_REPLY_ARRAY) throw std::runtime_error("Subscribe failed");
+      online = true;
+      while (!stop) {
+        pollfd fd{client->fd,POLLIN,0};
+        int n = poll(&fd,1,250);
+        if (!n) continue;
+        if (n < 0 || redisBufferRead(client.get()) != REDIS_OK) break;
+        while (!stop) {
+          void *raw = nullptr;
+          if (redisGetReplyFromReader(client.get(),&raw) != REDIS_OK)
+            throw std::runtime_error("Redis read failed");
+          if (!raw) break;
+          Reply r(static_cast<redisReply *>(raw),freeReplyObject);
+          if (r->type == REDIS_REPLY_ARRAY && r->elements == 3 &&
+              r->element[2]->type == REDIS_REPLY_STRING && r->element[2]->len <= 16384)
+            receive(std::string(r->element[2]->str,r->element[2]->len));
+        }
+      }
+    } catch (const std::exception &) { /* reconnect below */ }
+    online = false;
+    client.reset();
+    if (!stop) std::this_thread::sleep_for(std::chrono::milliseconds(500));
+  }
 }
 }

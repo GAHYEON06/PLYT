@@ -44,3 +44,8 @@ if(PLYT_REDIS_TESTS)
   add_executable(redis-check tests/redis.cpp)
   target_link_libraries(redis-check PRIVATE plyt_redis)
 endif()
+
+pkg_check_modules(LWS REQUIRED IMPORTED_TARGET libwebsockets)
+add_executable(plyt-ws src/websocket/main.cpp)
+target_include_directories(plyt-ws PRIVATE .)
+target_link_libraries(plyt-ws PRIVATE plyt_redis PkgConfig::LWS)
