@@ -1,4 +1,5 @@
 #include "plyt.hpp"
+#include "postgres.hpp"
 #ifdef _WIN32
 int runServer(int argc, wchar_t **argv) {
   try {
@@ -97,6 +98,13 @@ int runServer(int argc, char **argv) {
         }
       };
     };
+    plyt::pg::Pool pg;
+    app.Get("/api/health/postgres", [&pg](const httplib::Request &, httplib::Response &res) {
+      const bool ok = pg.ready();
+      res.status = ok ? 200 : 503;
+      res.set_header("Cache-Control", "no-store");
+      res.set_content(J{{"ok", ok}, {"service", "postgresql"}}.dump(), "application/json");
+    });
     app.Get("/api/health", route([&](auto &r) {
               return J{{"ok", true}, {"service", "PLYT C++"}};
             }));

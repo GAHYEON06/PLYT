@@ -1,0 +1,25 @@
+services:
+  api:
+    environment:
+      PGHOST: db
+      PGDATABASE: plyt_dev
+      PGUSER: plyt
+      PGPASSWORD: ${PLYT_DB_PASSWORD:?set a local development password}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: plyt
+      POSTGRES_DB: plyt_dev
+      POSTGRES_PASSWORD: ${PLYT_DB_PASSWORD:?set a local development password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "plyt", "-d", "plyt_dev"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres-data:
