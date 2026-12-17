@@ -26,3 +26,7 @@ docker compose -f infra/compose.yaml down
 Docker 권한이 필요하면 sudo를 사용한다. 포트를 바꾸려면 .env.example을 .env로 복사하고 PLYT_PORT를 지정한 뒤 compose 명령에 --env-file .env를 추가한다. 데이터는 api-data 볼륨에 유지된다.
 
 [API와 테스트](docs/api/README.md) · [데이터 저장](docs/database/README.md)
+
+## 게임 방송 서비스 설계 초안
+
+[PostgreSQL ERD](docs/database/ERD.md) · [설계와 미확정 사항](docs/database/README.md) · [마이그레이션 검증](database/migrations/README.md)
