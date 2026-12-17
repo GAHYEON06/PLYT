@@ -15,34 +15,34 @@ python3 media/webrtc/install_player.py
 build/rtc/bin/python media/webrtc/server.py
 ```
 
-1. Chrome에서 http://127.0.0.1:18085 를 연다. PLYT_RTC_PORT로 포트를 변경할 수 있다.
-2. 화면 공유 시작을 누르고 대상 탭이나 창을 직접 선택한다. 소리가 필요하면 공유 창의 오디오 공유 옵션을 켠다. 마이크는 요청하지 않는다.
-3. 새 탭 열기 → 방송 시청을 누른다. 같은 PC에서는 소리 되먹임 방지를 위해 시청 탭 음소거를 권장한다. 자동 재생이 막히면 영상 재생 버튼을 누른다.
-4. 송출 탭의 연결 종료를 누르고 녹화 종료를 확인한다. 녹화는 송출에 자동으로 따라오므로 민감한 화면을 선택하지 않는다. 종료 후에도 녹화 파일은 로컬에 남는다.
+먼저 C++ 계정 서버를 실행하고 아래 React 개발 서버를 연결한다. 미디어 서버 루트는 안내만 제공한다.
+GET /status는 프로세스 상태만 공개한다. 로그인용 API를 제외한 모든 방·영상 요청에는 Authorization: Bearer 헤더가 필요하다.
 
-## 통신과 저장
+## 인증 및 권한
 
-- POST /offer/publish와 /offer/view에 ICE 수집을 마친 SDP offer를 JSON의 sdp로 보낸다. 응답은 type, sdp, key다. POST /leave에는 해당 연결의 key를 보낸다. 키와 SDP를 로그에 남기지 않는다.
-- GET /status는 live, viewers, recording, streamId, audio, segments를 반환한다. recording은 idle, starting, recording, finished, failed 중 하나다. segments는 쓰는 중인 파일도 포함할 수 있어 재생 인덱스로 쓰지 않는다.
-- aiortc가 수신한 트랙을 MediaRelay로 관전자와 녹화 작업자에게 전달한다. 별도 스레드에서 NUT 영상과 PCM 오디오를 FFmpeg 파이프라인의 표준 입력으로 공급한다. 큐 초과나 인코딩 오류 시 녹화 상태가 failed가 되며 방송 상태와 별도로 확인한다.
-- 저장 루트는 data/media/{streamId}다. [영상 워커](../README.md)의 status, begin, extract, cancel을 동일 경로에서 사용한다. HLS는 live/index.m3u8과 live/segments.json에 기록한다. 2초 단위, 최근 120초 기준이며 보호한 조각은 별도로 유지한다.
-- 각 트랙의 첫 타임스탬프를 기준으로 맞춘다. 실제 장시간 게임 방송의 A/V 지연, 고해상도 부하와 패킷 손실은 별도 측정이 필요하다. 재인코딩하는 개발용 서버로 SFU가 아니다.
-- 시그널링은 루프백 전용이며 원격 접속, TURN, 운영 HTTPS, 회원·방 인증, DB 연결과 자동 정리는 미포함이다. 같은 PC의 다른 사용자가 접근할 수 있으므로 공유 PC에서 사용하지 않는다. 화면 공유를 허용한 방송만 녹화한다.
+| 경로 | 동작 |
+| --- | --- |
+| POST /api/auth/register | name, email, password로 가입 후 세션 발급 |
+| POST /api/auth/login | email, password로 로그인 |
+| GET /api/me | 현재 사용자 |
+| POST /api/auth/logout | 현재 세션 폐기, 해당 세션의 WebRTC 연결 종료 |
+| POST /rooms/{id}/invites | 방장 전용, 빈 JSON으로 10분간 한 번 사용 가능한 token 발급 |
+| POST /invites/accept | token을 제출해 시청자 등록. 이미 가입한 회원, 만료, 재사용 및 퇴장 계정은 403 |
+| POST /rooms/{id}/kick | 방장이 userId를 지정해 모든 해당 방 연결 해제 및 재입장 차단 |
+| POST /rooms/{id}/replay/{stream}/clips/{clipId}/delete | 만든 회원만 논리 삭제 가능. 목록, MP4, JPEG 접근 차단. 디스크 파일은 보존 |
 
-## 테스트
-
-```sh
-build/rtc/bin/python media/webrtc/test_e2e.py
-python3 media/test_pipeline.py -v
-```
-
-첫 검사는 임시 저장 경로와 실제 두 WebRTC 연결을 사용한다. 빈 방송 시청 거절, 중복 송출 거절, 색상 변화와 음성 신호, 시청자 퇴장 후 송출 유지, 방송 중 HLS 생성 및 종료 후 3초 MP4와 JPEG 생성을 검사한다. 두 번째 검사는 302초 테스트 소스로 120초 순환 보관과 보호 구간 복구를 확인한다.
+- React의 가입·로그인 요청은 Vite를 통해 미디어 게이트웨이로 간다. PLYT_ACCOUNT_URL(기본 http://127.0.0.1:18082)의 C++ 계정 서버가 기존 SQLite 비밀번호를 검증한다. 게이트웨이는 이때 생성된 임시 C++ 세션을 폐기하고 계정 ID, 이름, 이메일을 PostgreSQL plyt_media.users에 동기화한다. 비밀번호는 복제하지 않는다.
+- Redis plyt:session:{SHA-256 digest}에 계정 ID를 보관한다. 기본 PLYT_SESSION_TTL은 86400초다. 계정 서버가 직접 발급한 기존 토큰은 방송 인증에 사용할 수 없다. 업데이트 전에 로그인한 탭은 다시 로그인한다.
+- Redis 인증 실패 시 미디어 접근을 허용하지 않는다. 명시적 로그아웃 및 강제 퇴장 시 서버가 WebRTC 연결을 닫는다. 만료는 약 5초마다 검사한다. 이미 다운로드되었거나 버퍼링된 데이터는 회수되지 않는다.
+- 방장만 송출, 초대, 강제 퇴장 및 방 종료가 가능하다. 회원은 해당 방의 클립을 조회하고 저장할 수 있다. 편집·취소는 편집 세션 생성자만 가능하다. 소유자를 알 수 없는 이전 방과 파일은 보존하되 자동 공개하지 않는다.
+- 방장이 초대 링크 복사를 누르면 URL fragment에 포함된 일회용 초대가 발급된다. 수신자가 로그인한 뒤 WebSocket이 초대를 교환한다. Vite는 방별 티켓과 재생용 HttpOnly 쿠키를 검사하며 미디어 서버는 요청별 세션과 멤버십을 검사한다.
+- 로컬 개발 환경만 지원한다. 운영 HTTPS, TURN, 분산 게이트웨이, 삭제 파일의 영구 파기, 퇴장 해제 UI는 포함하지 않는다.
 
 ## HLS 다시보기와 클립
 
-서버 루트의 방송실 또는 /replay/ 에서 이용한다. 설치 스크립트는 SHA-512를 확인한 hls.js 1.6.13과 라이선스를 build/player에 설치한다. HLS는 2초 조각을 읽으므로 WebRTC보다 수 초 늦다. 되감기를 누르면 최근 10초부터 재생한다. 재생 위치, 시작, 종료는 편집 시작 시점 기준 상대 초다. 작은 화면은 페이지 안의 음소거된 HLS 방송이며 실시간 복귀는 HLS 라이브 위치로 이동한다. 저장된 영상은 방송과 별개로 다시 열 수 있다.
+React 방송방에서 다시보기와 클립 열기를 선택한다. 설치 스크립트는 SHA-512를 확인한 hls.js 1.6.13과 라이선스를 build/player에 설치한다. HLS는 2초 조각을 읽으므로 WebRTC보다 수 초 늦다. 되감기를 누르면 최근 10초부터 재생한다. 재생 위치, 시작, 종료는 편집 시작 시점 기준 상대 초다. 작은 화면은 페이지 안의 음소거된 HLS 방송이며 실시간 복귀는 HLS 라이브 위치로 이동한다. 저장된 영상은 방송과 별개로 다시 열 수 있다.
 
-경로는 /replay/ 기준이고 ID는 소문자 UUID다. POST에는 application/json을 사용한다.
+경로는 /rooms/{id}/replay/ 기준이고 ID는 소문자 UUID다. POST에는 application/json을 사용한다.
 
 | 요청 | 설명 |
 | --- | --- |
@@ -52,10 +52,10 @@ python3 media/test_pipeline.py -v
 | GET {stream}/{editId}/index.m3u8 | 고정된 편집 영상. 재생 초는 (방송 시각 ms − originMs) / 1000 |
 | POST {stream}/save | editId, requestId, startMs, endMs. 방송 시작 기준 정수 ms. 같은 요청 ID로 재시도 가능 |
 | POST {stream}/cancel | editId로 보호 해제. 저장한 클립은 유지 |
-| GET clips | 이 PC의 모든 방송에서 저장한 클립을 최신순으로 반환 |
+| GET clips | 이 방의 모든 방송에서 저장한 클립을 최신순으로 반환 |
 | GET {stream}/clips/{clipId}/clip.mp4 또는 thumbnail.jpg | 범위 요청 가능한 MP4와 JPEG |
 
-잘못된 구간은 400, 누락 파일은 404, 방송 변경이나 추출 중 충돌은 409다. 편집 보호는 5분이며 만료 시 410 또는 정리 후 404다. 저장 목록은 로컬 파일 기반이며 계정 구분이 없다.
+잘못된 구간은 400, 누락 파일은 404, 방송 변경이나 추출 중 충돌은 409다. 편집 보호는 5분이며 만료 시 410 또는 정리 후 404다. 클립 목록에는 ownerId 및 현재 사용자 소유 여부인 mine이 포함된다.
 
 ### React 개발 서버
 
@@ -76,13 +76,12 @@ BACK은 back 체크아웃의 절대 경로다. C++ 인증 서버(기본 18082)�
 
 ## 방 API와 저장 정책
 
-루프백 전용 내부 API다. Vite 어댑터는 로그인한 회원의 방 티켓을 확인한 후 서버 쪽 방 키에서 안정적인 UUID를 계산한다.
-클라이언트가 지정한 미디어 경로를 그대로 전달하지 않는다. 미디어 포트 자체는 계정 인증을 하지 않으므로 외부에 노출하지 않는다.
+루프백 전용 내부 API다. React 개발 서버는 /api/rooms 생성 및 초대 요청을 /rooms 경로로 전달한다. 미디어와 시그널링 모두 동일한 계정의 Redis 세션과 PostgreSQL 방 권한을 검사한다.
 
 | 요청 | 동작 |
 |---|---|
-| POST /rooms | JSON 객체에 선택적으로 title과 roomId(UUID)를 전달한다. 같은 열린 ID는 재사용한다. |
-| GET /rooms | 열린 방 목록과 방송 상태, 시청자 연결 수 |
+| POST /rooms | JSON 객체에 선택적으로 title을 전달한다. 서버가 방 ID와 방장을 지정한다. |
+| GET /rooms | 본인이 참여한 열린 방 목록과 방송 상태, 시청자 연결 수 |
 | GET /rooms/{id}/status | 개별 방 상태 |
 | POST /rooms/{id}/offer/publish 또는 /offer/view | 해당 방에 송출 또는 시청 연결. 방마다 송출자 1명, WebRTC 시청자 4명 |
 | POST /rooms/{id}/leave | key에 해당하는 연결을 종료. 송출자 퇴장 시 해당 방의 시청 연결도 종료 |
@@ -91,7 +90,7 @@ BACK은 back 체크아웃의 절대 경로다. C++ 인증 서버(기본 18082)�
 
 송출 종료 후에도 방은 재사용할 수 있다. 같은 방에서 다시 송출하면 새로운 방송 ID와 버퍼가 생긴다.
 서버 재기동 시 열린 방과 클립 목록을 복구한다. 진행 중이던 방송은 실패로 기록한다.
-기존 단독 방송실은 기본 방으로 별도 유지하고 이전 파일 목록도 제공한다.
+
 
 - PLYT_MEDIA_DSN 기본값은 dbname=plyt_dev다. schema.sql로 전용 plyt_media 스키마를 준비한다. DB 계정에 초기 생성 권한이 필요하다.
 - rooms → broadcasts → clips 외래 키로 연결한다. MP4와 JPEG는 data/media/rooms/{roomId}/{streamId}/clips/{clipId}에 저장한다. 파일과 DB는 함께 백업한다.
@@ -101,10 +100,11 @@ BACK은 back 체크아웃의 절대 경로다. C++ 인증 서버(기본 18082)�
 
 ### 격리 테스트
 
-Redis를 실행한 후 아래 명령을 사용한다. 개발 서버와 별도의 PostgreSQL 클러스터에서 실행한다.
+C++ 계정 서버 실행 파일(build/plyt-server 또는 PLYT_AUTH_BIN 경로)을 빌드하고 Redis를 실행한 후 아래 명령을 사용한다. 개발 서버와 별도의 PostgreSQL 클러스터에서 실행한다.
 
 ```sh
 PLYT_MEDIA_DSN=dbname=postgres PLYT_MEDIA_REDIS=redis://127.0.0.1:6379/14 pg_virtualenv -v 16 build/rtc/bin/python media/webrtc/test_e2e.py
+PLYT_MEDIA_DSN=dbname=postgres PLYT_MEDIA_REDIS=redis://127.0.0.1:6379/14 pg_virtualenv -v 16 build/rtc/bin/python media/webrtc/test_access.py
 LONG_REPLAY=1 PLYT_MEDIA_DSN=dbname=postgres PLYT_MEDIA_REDIS=redis://127.0.0.1:6379/14 pg_virtualenv -v 16 build/rtc/bin/python media/webrtc/test_rooms.py
 ```
 

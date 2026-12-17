@@ -84,6 +84,8 @@ jobs:
           - 6379:6379
     env:
       PLYT_MEDIA_DSN: postgresql://postgres:local-ci@127.0.0.1:5432/plyt_media_test
+      PLYT_AUTH_BIN: build/auth/plyt-server
+      PLYT_ACCOUNT_URL: http://127.0.0.1:19182
     permissions:
       contents: read
     steps:
@@ -101,6 +103,8 @@ jobs:
           cmake --build build/auth --target plyt-server --parallel 2
       - name: Send and receive WebRTC tracks, record live HLS and extract clip
         run: timeout 90 build/rtc/bin/python -u media/webrtc/test_e2e.py
+      - name: Verify Redis sessions, invitations, kick, clip ownership and protected HLS
+        run: timeout 90 build/rtc/bin/python -u media/webrtc/test_access.py
       - name: Two independent rooms, 120s buffers, Postgres metadata and Redis counts
         run: LONG_REPLAY=1 timeout 210 build/rtc/bin/python -u media/webrtc/test_rooms.py
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09

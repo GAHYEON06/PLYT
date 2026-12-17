@@ -1,3 +1,4 @@
+from test_accounts import accounts, register, Scoped
 import asyncio
 import json
 import math
@@ -46,14 +47,24 @@ async def exchange(http, pc, role):
 
 
 async def run(root):
-    runner=web.AppRunner(create_app(root))
+    async with accounts() as origin:
+        await exercise(root, origin)
+
+
+async def exercise(root, origin):
+    runner=web.AppRunner(create_app(root,origin))
     await runner.setup()
     site=web.TCPSite(runner,"127.0.0.1",0)
     await site.start()
     port=runner.addresses[0][1]
     pub, viewer = [RTCPeerConnection(RTCConfiguration(iceServers=[])) for _ in range(2)]
     try:
-        async with ClientSession(f"http://127.0.0.1:{port}") as http:
+        async with ClientSession(f"http://127.0.0.1:{port}") as client:
+            await register(client)
+            async with client.post("/rooms",json={}) as r:
+                rid=(await r.json())["roomId"]
+            http=Scoped(client,"/rooms/"+rid)
+            root=root/"rooms"/rid
             async def status():
                 async with http.get("/status") as r:
                     return await r.json()

@@ -31,8 +31,6 @@ class Rooms:
                 raise RuntimeError("Media database already has a gateway")
             await self.store.sql("""UPDATE plyt_media.broadcasts SET ended_at=now(),state='failed'
                                     WHERE ended_at IS NULL""")
-            await self.store.open(DEFAULT, "Local")
-            self.attach(DEFAULT, "Local")
             for rid, title in rows:
                 self.attach(rid, title)
             await self.refresh()
@@ -49,6 +47,7 @@ class Rooms:
 
     async def refresh(self):
         for room in list(self.active.values()):
+            await self.access.sweep(room)
             await room.sync()
 
     async def heartbeat(self):
@@ -69,7 +68,7 @@ class Rooms:
         body = await req.json()
         if not isinstance(body, dict):
             raise web.HTTPBadRequest()
-        rid = body.get("roomId", str(uuid.uuid4()))
+        rid = str(uuid.uuid4())
         title = body.get("title", "PLYT")
         try:
             if str(uuid.UUID(str(rid))) != rid or rid == DEFAULT:
@@ -80,14 +79,17 @@ class Rooms:
             raise web.HTTPBadRequest()
         async with self.lock:
             if rid not in self.active:
-                if not await self.store.open(rid, title):
+                if not await self.store.open(rid, title, req["user"]):
                     raise web.HTTPConflict()
                 self.attach(rid, title)
                 await self.active[rid].sync()
         return web.json_response({"roomId": rid, "title": self.active[rid].title})
 
     async def listing(self, req):
-        return web.json_response([await g.info() for g in list(self.active.values()) if g.id != DEFAULT])
+        rows = await self.store.sql("""SELECT id::text FROM plyt_media.rooms r WHERE closed_at IS NULL
+            AND (owner_id=%s OR EXISTS(SELECT 1 FROM plyt_media.members m WHERE m.room_id=r.id
+            AND m.user_id=%s AND kicked_at IS NULL))""", (req["user"],req["user"]))
+        return web.json_response([await self.active[i].info() for i, in rows if i in self.active])
 
     async def close(self, req):
         async with self.lock:

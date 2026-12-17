@@ -31,3 +31,194 @@ index 39eb25b..ac1acc2 100644
          <details onToggle={(e) => expand(e.currentTarget.open)}>
            <summary>다시보기와 클립 열기</summary>
            {expanded && (
+--- a/frontend/lab/rooms.mjs
++++ b/frontend/lab/rooms.mjs
+@@ -1,4 +1,5 @@
+ // Ephemeral development fixture. No passwords, production accounts or permanent storage.
+ export function roomServer(uuid, env, members, deliver) {
++  const origin = "http://127.0.0.1:" + (env.PLYT_RTC_PORT || 18085);
+   const rooms = new Map();
+   const send = (ws, data) => {
+@@ -16,5 +17,5 @@
+       room: null,
+       start() {
+-        if (!room || room.host) return false;
++        if (!member.owner || !room || room.host) return false;
+         room.host = id;
+         room.enabled = true;
+@@ -34,5 +35,5 @@
+       if (typeof token !== "string" || !token || token.length > 4096) return;
+       const res = await fetch(
+-        (env.PLYT_API_TARGET || "http://127.0.0.1:18082") + "/api/me",
++        origin + "/api/me",
+         {
+           headers: { Authorization: "Bearer " + token },
+@@ -99,5 +100,5 @@
+       if (!m || typeof m.type !== "string") return;
+       if (m.type === "join") {
+-        const key = short(m.key, 64);
++        let key = short(m.key, 64);
+         if (!/^[a-zA-Z0-9_-]{6,64}$/.test(key)) return;
+         if (checking || room) return;
+@@ -106,8 +107,27 @@
+         if (ws.readyState !== 1) return;
+         if (!person?.id || !person.name) return ws.close(4401);
+-        timer = setInterval(async () => {
+-          const user = await account(m.token).catch(() => null);
+-          if (user?.id !== person.id) ws.close(4401);
+-        }, 30000);
++        const headers = { Authorization: "Bearer " + m.token, "Content-Type": "application/json" };
++        async function gateway(path, body) {
++          const r = await fetch(origin+path, { headers, signal: AbortSignal.timeout(5000),
++            ...(body ? { method:"POST", body:JSON.stringify(body) } : {}) });
++          if (!r.ok) throw Error("ACCESS");
++          return r.json();
++        }
++        try {
++          if (key.startsWith("invite_")) {
++            key = (await gateway("/invites/accept",{token:key.slice(7)})).roomId;
++          }
++          if (!/^[0-9a-f-]{36}$/.test(key)) return ws.close(4403);
++          const info = await gateway("/rooms/"+key+"/status");
++          member.owner = info.role === "owner";
++          member.account = person.id;
++          member.token = m.token;
++          member.evict = () => ws.close(4403);
++          member.kick = userId => gateway("/rooms/"+key+"/kick",{userId});
++        } catch { return ws.close(4403); }
++        if (ws.readyState !== 1) return;
++        timer = setInterval(() => {
++          gateway("/rooms/"+key+"/status").catch(()=>ws.close(4403));
++        }, 3000);
+
+         if (!rooms.has(key))
+@@ -124,6 +144,6 @@
+         member.room = room;
+         members.set(ticket, member);
+-        room.peers.set(id, { name, ws });
+-        send(ws, { type: "me", id, ticket, replay: member.replay });
++        room.peers.set(id, { name, ws, member });
++        send(ws, { type: "me", id, ticket, replay: member.replay, owner: member.owner, roomId:key });
+         sync();
+         return;
+@@ -145,5 +165,16 @@
+           chat(short(m.text));
+           break;
++        case "kick": {
++          const target = room.peers.get(m.id)?.member;
++          if (!member.owner || !target || target.owner) return;
++          try {
++            await member.kick(target.account);
++            for (const other of members.values())
++              if (other.room === member.room && other.account === target.account) other.evict();
++          } catch { send(ws,{type:"error",message:"퇴장 처리에 실패했어요."}); }
++          return;
++        }
+         case "host":
++          if (!member.owner) return send(ws,{type:"error",code:"HOST_BUSY",message:"방장만 방송할 수 있어요."});
+           if (room.host && !host)
+             return send(ws, {
+--- a/frontend/src/room.tsx
++++ b/frontend/src/room.tsx
+@@ -34,4 +34,5 @@
+   const [replay, setReplay] = useState("");
+   const [ticket, authenticate] = useState("");
++  const [owner, setOwner] = useState(false);
+   const [me, setMe] = useState("");
+   const [state, set] = useState(empty);
+@@ -144,4 +145,7 @@
+           switch (m.type) {
+             case "me":
++              setOwner(!!m.owner);
++              if (m.roomId && key.startsWith("invite_"))
++                history.replaceState(null,"","#"+m.roomId);
+               id = m.id;
+               setMe(id);
+@@ -203,4 +207,9 @@
+         authenticate("");
+         set(empty);
++        setOwner(false);
++        if (event.code === 4403) {
++          notice("입장 권한이 없거나 초대가 만료됐습니다. 퇴장된 계정은 재입장할 수 없습니다.");
++          return;
++        }
+         if (event.code === 4401) {
+           notice("로그인이 만료됐어요. 다시 로그인하세요.");
+@@ -234,4 +243,5 @@
+     key,
+     ticket,
++    owner,
+     replay,
+     me,
+@@ -251,4 +261,12 @@
+   const [image, setImage] = useState("");
+   const [copied, setCopied] = useState(false);
++  const [link, setLink] = useState("");
++  async function issue(path: string) {
++    const res = await fetch("/api/rooms"+path, {method:"POST",
++      headers: {"Content-Type":"application/json", Authorization:"Bearer "+sessionStorage.getItem("plyt.http.session")},
++      body:"{}"});
++    if(!res.ok) throw Error("ROOM");
++    return res.json();
++  }
+   const { key, me, state: s, send } = r;
+   function submit(e: FormEvent<HTMLFormElement>, type: string) {
+@@ -283,21 +301,30 @@
+       <h2>함께하는 방 {me ? "· " + s.users.length + "명" : ""}</h2>
+       {!key ? (
+-        <button onClick={() => (location.hash = uid())}>방 만들기</button>
++        <button onClick={async () => {
++          try { location.hash=(await issue("")).roomId; }
++          catch { r.notice("로그인과 방송 서버 상태를 확인하세요."); }
++        }}>방 만들기</button>
+       ) : (
+         <>
+           <section>
+-            <button
++            {me && r.owner && <button
+               onClick={async () => {
+                 try {
+-                  await navigator.clipboard.writeText(location.href);
++                  const invitation=await issue("/"+key+"/invites");
++                  const href=location.href.split("#")[0]+"#invite_"+invitation.token;
++                  setLink(href);
++                  await navigator.clipboard.writeText(href);
+                   setCopied(true);
+                   setTimeout(() => setCopied(false), 1500);
+                 } catch {
+-                  r.notice("주소창의 링크를 복사하세요.");
++                  r.notice("아래 초대 주소를 복사하거나 다시 발급하세요.");
+                 }
+               }}
+             >
+               {copied ? "복사 완료" : "초대 링크 복사"}
+-            </button>
++            </button>}
++            {me && r.owner && link && <label>10분간 1회 사용
++              <input aria-label="초대 주소" readOnly value={link} onFocus={e=>e.target.select()} />
++            </label>}
+             <button onClick={() => (location.hash = "")}>방 나가기</button>
+             {s.users.map((u) => (
+@@ -306,4 +333,7 @@
+                 {u.id === me ? " (나)" : ""}
+                 {u.id === s.host ? " LIVE" : ""}
++                {r.owner && u.id !== me && <button onClick={()=>{
++                  if(confirm(u.name+" 님을 퇴장시키고 재입장을 차단할까요?"))send({type:"kick",id:u.id});
++                }}>강제 퇴장</button>}
+               </span>
+             ))}
+--- a/frontend/src/Relay.tsx
++++ b/frontend/src/Relay.tsx
+@@ -1,4 +1,5 @@
+ import { useState, useEffect, useRef } from "react";
+ type Status = {
++  role?: "owner" | "viewer";
+   busy?: boolean;
+   live: boolean;
+@@ -409,5 +410,5 @@
+           <>
+             <button
+-              disabled={disabled || !s || s.busy || s.live || !local}
++              disabled={disabled || !s || s.role !== "owner" || s.busy || s.live || !local}
+               onClick={() => local && r.connect(local)}
+             >

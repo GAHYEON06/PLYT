@@ -166,7 +166,15 @@ async function library(){
       $('#download').hidden=false
       past.play().catch(()=>say('재생을 눌러 주세요.'))
     }
-    return btn
+    if(!c.mine)return btn
+    const wrap=document.createElement('div'),remove=document.createElement('button')
+    remove.textContent='내 클립 삭제'
+    remove.onclick=async()=>{
+      if(!confirm('이 클립을 목록에서 삭제할까요?'))return
+      try{await api(base+'delete',{});reset();await library()}catch(e){say(e.message)}
+    }
+    wrap.append(btn,remove)
+    return wrap
   }))
   if(!clips.length)$('#list').textContent='아직 저장된 클립이 없습니다.'
 }

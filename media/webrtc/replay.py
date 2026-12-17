@@ -69,7 +69,7 @@ def install(app, rooms, prefix):
     async def listing(req):
         gateway = rooms.get(req)
         if prefix:
-            return web.json_response(await gateway.store.clips(gateway.id))
+            return web.json_response(await gateway.store.clips(gateway.id, req["user"]))
         return web.json_response(await asyncio.to_thread(library, gateway.root))
 
     async def handle(req):
@@ -81,7 +81,18 @@ def install(app, rooms, prefix):
             if not root.is_dir():
                 raise web.HTTPNotFound()
             if "clip" in m:
-                path = root / "clips" / uid(m["clip"]) / m["name"]
+                cid = uid(m["clip"])
+                if req.method == "POST":
+                    rows = await gateway.store.sql("""UPDATE plyt_media.clips SET deleted_at=now()
+                        WHERE id=%s AND broadcast_id=%s AND owner_id=%s AND deleted_at IS NULL
+                        RETURNING id""", (cid, root.name, req["user"]))
+                    if not rows:
+                        raise web.HTTPForbidden()
+                    return web.json_response({"ok":True})
+                if not await gateway.store.sql("""SELECT id FROM plyt_media.clips
+                        WHERE id=%s AND broadcast_id=%s AND deleted_at IS NULL""",(cid,root.name)):
+                    raise web.HTTPNotFound()
+                path = root / "clips" / cid / m["name"]
                 if not path.is_file():
                     raise web.HTTPNotFound()
                 return web.FileResponse(path)
@@ -95,8 +106,12 @@ def install(app, rooms, prefix):
             if m["action"] == "begin":
                 if not gateway.recorder or gateway.recorder.root != root:
                     raise web.HTTPConflict(text="CHANGED")
-                return web.json_response(await asyncio.to_thread(window, root))
+                info = await asyncio.to_thread(window, root)
+                await gateway.store.redis.set("plyt:edit:"+info["editId"], req["user"], ex=300)
+                return web.json_response(info)
             edit = uid(body["editId"])
+            if await gateway.store.redis.get("plyt:edit:"+edit) != req["user"].encode():
+                raise web.HTTPForbidden()
             if m["action"] == "cancel":
                 await asyncio.to_thread(p.cancel, root, edit)
                 return web.json_response({"ok": True})
@@ -107,7 +122,8 @@ def install(app, rooms, prefix):
                 raise web.HTTPConflict(text="BUSY")
             async with exporting:
                 result = await asyncio.to_thread(p.extract, root, edit, uid(body["requestId"]), start, end)
-            await gateway.store.save(root.name, result)
+            await req["access"].check(req)
+            await gateway.store.save(root.name, result, req["user"])
             return web.json_response(result)
         except BlockingIOError:
             raise web.HTTPConflict(text="BUSY")
@@ -126,4 +142,5 @@ def install(app, rooms, prefix):
     routes.add_get(base + "window", handle)
     routes.add_get(base + r"{group}/{name:index\.m3u8|[0-9]{8}\.ts}", handle)
     routes.add_get(base + r"clips/{clip}/{name:clip\.mp4|thumbnail\.jpg}", handle)
+    routes.add_post(base + "clips/{clip}/delete", handle)
     routes.add_post(base + "{action:begin|cancel|save}", handle)

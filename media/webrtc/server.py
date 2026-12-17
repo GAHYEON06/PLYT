@@ -11,6 +11,7 @@ from aiortc.contrib.media import MediaRelay
 from recorder import Recorder
 from replay import install
 from rooms import Rooms
+from access import Access
 from redis.exceptions import RedisError
 
 HERE = Path(__file__).resolve().parent
@@ -25,6 +26,7 @@ class Gateway:
         self.counter = "plyt:media:room:" + rid + ":viewers"
         self.root = root
         self.peers = {}
+        self.identities = {}
         self.publisher = None
         self.recorder = None
         self.closing = False
@@ -42,6 +44,7 @@ class Gateway:
         return True
 
     async def close(self, key):
+        self.identities.pop(key, None)
         pc = self.peers.pop(key, None)
         if pc is None:
             return
@@ -68,6 +71,7 @@ class Gateway:
         async with self.negotiating:
             if self.closed:
                 raise web.HTTPGone()
+            await req["access"].check(req)
             return await self.negotiate(req)
 
     async def negotiate(self, req):
@@ -84,6 +88,7 @@ class Gateway:
         key = secrets.token_hex(24)
         pc = RTCPeerConnection(RTCConfiguration(iceServers=[]))
         self.peers[key] = pc
+        self.identities[key] = (req["user"],req["session"])
         if role == "publish":
             self.publisher = key
             self.recorder = None
@@ -135,7 +140,7 @@ class Gateway:
             raise
 
     async def status(self, req):
-        return web.json_response(await self.info())
+        return web.json_response(dict(await self.info(),role=req["role"]))
 
     async def info(self):
         try:
@@ -152,6 +157,8 @@ class Gateway:
 
     async def leave(self, req):
         body = await req.json()
+        if self.identities.get(body["key"]) != (req["user"],req["session"]):
+            raise web.HTTPForbidden()
         await self.close(body["key"])
         return web.json_response({"ok": True})
 
@@ -176,16 +183,18 @@ async def local(req, handler):
     return response
 
 
-def create_app(root):
+def create_app(root, auth_url=None):
     rooms = Rooms(root, Gateway)
-    app = web.Application(middlewares=[local], client_max_size=65536)
+    rooms.access = Access(rooms, auth_url)
+    app = web.Application(middlewares=[local, rooms.access.guard], client_max_size=65536)
+    rooms.access.routes(app)
     app.cleanup_ctx.append(rooms.lifespan)
     app.router.add_post("/rooms", rooms.create)
     app.router.add_get("/rooms", rooms.listing)
     app.router.add_post("/rooms/{room}/close", rooms.close)
 
     async def index(req):
-        return web.FileResponse(HERE/"index.html")
+        return web.Response(text="PLYT · 로그인 후 React 방송실에서 이용하세요.")
 
     async def offer(req):
         return await rooms.get(req).offer(req)
@@ -197,7 +206,11 @@ def create_app(root):
         return await rooms.get(req).status(req)
 
     app.router.add_get("/", index)
-    for prefix in ("", "/rooms/{room}"):
+    async def ready(req):
+        return web.json_response({"ok": True})
+
+    app.router.add_get("/status", ready)
+    for prefix in ("/rooms/{room}",):
         app.router.add_post(prefix + "/offer/{role:publish|view}", offer)
         app.router.add_post(prefix + "/leave", leave)
         app.router.add_get(prefix + "/status", status)

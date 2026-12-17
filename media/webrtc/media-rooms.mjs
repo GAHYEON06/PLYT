@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 
 // Only room membership verified by roomServer determines the upstream route.
@@ -11,7 +11,8 @@ export function relayBridge(env, members) {
   });
   return async (req, res, next) => {
     const replay = req.url.startsWith("/replay/");
-    if (!replay && !req.url.startsWith("/rtc/")) return next();
+    const account = /^\/api\/(auth\/(register|login|logout)|me|rooms(\/[a-f0-9-]{36}\/invites)?)$/.test(req.url);
+    if (!account && !replay && !req.url.startsWith("/rtc/")) return next();
     const fail = (status, text) => { res.statusCode = status; res.end(text); };
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -20,6 +21,23 @@ export function relayBridge(env, members) {
         (req.method !== "GET" && (req.method !== "POST" ||
           req.headers.origin !== "http://" + req.headers.host ||
           req.headers["content-type"] !== "application/json"))) return fail(403, "LOCAL_ONLY");
+    if (account) {
+      try {
+        let body = "";
+        for await (const part of req) {
+          body += part;
+          if (body.length > 8192) return fail(413, "SIZE");
+        }
+        const path = req.url.replace(/^\/api\/rooms/, "/rooms");
+        const result = await fetch(origin + path, {
+          method: req.method, body: body || undefined, signal:AbortSignal.timeout(12000),
+          headers: {Authorization:req.headers.authorization || "", "Content-Type":"application/json"}
+        });
+        res.statusCode = result.status;
+        res.setHeader("Content-Type","application/json");
+        return res.end(await result.text());
+      } catch { return fail(503,"OFFLINE"); }
+    }
     for (const [id, e] of edits)
       if (Date.now() >= e.until || !members.has(e.ticket)) edits.delete(id);
     const [, , cap, ...parts] = req.url.split("/");
@@ -29,18 +47,21 @@ export function relayBridge(env, members) {
       : members.get(edit?.ticket || req.headers["x-plyt-room"]);
     if (!m?.room) return fail(401, "ROOM");
     const room = m.room;
-    const hex = createHash("sha256").update("plyt-room:" + room.key).digest("hex");
-    const roomId = [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20,32)].join("-");
-    const base = origin + "/rooms/" + roomId;
-    const release = key => fetch(base + "/leave", json({key})).catch(()=>{});
+    const base = origin + "/rooms/" + room.key;
+    const cookie = "plyt_" + m.replay;
+    if (replay || vod) {
+      if (!m.proof || !(req.headers.cookie || "").split(/; */).includes(cookie+"="+m.proof))
+        return fail(401,"SESSION");
+    } else if (req.url === "/rtc/status") {
+      m.proof ||= randomUUID();
+      res.setHeader("Set-Cookie",cookie+"="+m.proof+"; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600");
+    }
+    const upstream = (url, options={}) => fetch(url, {
+      ...options, headers:{...options.headers,Authorization:"Bearer "+m.token}
+    });
+    const release = key => upstream(base + "/leave", json({key})).catch(()=>{});
     let publishing = false, connecting = false;
     try {
-      if (!room.mediaReady) {
-        room.mediaReady = fetch(origin + "/rooms", json({roomId})).then(r=>{
-          if (!r.ok) throw Error("ROOM");
-        }).catch(err=>{ room.mediaReady = null; throw err; });
-      }
-      await room.mediaReady;
       let raw = "";
       for await (const chunk of req) {
         raw += chunk;
@@ -61,7 +82,7 @@ export function relayBridge(env, members) {
         const row = edits.get(sessionId);
         if (path !== "/range" && (row?.ticket !== m.ticket || row.stream !== streamId)) return fail(409,"EXPIRED");
         const action = {"/range":"begin","/clip":"save","/cancel":"cancel"}[path];
-        const r = await fetch(target + action,json({editId:row?.id,requestId:randomUUID(),startMs:start,endMs:end}));
+        const r = await upstream(target + action,json({editId:row?.id,requestId:randomUUID(),startMs:start,endMs:end}));
         if (!r.ok) return fail(r.status, action === "begin" ? "WAIT" : "EXPIRED");
         const info = await r.json();
         res.setHeader("Content-Type","application/json");
@@ -71,7 +92,7 @@ export function relayBridge(env, members) {
           return res.end(JSON.stringify({sessionId:id,expiresAt:info.expiresAt,origin:info.originMs,start:info.earliestMs,end:info.anchorMs}));
         }
         if (action === "cancel") { edits.delete(sessionId); return res.end('{"ok":true}'); }
-        const encode = async file => Buffer.from(await (await fetch(target+"clips/"+info.clipId+"/"+file)).arrayBuffer()).toString("base64");
+        const encode = async file => Buffer.from(await (await upstream(target+"clips/"+info.clipId+"/"+file)).arrayBuffer()).toString("base64");
         return res.end(JSON.stringify({mp4:await encode("clip.mp4"),jpg:await encode("thumbnail.jpg"),durationMs:info.durationMs}));
       } else {
         if (!["/status","/offer/publish","/offer/view","/leave"].includes(path)) return fail(404,"NOT_FOUND");
@@ -85,7 +106,7 @@ export function relayBridge(env, members) {
           connecting = m.connecting = true;
         }
       }
-      const r = await fetch(base + path, req.method === "POST" ? json(data) :
+      const r = await upstream(base + path, req.method === "POST" ? json(data) :
         {headers:req.headers.range ? {Range:req.headers.range} : {}});
       if (!r.ok) return fail(r.status,await r.text());
       res.statusCode = r.status;
@@ -106,7 +127,7 @@ export function relayBridge(env, members) {
       }
       Readable.fromWeb(r.body).on("error",()=>res.destroy()).pipe(res);
     } catch {
-      room.mediaReady = null;
+
       fail(502,"OFFLINE");
     } finally {
       if (connecting) m.connecting = false;

@@ -1,3 +1,4 @@
+from test_accounts import accounts, register, Scoped
 """Exercise two independent WebRTC sessions on a disposable media database."""
 import asyncio
 import os
@@ -26,8 +27,13 @@ class Solid(Video):
 
 
 async def run(root):
+    async with accounts() as origin:
+        await exercise(root, origin)
+
+
+async def exercise(root, origin):
     db = Store()
-    runner = web.AppRunner(create_app(root))
+    runner = web.AppRunner(create_app(root,origin))
     await runner.setup()
     await web.TCPSite(runner, "127.0.0.1", 0).start()
     base = f"http://127.0.0.1:{runner.addresses[0][1]}"
@@ -40,7 +46,7 @@ async def run(root):
             pc.addTrack(Solid(level))
         else:
             pc.addTransceiver("video", direction="recvonly")
-        async with ClientSession(base) as client:
+        async with ClientSession(base,headers=http.headers) as client:
             class Scoped:
                 def post(self, path, **kw):
                     return client.post("/rooms/" + room + path, **kw)
@@ -57,6 +63,7 @@ async def run(root):
                 if code == 200:
                     return await r.json()
         try:
+            await register(http)
             ids = [(await call("/rooms", {"title": n}))["roomId"] for n in ("dark", "bright")]
             a, b = ["/rooms/" + i for i in ids]
             assert set(ids) <= {r["roomId"] for r in await call("/rooms")}
@@ -67,7 +74,7 @@ async def run(root):
             keys = ["plyt:media:room:" + i + ":viewers" for i in ids]
             assert await db.redis.mget(keys) == [b"2", b"1"]
             assert 0 < await db.redis.ttl(keys[0]) <= 15
-            await call(b + "/leave", {"key": second[0]})
+            await call(b + "/leave", {"key": second[0]}, code=403)
             assert (await call(a + "/status"))["viewers"] == 2
             await call(a + "/leave", {"key": second[0]})
             assert await db.redis.mget(keys) == [b"1", b"1"]

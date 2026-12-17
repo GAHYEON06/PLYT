@@ -22,7 +22,9 @@ async function run(browser,color){
   if(react){
     await click(p,'방 만들기')
     await p.getByRole('button',{name:'보내기',exact:true}).waitFor()
-    await q.goto(p.url())
+    await click(p,'초대 링크 복사')
+    const link=await p.getByLabel('초대 주소').inputValue()
+    await q.goto(link)
     await q.getByRole('button',{name:'보내기',exact:true}).waitFor()
   }
   await p.evaluate(color=>{
@@ -40,7 +42,10 @@ async function run(browser,color){
   },color)
   if(react)await click(p,'화면 공유 미리보기')
   await click(p,react?'Linux 송출 및 녹화':'화면 공유 시작')
-  if(react)await q.getByText('다시보기와 클립 열기',{exact:true}).click()
+  if(react){
+    await q.getByText(/방송 중 · 시청/).first().waitFor()
+    await q.getByText('다시보기와 클립 열기',{exact:true}).click()
+  }
   const replay=react?new URL(await q.locator('iframe[title="다시보기와 클립"]').getAttribute('src'),url).href:url+'replay/'
   const status=async()=>await (await q.request.get(replay+'status')).json()
   for(let i=0;i<40&&!(await status()).live;i++)await q.waitForTimeout(500)
@@ -98,10 +103,18 @@ async function run(browser,color){
   assert.equal(clips.length,1)
   assert.equal(clips[0].streamId,(await status()).streamId)
   console.log('clip OK',color,clips[0].clipId)
-  await click(q,react?'서버 시청 종료':'연결 종료')
+  assert(clips[0].mine)
+  assert.equal((await p.request.get(src)).status(),401)
+  p.once('dialog',d=>d.accept())
+  await click(p,'강제 퇴장')
+  await q.getByText(/입장 권한이 없거나/).waitFor()
+  assert.equal((await q.request.get(src)).status(),401)
+  await q.goto(p.url())
+  await q.reload()
+  await q.getByText(/입장 권한이 없거나/).waitFor()
+  console.log('PASS: kicked viewer denied after reload')
   await click(p,react?'서버 송출 종료':'연결 종료')
-  for(let i=0;i<30&&(await status()).live;i++)await q.waitForTimeout(500)
-  assert(!(await status()).live)
+  await p.getByText(/녹화 완료/).first().waitFor()
   return clips[0].streamId
 }
 ;(async()=>{
