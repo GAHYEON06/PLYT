@@ -84,3 +84,27 @@ jobs:
           build/rtc/bin/pip check
       - name: Send and receive WebRTC tracks, record live HLS and extract clip
         run: timeout 90 build/rtc/bin/python -u media/webrtc/test_e2e.py
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 9f4e0b5f83a25b44b84084e76fe5e8e23f1613ff
+          path: build/front
+          persist-credentials: false
+      - name: Build React with replay integration
+        run: |
+          git -C build/front apply "$PWD/media/webrtc/front.patch"
+          cd build/front/frontend
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Verify live HLS, 120s rewind, simultaneous PiP, return and saved clips in Chrome
+        run: |
+          python3 media/webrtc/install_player.py
+          export NODE_PATH="$PWD/build/front/frontend/node_modules"
+          export REACT_URL=http://127.0.0.1:5187/
+          node "$NODE_PATH/vite/bin/vite.js" build/front/frontend --host 127.0.0.1 --port 5187 --strictPort &
+          vite=$!
+          build/rtc/bin/python media/webrtc/server.py &
+          pid=$!
+          trap 'kill "$pid" "$vite" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:18085/status
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "${REACT_URL}replay/status"
+          LONG_REPLAY=1 timeout 220 node media/webrtc/test_player.cjs

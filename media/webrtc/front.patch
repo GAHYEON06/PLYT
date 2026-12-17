@@ -1,0 +1,36 @@
+diff --git a/frontend/src/Relay.tsx b/frontend/src/Relay.tsx
+index 9785f69..7633a3e 100644
+--- a/frontend/src/Relay.tsx
++++ b/frontend/src/Relay.tsx
+@@ -416,6 +416,7 @@ export function Relay({
+         </small>
+       )}
+       <p role="status">{r.message}</p>
++      <iframe title="다시보기와 클립" src="/replay/" style={{ width: "100%", height: 900, border: 0 }} />
+       {s?.streamId && <ServerClip key={s.streamId} id={s.streamId} />}
+     </article>
+   );
+diff --git a/frontend/vite.config.mjs b/frontend/vite.config.mjs
+index 1b1f8d8..966044d 100644
+--- a/frontend/vite.config.mjs
++++ b/frontend/vite.config.mjs
+@@ -11,6 +11,19 @@ export default ({ mode }) => {
+   return {
+     server: {
+       proxy: {
++        "/replay/": {
++          target: "http://127.0.0.1:" + (env.PLYT_RTC_PORT || 18085),
++          changeOrigin: true,
++          bypass(req, res) {
++            if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host) ||
++                (req.headers.origin && req.headers.origin !== "http://" + req.headers.host) ||
++                (req.method === "POST" && !req.headers.origin)) {
++              res.writeHead(403).end();
++              return false;
++            }
++            delete req.headers.origin;
++          },
++        },
+         "/api/": {
+           target: env.PLYT_API_TARGET || "http://127.0.0.1:18082",
+           changeOrigin: true,

@@ -89,7 +89,23 @@ async def run(root):
             else:
                 raise AssertionError("no live HLS")
             assert current["live"] and current["viewers"]==1
-            edit=pipeline.begin(folder)
+            base = "/replay/" + folder.name + "/"
+            async with http.get(base + "window") as r:
+                assert (await r.json())["latestMs"] >= 4000
+            async with http.get(base + "live/index.m3u8") as r:
+                assert r.content_type == "application/vnd.apple.mpegurl"
+                assert "#EXT-X-ENDLIST" not in await r.text()
+            async with http.post(base + "begin", json={}) as r:
+                edit = await r.json()
+            async with http.get(base + edit["editId"] + "/index.m3u8") as r:
+                assert "#EXT-X-ENDLIST" in await r.text()
+            async with http.get(base + "live/99999999.ts") as r:
+                assert r.status == 404
+            async with http.post(base + "save", json=dict(editId=edit["editId"],
+                    startMs=0, endMs=120001, requestId=str(uuid.uuid4()))) as r:
+                assert r.status == 400
+            async with http.post(base + "begin", json={}, headers={"Origin": "https://example.org"}) as r:
+                assert r.status == 403
             print("PASS: publisher -> WebRTC relay -> viewer, video/audio and live HLS",current)
             async with http.post("/leave",json={"key":vk}) as r:
                 assert r.status==200
@@ -99,7 +115,17 @@ async def run(root):
             current=await status()
             assert not current["live"] and current["recording"]=="finished",current
             assert "#EXT-X-ENDLIST" in (folder/"live/index.m3u8").read_text()
-            clip=pipeline.extract(folder,edit["editId"],uuid.uuid4(),500,3500)
+            payload = dict(editId=edit["editId"], requestId=str(uuid.uuid4()), startMs=500, endMs=3500)
+            async with http.post(base + "save", json=payload) as r:
+                clip = await r.json()
+            async with http.post(base + "save", json=payload) as r:
+                assert await r.json() == clip
+            async with http.post(base + "cancel", json={"editId": edit["editId"]}) as r:
+                assert r.status == 200
+            async with http.get(base + edit["editId"] + "/index.m3u8") as r:
+                assert r.status == 404
+            async with http.get("/replay/clips") as r:
+                assert [item["clipId"] for item in await r.json()] == [clip["clipId"]]
             out=folder/"clips"/clip["clipId"]
             v,a=pipeline.probe(out/"clip.mp4")
             assert (v["codec_name"],a["codec_name"])==("h264","aac")

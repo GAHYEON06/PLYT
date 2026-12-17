@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLYT · 방송 다시보기</title>
+<style>
+*{box-sizing:border-box}body{background:#11111c;color:#f6f5ff;font:15px/1.5 system-ui;margin:0;padding:16px;color-scheme:dark}
+header,nav,label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+h2{font-size:19px;margin:8px 0}span,output{color:#b8b2d2}output{display:block;min-height:24px}
+main{position:relative;background:#07070e;border-radius:14px;overflow:hidden;margin:10px 0}
+video{display:block;width:100%;aspect-ratio:16/9;max-height:43vh}
+.pip{position:absolute;right:2%;top:4%;width:29%;border:2px solid #b9a1ff;border-radius:9px;background:black;z-index:1}
+button,a{background:#28273c;color:white;font:inherit;border:1px solid #484663;border-radius:9px;padding:8px 13px;cursor:pointer;text-decoration:none}
+button:hover{border-color:#c7aeff}button:disabled{opacity:.45;cursor:default}#save,#back{background:#c2abff;color:#17142b;font-weight:bold}
+input{flex:1;min-width:80px;accent-color:#b69bff}label{margin:10px 0}b{min-width:75px;text-align:right;font-variant-numeric:tabular-nums}
+#list{display:flex;gap:12px;overflow:auto;padding-bottom:10px}#list button{flex:0 0 170px;padding:6px;font-size:13px}
+img{display:block;width:156px;aspect-ratio:16/9;border-radius:5px;margin-bottom:6px}
+[hidden]{display:none!important}
+</style>
+<header><h2>방송 다시보기</h2><span id="mode">녹화 대기</span></header>
+<main hidden><video id="live" autoplay muted playsinline controls></video><video id="past" hidden muted playsinline controls></video></main>
+<nav><button id="rewind" disabled>최근 120초 되감기</button><button id="back" hidden>실시간 복귀</button><a id="download" hidden download>MP4 저장</a></nav>
+<div id="edit" hidden>
+<label>재생 위치<input id="seek" type="range"><b></b></label>
+<label>클립 시작<input id="start" type="range"><b></b></label>
+<label>클립 종료<input id="end" type="range"><b></b></label>
+<nav><button id="preview">선택 구간 재생</button><button id="save">클립 저장</button><span id="length"></span></nav>
+</div>
+<output aria-live="polite"></output>
+<header><h2>저장된 클립</h2><button id="reload">새로고침</button></header>
+<div id="list"></div>
+<script src="hls.min.js"></script>
+<script>
+const $=s=>document.querySelector(s)
+const live=$('#live'),past=$('#past'),seek=$('#seek'),start=$('#start'),end=$('#end')
+const say=t=>$('output').textContent=t
+let stream,edit,limit,timer,playing=false,wasMuted=true,busy=false
+async function api(url,data){
+  const r=await fetch(url,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true}:{})
+  if(!r.ok)throw Error(r.status===409?'방송이 바뀌었거나 처리 중입니다.':'구간을 다시 불러오세요. ('+r.status+')')
+  return r.json()
+}
+function clear(v){
+  v.hls?.destroy()
+  v.hls=null
+  v.removeAttribute('src')
+  v.load()
+}
+function hls(v,url){
+  clear(v)
+  if(window.Hls?.isSupported()){
+    const h=v.hls=new Hls({maxBufferLength:12,liveSyncDurationCount:2})
+    h.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal)say('영상을 불러오지 못했어요. 새로고침해 주세요.')})
+    h.loadSource(url)
+    h.attachMedia(v)
+  }else v.src=url
+}
+function layout(){
+  $('main').hidden=!stream&&!playing
+  live.hidden=!stream
+  live.classList.toggle('pip',playing)
+  live.controls=!playing
+  past.hidden=$('#back').hidden=!playing
+  $('#edit').hidden=!edit
+  $('#mode').textContent=edit?'다시보기 · 5분간 편집 보호':playing?'저장된 클립':stream?'HLS · '+(stream.live?'방송 중':'녹화 종료'):'녹화 대기'
+  $('#rewind').disabled=!stream||busy
+}
+function reset(){
+  clearTimeout(timer)
+  if(edit)api(edit.base+'cancel',{editId:edit.editId}).catch(()=>{})
+  edit=null
+  limit=null
+  clear(past)
+  past.removeAttribute("poster")
+  $('#download').hidden=true
+  if(playing)live.muted=wasMuted
+  playing=false
+  layout()
+  say('')
+}
+function overlay(){
+  wasMuted=live.muted
+  live.muted=true
+  playing=true
+  layout()
+  if(stream)live.play().catch(()=>{})
+}
+$('#back').onclick=()=>{
+  reset()
+  if(!stream)return
+  if(live.hls?.liveSyncPosition!=null)live.currentTime=live.hls.liveSyncPosition
+  else if(live.seekable.length)live.currentTime=Math.max(0,live.seekable.end(live.seekable.length-1)-1)
+  live.play().catch(()=>say('재생을 눌러 주세요.'))
+}
+function labels(){
+  for(const el of [seek,start,end])el.nextElementSibling.textContent=((+el.value-edit.anchorMs)/1000).toFixed(1)+'초'
+  $('#length').textContent=((end.value-start.value)/1000).toFixed(1)+'초'
+  $('#save').disabled=busy||+start.value>=+end.value
+  $('#preview').disabled=+start.value>=+end.value
+}
+for(const el of [seek,start,end])el.oninput=()=>{
+  limit=null
+  if(el!==seek)past.pause()
+  past.currentTime=(el.value-edit.originMs)/1000
+  labels()
+}
+past.ontimeupdate=()=>{
+  if(!edit)return
+  if(limit!=null&&past.currentTime>=limit){past.pause();limit=null}
+  seek.value=edit.originMs+past.currentTime*1000
+  labels()
+}
+$('#preview').onclick=()=>{
+  past.currentTime=(start.value-edit.originMs)/1000
+  limit=(end.value-edit.originMs)/1000
+  past.play().catch(()=>say('재생 준비 중입니다.'))
+}
+$('#rewind').onclick=async()=>{
+  reset()
+  busy=true
+  layout()
+  try{
+    const base=stream.streamId+'/'
+    const info=await api(base+'begin',{})
+    edit={...info,base}
+    overlay()
+    for(const el of [seek,start,end]){
+      el.min=edit.earliestMs
+      el.max=edit.anchorMs
+      el.step=1
+      el.value=el===end?edit.anchorMs:Math.max(edit.earliestMs,edit.anchorMs-10000)
+    }
+    hls(past,base+edit.editId+'/index.m3u8')
+    past.onloadedmetadata=()=>{if(edit){seek.oninput();past.play().catch(()=>say('재생 버튼을 눌러 주세요.'))}}
+    timer=setTimeout(()=>{reset();say('편집 시간이 끝났어요. 다시 구간을 선택하세요.')},Math.max(0,edit.expiresAt*1000-Date.now()))
+  }catch(e){say(e.message)}
+  finally{busy=false;layout();if(edit)labels()}
+}
+$('#save').onclick=async()=>{
+  const current=edit
+  busy=true
+  labels()
+  layout()
+  say('클립을 저장하고 있어요…')
+  try{
+    await api(current.base+'save',{editId:current.editId,startMs:+start.value,endMs:+end.value,requestId:crypto.randomUUID()})
+    await library()
+    say('저장 완료 · 아래 썸네일을 눌러 재생하세요.')
+  }catch(e){say(e.message)}
+  finally{busy=false;layout();if(edit)labels()}
+}
+async function library(){
+  const clips=await api('clips')
+  $('#list').replaceChildren(...clips.map(c=>{
+    const base=c.streamId+'/clips/'+c.clipId+'/'
+    const btn=document.createElement('button'),img=new Image()
+    img.loading='lazy'
+    img.alt='클립 재생'
+    img.src=base+'thumbnail.jpg'
+    btn.append(img,new Date(c.createdMs).toLocaleString('ko-KR')+' · '+(c.durationMs/1000).toFixed(1)+'초')
+    btn.onclick=()=>{
+      reset()
+      overlay()
+      past.poster=img.src
+      past.src=$('#download').href=base+'clip.mp4'
+      $('#download').hidden=false
+      past.play().catch(()=>say('재생을 눌러 주세요.'))
+    }
+    return btn
+  }))
+  if(!clips.length)$('#list').textContent='아직 저장된 클립이 없습니다.'
+}
+async function poll(){
+  try{
+    const s=await api('status')
+    const next=s.segments&&(s.segments>1||s.recording==="finished")?s:null
+    if(next?.streamId!==stream?.streamId){
+      if(next)hls(live,next.streamId+'/live/index.m3u8')
+      else clear(live)
+    }
+    stream=next
+    layout()
+  }catch{say('방송 서버 연결을 확인하세요.')}
+  finally{setTimeout(poll,2000)}
+}
+window.addEventListener('pagehide',reset)
+$('#reload').onclick=()=>library().catch(e=>say(e.message))
+$('#reload').click()
+poll()
+</script></html>

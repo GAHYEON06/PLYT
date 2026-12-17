@@ -20,7 +20,7 @@ nav,footer{margin:16px 0}footer{font-size:14px;color:#b6aacd}output{color:#85e4c
 <footer><output id="state" aria-live="polite">대기 중</output><span id="stats">서버 확인 중</span></footer>
 <nav><button id="publish">화면 공유 시작</button><button id="view">방송 시청</button><a href="/" target="_blank" rel="noopener">새 탭 열기 ↗</a><button id="stop" disabled>연결 종료</button></nav>
 <aside>소리를 보내려면 공유 선택창에서 오디오 공유를 켜세요. 지원하지 않는 화면은 영상만 전송됩니다. 마이크는 사용하지 않습니다. 종료 후에도 녹화 파일이 남습니다.</aside>
-<aside id="path"></aside></main>
+<aside id="path"></aside><iframe title="다시보기와 클립" src="/replay/" style="width:100%;height:900px;border:0;margin-top:24px"></iframe></main>
 <script>
 const $=s=>document.querySelector(s), video=$('video')
 let pc, capture, key, busy=false

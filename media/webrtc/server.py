@@ -9,6 +9,7 @@ from aiohttp import web
 from aiortc import RTCPeerConnection, RTCConfiguration, RTCSessionDescription
 from aiortc.contrib.media import MediaRelay
 from recorder import Recorder
+from replay import install
 
 HERE = Path(__file__).resolve().parent
 
@@ -100,7 +101,7 @@ class Gateway:
             viewers=sum(k != self.publisher and v.connectionState == "connected" for k,v in self.peers.items()),
             recording=r.state if r else "idle", streamId=r.root.name if r else None,
             audio="audio" in self.sources,
-            segments=len(list((r.root/"live").glob("*.ts"))) if r else 0))
+            segments=len(list((r.root/"live").glob("*.ts"))) if r and (r.root/"live/segments.json").is_file() else 0))
 
     async def leave(self, req):
         body = await req.json()
@@ -122,7 +123,7 @@ async def local(req, handler):
         raise web.HTTPUnsupportedMediaType()
     response = await handler(req)
     response.headers["Cache-Control"] = "no-store"
-    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
     return response
 
 
@@ -135,6 +136,7 @@ def create_app(root):
     async def index(req):
         return web.FileResponse(HERE/"index.html")
     app.router.add_get("/", index)
+    install(app, gateway)
     app.on_shutdown.append(gateway.shutdown)
     return app
 

@@ -1,0 +1,89 @@
+const { chromium } = require('playwright-core')
+const assert = require('node:assert/strict')
+const react = !!process.env.REACT_URL
+const url = process.env.REACT_URL || 'http://127.0.0.1:18085/'
+const click = (p,name)=>p.getByRole('button',{name,exact:true}).click()
+async function run(browser){
+  const p=await browser.newPage(), q=await browser.newPage()
+  for(const tab of [p,q]){
+    tab.on('pageerror',e=>console.error(e.message))
+    tab.on('response',r=>{if(r.status()>=400&&r.url().includes('/replay/')) console.error(r.status(),r.url())})
+    await tab.goto(url)
+  }
+  await p.evaluate(()=>{
+    navigator.mediaDevices.getDisplayMedia=async()=>{
+      const c=document.createElement('canvas')
+      c.width=640;c.height=360
+      const g=c.getContext('2d')
+      setInterval(()=>{g.fillStyle='teal';g.fillRect(0,0,640,360);g.fillStyle='white';g.fillText(String(Date.now()),60,60)},40)
+      const stream=c.captureStream(25)
+      const audio=new AudioContext(), osc=audio.createOscillator(),dest=audio.createMediaStreamDestination()
+      osc.connect(dest);osc.start();await audio.resume()
+      stream.addTrack(dest.stream.getAudioTracks()[0])
+      return stream
+    }
+  })
+  if(react)await click(p,'화면 공유 미리보기')
+  await click(p,react?'Linux 송출 및 녹화':'화면 공유 시작')
+  const status=async()=>await (await q.request.get(url+'replay/status')).json()
+  for(let i=0;i<40&&!(await status()).live;i++)await q.waitForTimeout(500)
+  assert((await status()).live)
+  await click(q,react?'서버 방송 시청':'방송 시청')
+  const f=q.frameLocator('iframe[title="다시보기와 클립"]')
+  const check=async(selector,fn)=>{for(let i=0;i<80;i++){
+    if(await f.locator(selector).evaluate(fn))return
+    await q.waitForTimeout(250)
+  }throw Error(selector+' '+await f.locator('body').innerText())}
+  if(process.env.LONG_REPLAY){
+    const id=(await status()).streamId
+    for(let i=0;i<160;i++){
+      const r=await q.request.get(url+'replay/'+id+'/window')
+      if(r.ok()&&(await r.json()).latestMs>=124000)break
+      await q.waitForTimeout(1000)
+    }
+  }
+  await check('#live',v=>v.currentTime>2&&v.duration>0)
+  assert.equal((await status()).viewers,1)
+  console.log('live',await status())
+  await f.locator('#rewind').click()
+  await check('#past',v=>v.currentTime>0.2)
+  const times=()=>f.locator('video').evaluateAll(vs=>vs.map(v=>v.currentTime))
+  const before=await times()
+  await q.waitForTimeout(850)
+  const after=await times()
+  console.log('PiP',before,after)
+  assert(after.every((t,i)=>t>before[i]))
+  assert(await f.locator('.pip').isVisible())
+  if(process.env.LONG_REPLAY){
+    const span=await f.locator('#seek').evaluate(el=>+el.max-+el.min)
+    console.log('window ms',span)
+    assert.equal(span,120000)
+  }
+  await f.locator('#seek').press('Home')
+  await f.locator('#start').press('Home')
+  await f.locator('#end').evaluate(el=>{el.value=+el.min+3000;el.dispatchEvent(new Event('input'))})
+  await f.locator('#preview').click()
+  await check('#past',v=>v.currentTime>0.1&&v.currentTime<3&&!v.paused)
+  await f.locator('#save').click()
+  await f.getByText(/저장 완료/).waitFor()
+  await f.locator('#back').click()
+  assert(!await f.locator('#past').isVisible())
+  await check('#live',v=>!v.paused&&!v.classList.contains('pip'))
+  await f.locator('#reload').click()
+  await check('img:first-child >> nth=0',img=>img.naturalWidth>0)
+  await f.locator('#list button').first().click()
+  await check('#past',v=>v.currentTime>0.1&&Math.abs(v.duration-3)<0.2)
+  const src=await f.locator('#past').evaluate(v=>v.currentSrc)
+  const res=await q.request.get(src,{headers:{Range:'bytes=0-99'}})
+  assert.equal(res.status(),206)
+  assert.equal((await res.body()).length,100)
+  console.log('clip OK',src)
+  await click(q,react?'서버 시청 종료':'연결 종료')
+  await click(p,react?'서버 송출 종료':'연결 종료')
+  for(let i=0;i<30&&(await status()).live;i++)await q.waitForTimeout(500)
+  assert(!(await status()).live)
+}
+;(async()=>{
+  const browser=await chromium.launch({channel:'chrome',args:['--autoplay-policy=no-user-gesture-required','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+  try{await run(browser)}finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

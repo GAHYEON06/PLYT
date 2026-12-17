@@ -10,6 +10,7 @@ Ubuntu 24.04, Python 3.12 기준이다. 한 번에 송출자 1명과 관전자 �
 sudo apt-get install python3-venv ffmpeg
 python3 -m venv build/rtc
 build/rtc/bin/pip install --only-binary=:all: -r media/webrtc/requirements.txt
+python3 media/webrtc/install_player.py
 build/rtc/bin/python media/webrtc/server.py
 ```
 
@@ -35,3 +36,26 @@ python3 media/test_pipeline.py -v
 ```
 
 첫 검사는 임시 저장 경로와 실제 두 WebRTC 연결을 사용한다. 빈 방송 시청 거절, 중복 송출 거절, 색상 변화와 음성 신호, 시청자 퇴장 후 송출 유지, 방송 중 HLS 생성 및 종료 후 3초 MP4와 JPEG 생성을 검사한다. 두 번째 검사는 302초 테스트 소스로 120초 순환 보관과 보호 구간 복구를 확인한다.
+
+## HLS 다시보기와 클립
+
+서버 루트의 방송실 또는 /replay/ 에서 이용한다. 설치 스크립트는 SHA-512를 확인한 hls.js 1.6.13과 라이선스를 build/player에 설치한다. HLS는 2초 조각을 읽으므로 WebRTC보다 수 초 늦다. 되감기를 누르면 최근 10초부터 재생한다. 재생 위치, 시작, 종료는 편집 시작 시점 기준 상대 초다. 작은 화면은 페이지 안의 음소거된 HLS 방송이며 실시간 복귀는 HLS 라이브 위치로 이동한다. 저장된 영상은 방송과 별개로 다시 열 수 있다.
+
+경로는 /replay/ 기준이고 ID는 소문자 UUID다. POST에는 application/json을 사용한다.
+
+| 요청 | 설명 |
+| --- | --- |
+| GET status, GET {stream}/window | 방송 상태, earliestMs와 latestMs로 표시한 유효 범위 |
+| GET {stream}/live/index.m3u8 | 변하는 재생목록과 같은 경로의 8자리 ts 파일 |
+| POST {stream}/begin | 빈 객체를 보내면 editId, originMs, earliestMs, anchorMs, windowMs, expiresAt(Unix 초)를 반환 |
+| GET {stream}/{editId}/index.m3u8 | 고정된 편집 영상. 재생 초는 (방송 시각 ms − originMs) / 1000 |
+| POST {stream}/save | editId, requestId, startMs, endMs. 방송 시작 기준 정수 ms. 같은 요청 ID로 재시도 가능 |
+| POST {stream}/cancel | editId로 보호 해제. 저장한 클립은 유지 |
+| GET clips | 이 PC의 모든 방송에서 저장한 클립을 최신순으로 반환 |
+| GET {stream}/clips/{clipId}/clip.mp4 또는 thumbnail.jpg | 범위 요청 가능한 MP4와 JPEG |
+
+잘못된 구간은 400, 누락 파일은 404, 방송 변경이나 추출 중 충돌은 409다. 편집 보호는 5분이며 만료 시 410 또는 정리 후 404다. 저장 목록은 로컬 파일 기반이며 계정 구분이 없다.
+
+### React 개발 서버
+
+front 커밋 9f4e0b5 기준, 프론트 저장소 루트에서 git apply로 이 폴더의 front.patch를 한 번 적용한 뒤 frontend에서 npm ci와 npm run dev를 실행한다. 패치는 로컬 Vite 프록시와 Linux 방송실의 동일 출처 iframe을 추가한다. 이미 적용된 경우 재적용할 필요가 없다. CI는 해당 커밋을 별도 폴더에 받아 빌드하고 두 Chrome 페이지를 사용한다. 실제 모니터 대신 캔버스와 합성 오디오를 사용한다.
