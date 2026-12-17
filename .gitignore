@@ -25,3 +25,5 @@ qa-server/
 qa-state.json
 *.sqlite*
 owner-setup-key.txt
+
+__pycache__/

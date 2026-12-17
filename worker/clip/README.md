@@ -1,1 +1,3 @@
-# FFmpeg로 선택 구간 추출 (구현 예정)
+# worker/clip
+
+[영상 워커 실행 가이드](../../media/README.md) · [공통 구현](../../media/pipeline.py)

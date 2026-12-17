@@ -1,1 +1,3 @@
-# 방송별 영상과 음성 조각 저장 (구현 예정)
+# media/recording
+
+[영상 워커 실행 가이드](../../media/README.md) · [공통 구현](../../media/pipeline.py)

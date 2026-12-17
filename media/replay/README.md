@@ -1,1 +1,3 @@
-# 최근 120초의 재생 목록 조회 (구현 예정)
+# media/replay
+
+[영상 워커 실행 가이드](../../media/README.md) · [공통 구현](../../media/pipeline.py)

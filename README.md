@@ -42,3 +42,7 @@ Docker 권한이 필요하면 sudo를 사용한다. 포트를 바꾸려면 .env.
 ## 실시간 통신
 
 [WebSocket 실행과 Redis Pub/Sub 이벤트 규칙](backend/src/websocket/README.md)
+
+## 영상 처리
+
+[FFmpeg 녹화·120초 순환 보관·클립과 썸네일 생성](media/README.md)
