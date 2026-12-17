@@ -1,0 +1,11 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    ports:
+      - "127.0.0.1:${PLYT_PORT:-18083}:8080"
+    volumes:
+      - api-data:/app/data
+volumes:
+  api-data:
