@@ -1,3 +1,4 @@
+import { WorkerExport } from "./WorkerExport";
 import { useEffect, useState } from "react";
 import { uid } from "./room";
 type Clip = {
@@ -60,6 +61,7 @@ function Card({
   return (
     <article>
       <h3>{c.title}</h3>
+      {import.meta.env.DEV && <WorkerExport video={c.blob} title={c.title} />}
       {url && <video src={url} controls preload="metadata" />}
       <section>
         <a href={url} download={c.title + ".webm"}>

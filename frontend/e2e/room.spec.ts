@@ -99,6 +99,11 @@ test("실시간 버퍼, 과거 영상, 클립 저장과 새로고침", async ({ 
   });
   await p.reload();
   await expect(p.getByText("첫 장면")).toBeVisible();
+  if (process.env.TEST_ROOM_KEY) {
+    await btn(p, "Linux에서 MP4 만들기").click();
+    await expect(p.getByText(/MP4 다운로드/)).toBeVisible({ timeout: 15000 });
+    await expect(p.getByAltText("클립 썸네일")).toBeVisible();
+  }
   await expect
     .poll(() =>
       p

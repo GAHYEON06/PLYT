@@ -1,3 +1,4 @@
+import { Backend } from "./Backend";
 import { WindowInk } from "./WindowInk";
 import { useEffect, useRef, useState } from "react";
 import { Drawing } from "./Drawing";
@@ -189,6 +190,7 @@ export function App() {
         개발용 테스트 · 방에 들어가면 그림과 메시지가 참여자에게 전달됩니다.
         화면은 송출 버튼을 눌러야 공유돼요.
       </p>
+      <Backend />
       <RoomPanel room={room} />
       {import.meta.env.DEV && !local && !room.remote && (
         <p>

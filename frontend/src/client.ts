@@ -1,22 +1,22 @@
-// Proposed HTTP contract for the shared backend. Local lab never sends credentials.
+// Live HTTP routes first. Remaining social and live routes are contract drafts.
 export class ApiFailure extends Error {
   status: number;
   code: string;
-  constructor(status: number, code: string) {
-    super(code);
+  constructor(status: number, code: string, message = code) {
+    super(message);
     this.status = status;
     this.code = code;
   }
 }
-type Person = { id: string; nickname: string };
-type Session = { user: Person };
+export type Person = { id: string; name: string; email: string; role: string };
+type Session = { user: Person; token: string };
 type Job = {
   status: "pending" | "processing" | "completed" | "failed";
   clipId?: string;
   errorCode?: string;
 };
 const id = encodeURIComponent;
-export function createClient(base = "/api", signal?: AbortSignal) {
+export function createClient(base = "/api", signal?: AbortSignal, token = "") {
   async function call<T>(
     method: string,
     path: string,
@@ -27,27 +27,37 @@ export function createClient(base = "/api", signal?: AbortSignal) {
       method,
       credentials: "include",
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: "Bearer " + token } : {}),
+      },
       body: JSON.stringify(body),
     });
     const json =
       response.status === 204 ? null : await response.json().catch(() => null);
-    if (!response.ok || json?.success === false)
+    if (!response.ok || json?.success === false || json?.ok === false)
       throw new ApiFailure(
         response.status,
-        json?.error?.code || "HTTP_" + response.status,
+        json?.code || json?.error?.code || "HTTP_" + response.status,
+        typeof json?.error === "string" ? json.error : undefined,
       );
     if (!json && response.status !== 204)
       throw new ApiFailure(response.status, "INVALID_RESPONSE");
-    return json?.success === true ? json.data : json;
+    return json?.ok === true || json?.success === true ? json.data : json;
   }
   return {
-    register: (nickname: string, email: string, password: string) =>
-      call<Session>("POST", "/auth/register", { nickname, email, password }),
+    health: (part: "" | "redis" | "postgres" = "") =>
+      call<{ ok: boolean; service: string }>(
+        "GET",
+        "/health" + (part ? "/" + part : ""),
+      ),
+    register: (name: string, email: string, password: string) =>
+      call<Session>("POST", "/auth/register", { name, email, password }),
     login: (email: string, password: string) =>
       call<Session>("POST", "/auth/login", { email, password }),
-    logout: () => call<void>("POST", "/auth/logout"),
-    me: () => call<Person>("GET", "/users/me"),
+    logout: () => call<void>("POST", "/auth/logout", {}),
+    me: () => call<Person>("GET", "/me"),
+    // Not exposed by back@ef876a1 yet.
     update: (nickname: string) =>
       call<Person>("PATCH", "/users/me", { nickname }),
     search: (q: string) => call<Person[]>("GET", "/users/search?q=" + id(q)),

@@ -14,6 +14,24 @@ npm run dev
 
 표시된 localhost 주소를 엽니다. PowerShell 실행 정책으로 차단되면 npm 대신 npm.cmd를 사용하세요.
 
+## 실제 백엔드 연결 · back ef876a1
+
+- C++ HTTP 서버를 Linux에서 실행합니다. 기본 개발 주소는 127.0.0.1의 18082번이며 Vite가 /api/를 프록시합니다. 화면 상단에 API, PostgreSQL, Redis가 따로 표시됩니다. 계정은 기존 C++ 서버의 SQLite 사용자입니다. 이메일과 이름으로 가입하고 Bearer 세션을 탭의 sessionStorage에서 복구합니다.
+- **서버 방 입장**은 별도로 실행 중인 plyt-ws의 방 이름과 방 토큰이 필요합니다. Vite가 /ws를 18084번으로 전달합니다. 가입한 사용자 세션과 별개이며 새 연결마다 connectionId가 달라집니다.
+- **로컬 서버 방 바로 입장**은 개발용입니다. Linux의 build/plyt-ws와 전용 임시 Redis를 실행해 demo 방에 참여합니다. 브라우저 두 창에서 같은 버튼을 누르세요. 19085번을 사용하며 개발 서버 종료 시 세션이 끝납니다. 개발 PC의 로컬 사용자끼리만 쓰세요.
+- 보관함의 **Linux에서 MP4 만들기**는 내 WebM 클립을 로컬 Vite를 통해 media/pipeline.py로 보내고 record → status → begin → extract → cancel 순으로 처리합니다. 120초 이내, 32MB 이하의 신뢰하는 로컬 클립만 사용하세요. 작업 후 Linux 임시 폴더는 제거됩니다. 결과 MP4와 JPEG는 다운로드로 보관하세요. 브라우저에서 녹화한 WebM을 다시 인코딩하므로 실시간 서버 녹화와는 다릅니다.
+
+frontend/.env.local에 환경에 맞게 설정하세요. 루트는 신뢰하는 back 체크아웃의 Linux 절대 경로입니다. HTTP와 WS만 사용하려면 PLYT_BACK_ROOT를 생략할 수 있습니다.
+
+~~~dotenv
+PLYT_API_TARGET=http://127.0.0.1:18082
+PLYT_WS_TARGET=ws://127.0.0.1:18084
+PLYT_DISTRO=Ubuntu-24.04
+PLYT_BACK_ROOT=/home/your-user/src/PLYT
+~~~
+
+Linux 로컬 개발은 같은 설정에서 배포판 이름을 생략합니다. Python 3, FFmpeg, Redis와 빌드한 back 바이너리가 필요합니다. 본 개발 서버는 외부로 공개하지 마세요. 배포 환경은 별도의 /api/와 /ws 프록시가 필요합니다.
+
 ## 그림판
 
 1. 영상을 열지 않고도 검은 영역에 클릭하거나 드래그할 수 있습니다. 기본 도구는 펜입니다.
@@ -46,7 +64,7 @@ npm run dev
 ## 연동 경계
 
 - lab/rooms.mjs와 vite.config.mjs는 개발 서버 전용 메모리 방입니다. 인증이 없고 주소를 아는 사용자가 입장하므로 로컬 테스트에만 사용하세요. 빈 방은 약 10분 후 정리되고 서버를 종료하면 방과 채팅이 초기화됩니다.
-- src/client.ts와 src/api.ts는 정식 백엔드 협의용 HTTP 초안입니다. 운영 로그인, 친구 관계, 커뮤니티 게시, 외부 공유, 서버 녹화와 연결되지 않았습니다. 배포 빌드는 로컬 미디어 실험용입니다.
+- 상태·계정·서버 채팅 외 친구, 커뮤니티, 초대, 공유, 라이브·클립 HTTP 경로는 명세 초안입니다. 기존 게임방은 별도의 로컬 Play Lab이며 서버 채팅과 동기화되지 않습니다.
 - src/room.tsx의 시그널링과 src/replay.ts의 브라우저 녹화는 이후 미디어 서버 연동 시 교체합니다. 현재 로컬 녹화는 사용자 기기의 CPU와 메모리를 사용합니다.
 
 ## 검증
@@ -55,6 +73,8 @@ npm run dev
 npm test
 npm run build
 npm run test:e2e
+# Linux 백엔드 경로 설정 후 임시 계정 DB와 Redis로 실제 통합 검사 (19082, 19084, 19085)
+npm run test:back
 ~~~
 
 브라우저 테스트는 설치된 Chrome과 별도 포트 5198을 사용합니다. 화면 선택 요청은 테스트용 합성 영상으로 대체하며 WebRTC 연결과 영상 저장은 실제 브라우저 기능을 사용합니다.
