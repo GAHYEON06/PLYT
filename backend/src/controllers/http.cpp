@@ -1,3 +1,4 @@
+#include "api.hpp"
 #include "plyt.hpp"
 #include "postgres.hpp"
 #ifdef _WIN32
@@ -78,32 +79,21 @@ int runServer(int argc, char **argv) {
       return [&, fn](const httplib::Request &r, httplib::Response &res) {
         std::lock_guard<std::recursive_mutex> lock(mx);
         try {
-          res.set_content(fn(r).dump(), "application/json; charset=utf-8");
+          api::reply(res, 200, fn(r));
         } catch (const Error &e) {
-          res.status = e.status;
-          res.set_content(J({{"error", e.message}}).dump(),
-                          "application/json; charset=utf-8");
-        } catch (const J::exception &e) {
-          std::cerr << r.path << ": JSON error " << e.id << std::endl;
-          res.status = 400;
-          res.set_content(J({{"error", "입력 형식을 확인해주세요."}}).dump(),
-                          "application/json; charset=utf-8");
-        } catch (const std::exception &e) {
-          std::cerr << e.what() << std::endl;
-          res.status = 500;
-          res.set_content(
-              J({{"error", "서버 처리에 실패했어요. 다시 시도해주세요."}})
-                  .dump(),
-              "application/json; charset=utf-8");
+          api::reply(res, e.status, {}, e.message);
+        } catch (const J::exception &) {
+          api::reply(res, 400, {}, "입력 형식을 확인해주세요.", "INVALID_JSON");
+        } catch (const std::exception &) {
+          api::reply(res, 500, {});
         }
       };
     };
     plyt::pg::Pool pg;
     app.Get("/api/health/postgres", [&pg](const httplib::Request &, httplib::Response &res) {
       const bool ok = pg.ready();
-      res.status = ok ? 200 : 503;
-      res.set_header("Cache-Control", "no-store");
-      res.set_content(J{{"ok", ok}, {"service", "postgresql"}}.dump(), "application/json");
+      api::reply(res, ok ? 200 : 503, J{{"ok", ok}, {"service", "postgresql"}},
+                 ok ? "" : "데이터베이스에 연결할 수 없어요.", ok ? "OK" : "DB_UNAVAILABLE");
     });
     app.Get("/api/health", route([&](auto &r) {
               return J{{"ok", true}, {"service", "PLYT C++"}};
@@ -351,11 +341,7 @@ int runServer(int argc, char **argv) {
                                   {r.matches[1].str()})}};
         }));
     app.set_mount_point("/", (root / "web").u8string());
-    app.set_error_handler([](auto &r, auto &res) {
-      if (res.body.empty())
-        res.set_content(J({{"error", "페이지를 찾을 수 없어요."}}).dump(),
-                        "application/json; charset=utf-8");
-    });
+    api::install(app, root);
     int port = std::getenv("PORT") ? std::stoi(std::getenv("PORT")) : 8080;
     std::string host =
         std::getenv("PLYT_HOST") ? std::getenv("PLYT_HOST") : "127.0.0.1";
