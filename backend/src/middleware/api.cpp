@@ -8,7 +8,7 @@ thread_local Clock::time_point started;
 bool isApi(const std::string &p) { return p == "/api" || p.rfind("/api/",0)==0; }
 
 std::string routeName(const std::string &path) {
-  for (auto p : {"/api/health","/api/health/postgres","/api/spaces","/api/me",
+  for (auto p : {"/api/health","/api/health/postgres","/api/health/redis","/api/spaces","/api/me",
                  "/api/auth/register","/api/auth/login","/api/auth/logout",
                  "/api/favorites","/api/requests"})
     if (path == p) return p;

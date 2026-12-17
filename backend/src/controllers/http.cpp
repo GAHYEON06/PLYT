@@ -1,3 +1,4 @@
+#include "redis_store.hpp"
 #include "api.hpp"
 #include "plyt.hpp"
 #include "postgres.hpp"
@@ -90,6 +91,11 @@ int runServer(int argc, char **argv) {
       };
     };
     plyt::pg::Pool pg;
+    app.Get("/api/health/redis", [](const httplib::Request &, httplib::Response &res) {
+      const bool ok = plyt::cache::ready();
+      api::reply(res, ok ? 200 : 503, J{{"ok", ok}, {"service", "redis"}},
+                 ok ? "" : "Redis에 연결할 수 없어요.", ok ? "OK" : "REDIS_UNAVAILABLE");
+    });
     app.Get("/api/health/postgres", [&pg](const httplib::Request &, httplib::Response &res) {
       const bool ok = pg.ready();
       api::reply(res, ok ? 200 : 503, J{{"ok", ok}, {"service", "postgresql"}},

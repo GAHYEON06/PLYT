@@ -7,7 +7,7 @@
 저장소 루트에서 실행한다. CMake 3.20 이상, C++17 컴파일러와 OpenSSL 개발 헤더가 필요하다.
 
 ```sh
-sudo apt-get install build-essential cmake libssl-dev libpq-dev
+sudo apt-get install build-essential cmake libssl-dev libpq-dev libhiredis-dev pkg-config redis-server
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j2
 PORT=18082 ./build/plyt-server
@@ -34,3 +34,7 @@ Docker 권한이 필요하면 sudo를 사용한다. 포트를 바꾸려면 .env.
 ## PostgreSQL 연결
 
 [연결 설정과 트랜잭션 테스트](docs/database/POSTGRES.md) · 상태 확인은 GET /api/health/postgres를 사용한다.
+
+## Redis 개발 환경
+
+[Redis 연결과 테스트](docs/database/REDIS.md) · GET /api/health/redis

@@ -1,0 +1,12 @@
+services:
+  api:
+    environment:
+      PLYT_REDIS_HOST: cache
+    networks: [default, cache_net]
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [cache_net]
+networks:
+  cache_net:
+    internal: true
