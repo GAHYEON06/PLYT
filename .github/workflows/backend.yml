@@ -1,0 +1,42 @@
+name: PLYT Backend CI
+
+on:
+  push:
+    branches: [back, back-main]
+  pull_request:
+    branches: [back, back-main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: C++17 / PostgreSQL 16 / API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++ cmake make libssl-dev libpq-dev postgresql-16 postgresql-client-16
+          pwsh --version
+
+      - name: Build release server and PostgreSQL tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPLYT_PG_TESTS=ON
+          cmake --build build --parallel 2
+
+      - name: Check API errors, request IDs, redaction and log rotation
+        run: python3 backend/tests/api_contract.py
+
+      - name: Test migrations, transactions and HTTP integration on disposable PostgreSQL
+        run: pg_virtualenv -v 16 bash backend/tests/ci.sh
