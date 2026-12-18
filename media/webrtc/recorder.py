@@ -17,7 +17,7 @@ class Recorder:
     def __init__(self, root, tracks):
         self.root = root
         # Windows may take several seconds to start the FFmpeg subprocess.
-        self.frames = queue.Queue(maxsize=200 if sys.platform == "win32" else 48)
+        self.frames = queue.Queue(maxsize=48)
         self.state = "starting"
         self.closed = False
         self.tasks = [asyncio.create_task(self.consume(t)) for t in tracks]
@@ -27,9 +27,13 @@ class Recorder:
         try:
             while not self.closed and self.state != "failed":
                 frame = await track.recv()
-                if sys.platform == "win32" and track.kind == "video" and self.frames.qsize() >= 48:
-                    # Keep space for audio. Video timestamps preserve the elapsed time.
-                    continue
+                if sys.platform == "win32":
+                    # Relay subscriptions are unbuffered. While the encoder is busy,
+                    # the relay retains only the newest frame of each track.
+                    while self.frames.full():
+                        if self.closed or self.state == "failed":
+                            return
+                        await asyncio.sleep(.01)
                 self.frames.put_nowait((track.kind, frame))
         except MediaStreamError:
             pass
