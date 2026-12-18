@@ -1,6 +1,15 @@
 # PLYT API 문서
 
-## 최신 · [v0.3 기능별 명세서](v0.3/PLYT_API_v0.3.md)
+## 신규 개발 · [v1.0 전체 계약](v1.0/PLYT_API_v1.0.md)
+
+Notion 41개 항목을 기준으로 새로 정의한 개발용 계약이다. HTTP 81개, WebSocket 메시지 27개, 공통 모델 29개를 포함한다. **현재 실행 중인 시험 서버와 경로 및 세션이 다르다.** 실제 호출이 필요하면 아래 v0.3을 참고한다.
+
+- [단일 HTML](v1.0/PLYT_API_v1.0.html)과 [전체 ZIP](v1.0/PLYT_API_v1.0.zip)을 내려받아 브라우저에서 연다.
+- [OpenAPI 3.0.3](v1.0/openapi.yaml)의 상대 경로는 /api/v1이다. 게이트웨이 주소를 정한 뒤 사용한다.
+- [실시간 메시지 JSON Schema](v1.0/events.schema.json)와 [송수신 예시](v1.0/events.examples.json)는 /ws/v1에서 프레임 하나씩 검증한다.
+- LIVE-10A/B는 중복 ID를 구분하기 위한 문서 표기다. INTER-06은 보류, CLIP-06의 유료 이용권은 후속이다. 숫자 제한과 정책 중 합의가 필요한 항목은 전체 계약의 검수 표에서 확인한다.
+
+## 시험 서버 · [v0.3 기능별 명세서](v0.3/PLYT_API_v0.3.md)
 
 [검색 및 인쇄용 HTML](v0.3/PLYT_API_v0.3.html) · [방송 OpenAPI 18085](v0.3/openapi-media.yaml) · [계정 OpenAPI 18082](v0.3/openapi-account.yaml) · [전체 ZIP](v0.3/PLYT_API_v0.3.zip)
 
