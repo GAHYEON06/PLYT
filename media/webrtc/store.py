@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 
@@ -44,3 +45,24 @@ class Store:
                  FROM plyt_media.clips c JOIN plyt_media.broadcasts b ON b.id=c.broadcast_id
                  WHERE b.room_id=%s AND c.deleted_at IS NULL ORDER BY c.created_at DESC""", (room,))
         return [dict(streamId=s, clipId=c, durationMs=d, createdMs=t, ownerId=o, mine=o==user) for s,c,d,o,t in rows]
+
+    @asynccontextmanager
+    async def ownership(self):
+        try:
+            async with await psycopg.AsyncConnection.connect(self.dsn, autocommit=True) as db:
+                cur = await db.execute("SELECT pg_try_advisory_lock(736482191)")
+                if not (await cur.fetchone())[0]:
+                    raise RuntimeError("Media database already has a gateway")
+                yield
+        finally:
+            await self.redis.aclose()
+
+    async def redeem(self, user, token_hash):
+        return await self.sql("""WITH redeemed AS (
+            UPDATE plyt_media.invites i SET used_by=%s FROM plyt_media.rooms r
+            WHERE i.digest=%s AND i.used_by IS NULL AND i.expires_at>now()
+              AND i.room_id=r.id AND r.closed_at IS NULL AND r.owner_id<>%s
+              AND NOT EXISTS(SELECT 1 FROM plyt_media.members WHERE room_id=r.id AND user_id=%s)
+            RETURNING i.room_id)
+            INSERT INTO plyt_media.members(room_id,user_id) SELECT room_id,%s FROM redeemed
+            ON CONFLICT DO NOTHING RETURNING room_id::text""", (user,token_hash,user,user,user))

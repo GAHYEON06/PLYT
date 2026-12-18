@@ -1,7 +1,11 @@
-"""Linux local FFmpeg worker. Use a separate private directory per broadcast."""
+"""Cross-platform local FFmpeg worker. Use a separate private directory per broadcast."""
 import argparse
 import csv
-import fcntl
+import sys
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
 import json
 import os
 from pathlib import Path
@@ -23,7 +27,14 @@ def read(path):
 def atomic(path, value):
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(value if isinstance(value, str) else json.dumps(value))
-    tmp.replace(path)
+    for attempt in range(10):
+        try:
+            tmp.replace(path)
+            break
+        except PermissionError:
+            if attempt == 9:
+                raise
+            time.sleep(.01)
 
 
 def ident(value):
@@ -32,7 +43,23 @@ def ident(value):
 
 @contextmanager
 def lock(root, name=".lock", nonblocking=False):
+    if sys.platform == "win32" and root.parent.name == "edits":
+        # Windows cannot delete directories containing open lock files.
+        name = ".edit-%02x" % (uuid.UUID(root.name).int % 256)
+        root = root.parent
     with (root / name).open("a") as f:
+        if sys.platform == "win32":
+            f.seek(0)
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK if nonblocking else msvcrt.LK_LOCK, 1)
+            except OSError as exc:
+                raise BlockingIOError() from exc
+            try:
+                yield
+            finally:
+                f.seek(0)
+                msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+            return
         fcntl.flock(f, fcntl.LOCK_EX | (fcntl.LOCK_NB if nonblocking else 0))
         yield
 

@@ -41,7 +41,7 @@ async function run(browser,color){
     }
   },color)
   if(react)await click(p,'화면 공유 미리보기')
-  await click(p,react?'Linux 송출 및 녹화':'화면 공유 시작')
+  await click(p,react?(process.env.PLYT_NATIVE?'Windows 송출 및 녹화':'Linux 송출 및 녹화'):'화면 공유 시작')
   if(react){
     await q.getByText(/방송 중 · 시청/).first().waitFor()
     await q.getByText('다시보기와 클립 열기',{exact:true}).click()

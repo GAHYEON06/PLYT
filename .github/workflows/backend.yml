@@ -136,3 +136,22 @@ jobs:
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:18085/status
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "${REACT_URL}api/health"
           LONG_REPLAY=1 timeout 220 node media/webrtc/test_player.cjs
+
+  windows-studio:
+    name: Windows / WebRTC / HLS / two rooms
+    runs-on: windows-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare Windows dependencies
+        run: |
+          py -3.12 -m venv .venv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          choco install ffmpeg -y --no-progress
+      - name: Test native streaming, rewind and clips with Chrome
+        env:
+          LONG_REPLAY: "1"
+        run: .\PLYT-Windows.cmd --test

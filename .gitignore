@@ -27,3 +27,4 @@ qa-state.json
 owner-setup-key.txt
 
 __pycache__/
+.venv/

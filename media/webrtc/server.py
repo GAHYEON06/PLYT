@@ -183,9 +183,9 @@ async def local(req, handler):
     return response
 
 
-def create_app(root, auth_url=None):
-    rooms = Rooms(root, Gateway)
-    rooms.access = Access(rooms, auth_url)
+def create_app(root, auth_url=None, *, store=None, access=Access):
+    rooms = Rooms(root, Gateway, store)
+    rooms.access = access(rooms, auth_url)
     app = web.Application(middlewares=[local, rooms.access.guard], client_max_size=65536)
     rooms.access.routes(app)
     app.cleanup_ctx.append(rooms.lifespan)

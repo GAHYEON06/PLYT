@@ -51,6 +51,9 @@ class Access:
         await self.db.sql("""INSERT INTO plyt_media.users(id,email,name) VALUES (%s,%s,%s)
             ON CONFLICT(id) DO UPDATE SET name=excluded.name,email=excluded.email,last_login=now()""",
                           (u["id"], u["email"], u["name"]))
+        return await self.issue(u)
+
+    async def issue(self, u):
         token = secrets.token_urlsafe(32)
         await self.db.redis.set("plyt:session:" + digest(token), u["id"], ex=self.ttl)
         return web.json_response(dict(ok=True, data=dict(user=u, token=token, expiresIn=self.ttl)))
@@ -116,14 +119,7 @@ class Access:
         if not isinstance(token,str) or len(token) != 43:
             raise web.HTTPBadRequest()
         user = req["user"]
-        rows = await self.db.sql("""WITH redeemed AS (
-            UPDATE plyt_media.invites i SET used_by=%s FROM plyt_media.rooms r
-            WHERE i.digest=%s AND i.used_by IS NULL AND i.expires_at>now()
-              AND i.room_id=r.id AND r.closed_at IS NULL AND r.owner_id<>%s
-              AND NOT EXISTS(SELECT 1 FROM plyt_media.members WHERE room_id=r.id AND user_id=%s)
-            RETURNING i.room_id)
-            INSERT INTO plyt_media.members(room_id,user_id) SELECT room_id,%s FROM redeemed
-            ON CONFLICT DO NOTHING RETURNING room_id::text""", (user,digest(token),user,user,user))
+        rows = await self.db.redeem(user, digest(token))
         if not rows:
             raise web.HTTPForbidden()
         return web.json_response({"roomId":rows[0][0],"role":"viewer"})

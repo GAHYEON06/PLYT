@@ -1,4 +1,3 @@
-import psycopg
 import asyncio
 import logging
 import uuid
@@ -10,8 +9,8 @@ DEFAULT = str(uuid.UUID(int=0))
 
 
 class Rooms:
-    def __init__(self, root, factory):
-        self.store = Store()
+    def __init__(self, root, factory, store=None):
+        self.store = store or Store()
         self.factory = factory
         self.root = root
         self.active = {}
@@ -24,11 +23,7 @@ class Rooms:
     async def lifespan(self, app):
         rows = await self.store.start()
         # One gateway owns this development database. Release stale sessions on restart.
-        self.owner = await psycopg.AsyncConnection.connect(self.store.dsn, autocommit=True)
-        try:
-            cur = await self.owner.execute("SELECT pg_try_advisory_lock(736482191)")
-            if not (await cur.fetchone())[0]:
-                raise RuntimeError("Media database already has a gateway")
+        async with self.store.ownership():
             await self.store.sql("""UPDATE plyt_media.broadcasts SET ended_at=now(),state='failed'
                                     WHERE ended_at IS NULL""")
             for rid, title in rows:
@@ -41,9 +36,6 @@ class Rooms:
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
                 await asyncio.gather(*(g.shutdown(app) for g in self.active.values()))
-        finally:
-            await self.owner.close()
-            await self.store.redis.aclose()
 
     async def refresh(self):
         for room in list(self.active.values()):
