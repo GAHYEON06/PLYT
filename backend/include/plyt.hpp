@@ -31,10 +31,6 @@ void require(bool, int, std::string);
 std::string field(J, std::string, size_t max = 150);
 std::string lower(std::string);
 J user(const httplib::Request &);
-void dateTime(std::string, std::string, int);
-void event(std::string, J, std::string);
-J requests(J);
-bool overlap(std::string, int, std::string, int);
 int runServer(int argc,
 #ifdef _WIN32
  wchar_t **argv

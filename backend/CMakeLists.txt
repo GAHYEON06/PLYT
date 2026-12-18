@@ -7,7 +7,7 @@ add_library(plyt_sqlite STATIC vendor/sqlite3.c)
 target_compile_definitions(plyt_sqlite PRIVATE SQLITE_THREADSAFE=1)
 add_executable(plyt-server src/main.cpp
   src/database/sqlite.cpp src/utils/crypto.cpp src/middleware/session.cpp src/middleware/api.cpp
-  src/services/validation.cpp src/repositories/requests.cpp src/controllers/http.cpp)
+  src/services/validation.cpp src/controllers/http.cpp)
 target_include_directories(plyt-server PRIVATE include .)
 target_precompile_headers(plyt-server PRIVATE include/plyt.hpp)
 target_link_libraries(plyt-server PRIVATE plyt_sqlite Threads::Threads)

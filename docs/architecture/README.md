@@ -5,8 +5,7 @@ backend/src/main.cpp에서 controllers/http.cpp의 runServer를 호출한다. HT
 | 경로 | 현재 역할 |
 | --- | --- |
 | middleware/session.cpp | Bearer 세션 조회와 만료 검사 |
-| services/validation.cpp | 요청 필드, 일시, 시간 중복 검증 |
-| repositories/requests.cpp | 요청과 이벤트 조회 및 저장 |
+| services/validation.cpp | 계정 입력 필드 검증 및 이메일 정규화 |
 | database/sqlite.cpp | SQL 바인딩과 실행 |
 | utils/crypto.cpp | 키 생성과 암호 처리 |
 

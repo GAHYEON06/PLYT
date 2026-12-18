@@ -2,7 +2,7 @@
 
 [영역별 ERD](ERD.md) · [테이블 정의](../../database/migrations/001_up.sql) · [검증 SQL](../../database/tests/001.sql)
 
-2026년 12월 16일 기능정의안과 백엔드 작업표를 기준으로 정리했다. 신규 PostgreSQL 스키마 이름은 plyt다. 기존 C++ 예약 프로토타입은 계속 SQLite를 사용한다. 기존 계정을 옮기거나 두 서비스를 연결하지 않는다.
+PostgreSQL 전체 서비스 설계안은 plyt 스키마를 사용한다. 실행 중인 계정 서버는 SQLite에서 비밀번호를 검증하고, 미디어 서버는 사용자 정보와 방송방 권한을 [plyt_media](../../media/webrtc/schema.sql)에 저장한다.
 
 ## 사용자 흐름
 
@@ -32,4 +32,4 @@
 
 ## 기존 SQLite
 
-기존 서버 실행 루트의 data/plyt.sqlite와 data/owner-setup-key.txt는 비공개로 유지한다.
+서버 실행 루트의 data/plyt.sqlite는 비공개로 유지한다.

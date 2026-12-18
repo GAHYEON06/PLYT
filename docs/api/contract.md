@@ -1,6 +1,6 @@
 # PLYT HTTP 응답과 요청 로그
 
-기존 /api/ 경로에서 새 클라이언트는 HTTP 상태와 code로 분기하고 data를 읽는다. 이전 예약 앱 호환을 위해 성공 데이터의 필드는 최상위에도 유지한다. ok, code, data, error, requestId는 공통 예약 이름이다.
+기존 /api/ 경로에서 새 클라이언트는 HTTP 상태와 code로 분기하고 data를 읽는다. 기존 API 클라이언트와의 호환을 위해 성공 데이터의 필드는 최상위에도 유지한다. ok, code, data, error, requestId는 공통 필드 이름이다.
 
 ```json
 {"ok":true,"code":"OK","data":{"ok":true,"service":"PLYT C++"},"error":null,"requestId":"0123456789abcdef0123456789abcdef","service":"PLYT C++"}

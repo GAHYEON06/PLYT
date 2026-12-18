@@ -4,6 +4,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import sqlite3
 import socket
 import subprocess
 import tempfile
@@ -47,6 +48,9 @@ with tempfile.TemporaryDirectory() as folder:
                    probe(secret,404,'NOT_FOUND'),
                    probe('auth/login',400,'INVALID_JSON','{'+secret),
                    probe('health/postgres',503,'DB_UNAVAILABLE')]
+        with sqlite3.connect(log.parent / 'plyt.sqlite') as db:
+            tables = db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            assert {row[0] for row in tables} == {'users','sessions'}, tables
         with concurrent.futures.ThreadPoolExecutor(4) as executor:
             results.extend(executor.map(lambda _: probe('health',200,'OK'),range(12)))
         raw = log.read_text()

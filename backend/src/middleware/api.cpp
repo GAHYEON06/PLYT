@@ -8,14 +8,9 @@ thread_local Clock::time_point started;
 bool isApi(const std::string &p) { return p == "/api" || p.rfind("/api/",0)==0; }
 
 std::string routeName(const std::string &path) {
-  for (auto p : {"/api/health","/api/health/postgres","/api/health/redis","/api/spaces","/api/me",
-                 "/api/auth/register","/api/auth/login","/api/auth/logout",
-                 "/api/favorites","/api/requests"})
+  for (auto p : {"/api/health","/api/health/postgres","/api/health/redis","/api/me",
+                 "/api/auth/register","/api/auth/login","/api/auth/logout"})
     if (path == p) return p;
-  static const std::regex action("^/api/requests/[a-z0-9]+/(action|events)$");
-  std::smatch match;
-  if (path.size() < 256 && std::regex_match(path,match,action))
-    return "/api/requests/:id/" + match[1].str();
   return "/api/unknown";
 }
 
