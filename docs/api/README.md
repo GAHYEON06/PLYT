@@ -1,5 +1,13 @@
 # PLYT API 문서
 
+## 최신 · [v0.3 기능별 명세서](v0.3/PLYT_API_v0.3.md)
+
+[검색 및 인쇄용 HTML](v0.3/PLYT_API_v0.3.html) · [방송 OpenAPI 18085](v0.3/openapi-media.yaml) · [계정 OpenAPI 18082](v0.3/openapi-account.yaml) · [전체 ZIP](v0.3/PLYT_API_v0.3.zip)
+
+Notion 기능 40개를 구현 HTTP 35개 및 개발용 채팅과 대조했다. P01–31과 E01–05는 제안으로만 표시하며 OpenAPI에서 제외했다. 방송은 18085에서 로그인한다. HTML은 내려받아 브라우저에서 연다.
+
+## 이전 버전
+
 **[API 명세서 v0.2 HTML](v0.2/PLYT_API_v0.2.html)** · back ffc78a8 기준 HTTP 35개 및 WebSocket. 파일을 내려받아 브라우저에서 연다.
 
 **[게임 방송 API 명세서 v0.1 초안](v0.1/PLYT_API_v0.1.md)** · [OpenAPI 3.0.3](v0.1/openapi.yaml) · [검색용 HTML](v0.1/PLYT_API_v0.1.html) · [공유용 ZIP](v0.1/PLYT_API_v0.1.zip)
