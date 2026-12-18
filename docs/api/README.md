@@ -1,5 +1,7 @@
 # PLYT API 문서
 
+**[API 명세서 v0.2 HTML](v0.2/PLYT_API_v0.2.html)** · back ffc78a8 기준 HTTP 35개 및 WebSocket. 파일을 내려받아 브라우저에서 연다.
+
 **[게임 방송 API 명세서 v0.1 초안](v0.1/PLYT_API_v0.1.md)** · [OpenAPI 3.0.3](v0.1/openapi.yaml) · [검색용 HTML](v0.1/PLYT_API_v0.1.html) · [공유용 ZIP](v0.1/PLYT_API_v0.1.zip)
 
 v0.1은 기능 검토용 초안이다. 현재 방송방 초대, 접근 권한, WebRTC, HLS 및 클립 API는 [미디어 서버 문서](../../media/webrtc/README.md)를 참고한다.
