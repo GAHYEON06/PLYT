@@ -14,6 +14,8 @@ async function login(tab){
 async function run(browser,color){
   const p=await browser.newPage(), q=await browser.newPage()
   for(const tab of [p,q]){
+    const label=color+(tab===p?' host':' viewer')
+    tab.on('crash',()=>console.error(label,'renderer crashed'))
     tab.on('pageerror',e=>console.error(e.message))
     tab.on('response',r=>{if(r.status()>=400&&r.url().includes('/replay/')) console.error(r.status(),r.url().split('/').pop())})
     await tab.goto(url)
@@ -58,11 +60,34 @@ async function run(browser,color){
   }throw Error(selector+' '+await f.locator('body').innerText())}
   if(process.env.LONG_REPLAY){
     const id=(await status()).streamId
-    for(let i=0;i<160;i++){
-      const r=await q.request.get(replay+id+'/window')
-      if(r.ok()&&(await r.json()).latestMs>=124000)break
-      await q.waitForTimeout(1000)
+    const target=Number(process.env.REPLAY_TARGET_MS || 124000)
+    assert(Number.isFinite(target) && target>=124000)
+    const deadline=Date.now()+target+55000
+    await check('#live',v=>v.currentTime>0)
+    const initial=await f.locator('#live').evaluate(v=>v.currentTime)
+    if(react){
+      // A single failed status poll must not unmount the open player.
+      const failed=q.waitForResponse(r=>r.url().endsWith('/rtc/status') && r.status()===503)
+      await q.route('**/rtc/status',route=>route.fulfill({status:503,body:'OFFLINE'}),{times:1})
+      await failed
+      await q.waitForTimeout(600)
+      assert.equal(await q.locator('iframe[title="다시보기와 클립"]').count(),1)
     }
+    let latest=0
+    while(latest<target){
+      const s=await status()
+      assert(s.live && s.streamId===id && s.recording==='recording',JSON.stringify(s))
+      const r=await q.request.get(replay+id+'/window')
+      assert.equal(r.status(),200)
+      const window=await r.json()
+      assert.deepEqual(window.gaps,[])
+      assert(window.latestMs>=latest)
+      latest=window.latestMs
+      console.log('buffer',color,latest,'ms',s.viewers,'viewers')
+      assert(Date.now()<deadline,'Recording stalled: '+color+' '+latest)
+      if(latest<target)await q.waitForTimeout(5000)
+    }
+    assert((await f.locator('#live').evaluate(v=>v.currentTime))>initial+5)
   }
   await check('#live',v=>v.currentTime>2&&v.duration>0)
   assert.equal((await status()).viewers,1)
@@ -80,6 +105,7 @@ async function run(browser,color){
     const span=await f.locator('#seek').evaluate(el=>+el.max-+el.min)
     console.log('window ms',span)
     assert.equal(span,120000)
+    assert(await f.locator('#seek').evaluate(el=>+el.min>0))
   }
   await f.locator('#seek').press('Home')
   await f.locator('#start').press('Home')
@@ -95,6 +121,16 @@ async function run(browser,color){
   await check('img:first-child >> nth=0',img=>img.naturalWidth>0)
   await f.locator('#list button').first().click()
   await check('#past',v=>v.currentTime>0.1&&Math.abs(v.duration-3)<0.2)
+  // Sample the actual decoded clip, not just the room's metadata.
+  const rgb=await f.locator('#past').evaluate(video=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=1
+    const context=canvas.getContext('2d')
+    context.drawImage(video,0,0,1,1)
+    return [...context.getImageData(0,0,1,1).data.slice(0,3)]
+  })
+  assert(color==='orange'?rgb[0]>190 && rgb[2]<70:rgb[0]<70 && rgb[2]>80, color+' '+rgb)
+  console.log('decoded clip',color,rgb)
   const src=await f.locator('#past').evaluate(v=>v.currentSrc)
   const res=await q.request.get(src,{headers:{Range:'bytes=0-99'}})
   assert.equal(res.status(),206)

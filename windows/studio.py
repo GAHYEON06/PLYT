@@ -82,7 +82,8 @@ def serve(data, test):
         else:
             raise RuntimeError('Startup timed out')
         if test:
-            run('node', RTC / 'test_player.cjs', env=env, timeout=280)
+            duration = int(env.get('REPLAY_TARGET_MS', '124000')) if env.get('LONG_REPLAY') else 0
+            run('node', RTC / 'test_player.cjs', env=env, timeout=max(280, duration / 1000 + 120))
         else:
             print(URL, flush=True)
             webbrowser.open(URL)

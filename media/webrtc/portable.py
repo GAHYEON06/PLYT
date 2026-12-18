@@ -120,8 +120,19 @@ class StudioAccess(Access):
         return await self.issue(dict(id=uid, email=email, name=name, role='member'))
 
 
+def loopback_addresses(use_ipv4, use_ipv6):
+    return ['127.0.0.1'] if use_ipv4 else []
+
+
 if __name__ == '__main__':
+    # aioice has no per-peer interface filter. Install this in the isolated
+    # studio process only. Keep all ICE checks and consent probes enabled.
+    import aioice.ice
+    aioice.ice.get_host_addresses = loopback_addresses
+
     root = Path(os.environ['PLYT_STUDIO_DATA']).resolve()
     root.mkdir(parents=True, exist_ok=True)
+    # Use socket readiness notifications for the Windows studio UDP traffic.
     web.run_app(create_app(root / 'media', store=StudioStore(root), access=StudioAccess),
-                host='127.0.0.1', port=int(os.environ['PLYT_RTC_PORT']), access_log=None)
+                host='127.0.0.1', port=int(os.environ['PLYT_RTC_PORT']),
+                loop=asyncio.SelectorEventLoop(), access_log=None)

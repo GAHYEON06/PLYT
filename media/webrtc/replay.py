@@ -50,11 +50,11 @@ def media(root, group, name):
             raise web.HTTPGone()
         rows = info["segments"]
     if name == "index.m3u8":
-        return web.Response(body=(folder / name).read_bytes(),
+        return web.Response(body=p.read_published(folder / name),
                             content_type="application/vnd.apple.mpegurl")
     if name not in {row[0] for row in rows}:
         raise web.HTTPNotFound()
-    return web.Response(body=(folder / name).read_bytes(), content_type="video/mp2t")
+    return web.Response(body=p.read_published(folder / name), content_type="video/mp2t")
 
 
 def install(app, rooms, prefix):

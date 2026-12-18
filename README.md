@@ -13,7 +13,15 @@ PLYT는 친구끼리 게임을 실시간 관전하고 최근 120초를 되감아
 
 Windows 단독 모드는 WSL 없이 실행한다. React(5189)와 Python 미디어 서버(18185)는 127.0.0.1에서만 수신한다. 초대 링크는 다른 PC에서 사용할 수 없다. 계정과 녹화 데이터는 `%LOCALAPPDATA%\PLYT\studio` 아래 SQLite와 파일로 저장한다. 세션과 시청자 수는 메모리에서 관리하므로 재시작하면 다시 로그인해야 한다. Ubuntu의 C++ 계정·PostgreSQL·Redis 데이터와 동기화되지 않는다. Linux 전용 별도 변환 워커와 데스크톱 오버레이는 포함하지 않는다.
 
-서버를 종료한 상태에서 PowerShell로 `.\PLYT-Windows.cmd --test`를 실행하면 임시 데이터로 Chrome 두 방 송수신을 검사한다. 120초 구간까지 검사하려면 먼저 `$env:LONG_REPLAY="1"`을 설정한다. 테스트는 화면 선택을 합성 영상과 오디오로 대체한다.
+서버를 종료한 상태에서 PowerShell로 `.\PLYT-Windows.cmd --test`를 실행하면 임시 데이터로 Chrome 두 방 송수신을 검사한다. 120초 구간까지 검사하려면 먼저 `$env:LONG_REPLAY="1"`을 설정한다. 테스트는 화면 선택을 합성 영상과 오디오로 대체한다. Windows 단독 모드의 WebRTC는 Wi-Fi나 가상 어댑터를 거치지 않고 같은 PC의 IPv4 루프백으로 연결한다.
+
+두 방에서 각각 6분 이상 방송하며 120초 순환 버퍼, 상태 조회 일시 실패 후 재생 유지, PiP, 클립 저장과 방별 영상 색상, 퇴장 후 접근 차단을 확인하려면 아래 명령을 실행한다. 테스트 데이터는 종료 시 정리된다.
+
+```powershell
+$env:LONG_REPLAY = "1"
+$env:REPLAY_TARGET_MS = "360000"
+.\PLYT-Windows.cmd --test
+```
 
 ## Ubuntu에서 시작하기
 

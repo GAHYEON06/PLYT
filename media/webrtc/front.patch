@@ -27,7 +27,7 @@ index 39eb25b..ac1acc2 100644
        )}
        <p role="status">{r.message}</p>
 -      {s?.streamId && (
-+      {s && (
++      {(s || expanded) && (
          <details onToggle={(e) => expand(e.currentTarget.open)}>
            <summary>다시보기와 클립 열기</summary>
            {expanded && (
@@ -60,7 +60,7 @@ index 39eb25b..ac1acc2 100644
 +        let key = short(m.key, 64);
          if (!/^[a-zA-Z0-9_-]{6,64}$/.test(key)) return;
          if (checking || room) return;
-@@ -106,8 +107,27 @@
+@@ -106,8 +107,38 @@
          if (ws.readyState !== 1) return;
          if (!person?.id || !person.name) return ws.close(4401);
 -        timer = setInterval(async () => {
@@ -71,7 +71,7 @@ index 39eb25b..ac1acc2 100644
 +        async function gateway(path, body) {
 +          const r = await fetch(origin+path, { headers, signal: AbortSignal.timeout(5000),
 +            ...(body ? { method:"POST", body:JSON.stringify(body) } : {}) });
-+          if (!r.ok) throw Error("ACCESS");
++          if (!r.ok) { await r.body?.cancel(); throw Error("ACCESS"); }
 +          return r.json();
 +        }
 +        try {
@@ -87,12 +87,23 @@ index 39eb25b..ac1acc2 100644
 +          member.kick = userId => gateway("/rooms/"+key+"/kick",{userId});
 +        } catch { return ws.close(4403); }
 +        if (ws.readyState !== 1) return;
-+        timer = setInterval(() => {
-+          gateway("/rooms/"+key+"/status").catch(()=>ws.close(4403));
++        let polling = false, timeouts = 0;
++        timer = setInterval(async () => {
++          if (polling) return;
++          polling = true;
++          try {
++            await gateway("/rooms/"+key+"/status");
++            timeouts = 0;
++          } catch (error) {
++            // An explicit denial always disconnects. Retry only a stalled probe.
++            if (error.name !== "TimeoutError" || ++timeouts >= 2) ws.close(4403);
++          } finally {
++            polling = false;
++          }
 +        }, 3000);
 
          if (!rooms.has(key))
-@@ -124,6 +144,6 @@
+@@ -124,6 +155,6 @@
          member.room = room;
          members.set(ticket, member);
 -        room.peers.set(id, { name, ws });
@@ -101,7 +112,7 @@ index 39eb25b..ac1acc2 100644
 +        send(ws, { type: "me", id, ticket, replay: member.replay, owner: member.owner, roomId:key });
          sync();
          return;
-@@ -145,5 +165,16 @@
+@@ -145,5 +176,16 @@
            chat(short(m.text));
            break;
 +        case "kick": {

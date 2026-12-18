@@ -1,5 +1,6 @@
 """Loopback-only, multi-room WebRTC development gateway."""
 import asyncio
+import logging
 import os
 import secrets
 import uuid
@@ -9,7 +10,7 @@ from aiohttp import web
 from aiortc import RTCPeerConnection, RTCConfiguration, RTCSessionDescription
 from aiortc.contrib.media import MediaRelay
 from recorder import Recorder
-from replay import install
+from replay import install, p
 from rooms import Rooms
 from access import Access
 from redis.exceptions import RedisError
@@ -96,6 +97,8 @@ class Gateway:
 
         @pc.on("connectionstatechange")
         async def state():
+            if pc.connectionState == "failed":
+                logging.warning("WebRTC %s failed in room %s (ICE %s)", role, self.id, pc.iceConnectionState)
             if pc.connectionState == "connected":
                 await self.sync()
                 if key == self.publisher and self.recorder:
@@ -149,11 +152,20 @@ class Gateway:
             count = None
         r = self.recorder
         pc = self.peers.get(self.publisher)
+        segments = await asyncio.to_thread(self.segment_count, r.root) if r else 0
         return dict(roomId=self.id, title=self.title, live=bool(pc and pc.connectionState == "connected"),
             viewers=int(count) if count else self.count(),
             recording=r.state if r else "idle", streamId=r.root.name if r else None,
             audio="audio" in self.sources,
-            segments=len(list((r.root/"live").glob("*.ts"))) if r and (r.root/"live/segments.json").is_file() else 0)
+            segments=segments)
+
+    @staticmethod
+    def segment_count(root):
+        # Count published segments only, without scanning files on the WebRTC loop.
+        try:
+            return len(p.read(root / "live/segments.json"))
+        except FileNotFoundError:
+            return 0
 
     async def leave(self, req):
         body = await req.json()

@@ -154,4 +154,5 @@ jobs:
       - name: Test native streaming, rewind and clips with Chrome
         env:
           LONG_REPLAY: "1"
+          REPLAY_TARGET_MS: "180000"
         run: .\PLYT-Windows.cmd --test

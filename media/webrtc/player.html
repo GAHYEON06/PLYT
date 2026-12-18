@@ -49,8 +49,16 @@ function clear(v){
 function hls(v,url){
   clear(v)
   if(window.Hls?.isSupported()){
-    const h=v.hls=new Hls({maxBufferLength:12,liveSyncDurationCount:2})
-    h.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal)say('영상을 불러오지 못했어요. 새로고침해 주세요.')})
+    const h=v.hls=new Hls({maxBufferLength:12,backBufferLength:18,liveSyncDurationCount:2})
+    let retries=0
+    h.on(Hls.Events.FRAG_BUFFERED,()=>{retries=0})
+    h.on(Hls.Events.ERROR,(_,e)=>{
+      if(!e.fatal||v.hls!==h)return
+      if(v===live && e.type===Hls.ErrorTypes.NETWORK_ERROR && retries<3){
+        const delay=1000*2**retries++
+        setTimeout(()=>{if(v.hls===h)h.loadSource(url)},delay)
+      }else say('영상을 불러오지 못했어요. 새로고침해 주세요.')
+    })
     h.loadSource(url)
     h.attachMedia(v)
   }else v.src=url

@@ -20,8 +20,19 @@ WINDOW = 120000
 FF = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-xerror"]
 
 
+def read_published(path):
+    # On Windows a reader can hit a transient sharing violation during replace.
+    for attempt in range(10):
+        try:
+            return path.read_bytes()
+        except PermissionError:
+            if sys.platform != "win32" or attempt == 9:
+                raise
+            time.sleep(.01)
+
+
 def read(path):
-    return json.loads(path.read_text())
+    return json.loads(read_published(path))
 
 
 def atomic(path, value):
