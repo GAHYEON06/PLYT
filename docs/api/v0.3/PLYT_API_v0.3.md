@@ -1,6 +1,6 @@
 # PLYT API 명세서 v0.3
 
-2026-12-18 · [Notion 기능명세서](https://app.notion.com/p/42af1c90640a800c932be3a3d8c781d0) · [back b66b947](https://github.com/GAHYEON06/PLYT/tree/b66b947) · 로컬 개발 기준
+2026-12-18 · [Notion 기능명세서](https://app.notion.com/p/42af1c90640a800c932be3a3d8c781d0) · [back 57b5737](https://github.com/GAHYEON06/PLYT/tree/57b5737) · 로컬 개발 기준
 
 **먼저 호출할 서버를 고른다.** 방송을 테스트할 때는 18085에서 로그인하고 같은 서버에 방을 만든다. 기존 계정만 확인할 때는 18082를 사용한다. 이 문서는 서버에 요청을 보내지 않는다.
 
@@ -26,7 +26,9 @@ WS | `ws://127.0.0.1:18084/ws` | 개발용 채팅. 별도 방 토큰 필요
 
 ## 2. Notion 기능 대응표
 
-7개 영역 40개 항목. 우선순위는 Notion 기준이다. **구현**은 서버의 핵심 경로 존재, **부분**은 요구사항 차이, **개발용**은 로컬 시연 기능이다. **제안·후속·보류**는 현재 연동 대상에서 제외한다. P와 E는 각각 신규 HTTP와 실시간 이벤트 설계안이다.
+Notion에서 탈퇴와 삭제가 모두 LIVE-10이므로 문서 안에서만 A와 B를 붙였다. 기존 SOCIAL-05 프로필은 SOCIAL-04로 변경됐다. 그룹 대화방은 LIVE-00 및 LIVE-10A/B에서 다룬다.
+
+7개 영역 41개 항목. 우선순위는 Notion 기준이다. **구현**은 서버의 핵심 경로 존재, **부분**은 요구사항 차이, **개발용**은 로컬 시연 기능이다. **제안·후속·보류**는 현재 연동 대상에서 제외한다. P와 E는 각각 신규 HTTP와 실시간 이벤트 설계안이다.
 
 
 
@@ -47,14 +49,16 @@ Notion | 기능 | 우선 | 상태 | 연동 지점과 차이
 [LIVE-04](https://app.notion.com/p/e38f1c90640a82799f268158de88e176) | 화면 공유 | 상 | 구현 | M13 · 브라우저 권한 및 화질 적응은 클라이언트
 [LIVE-05](https://app.notion.com/p/5e7f1c90640a8293864a81628e7d028b) | 라이브 시청 | 상 | 부분 | M14, M08 · 인원수 제공, 명단은 P09
 [LIVE-06](https://app.notion.com/p/20cf1c90640a82baa206011ca70db0ce) | 실시간 채팅 | 상 | 부분 | WS 개발 채팅 · 영속 이력은 P10, E01
-[LIVE-07](https://app.notion.com/p/e8cf1c90640a8290abad8169fe8ecc1a) | 120초 뒤로가기 | 상 | 구현 | M17–20 · 재생 범위 기준 적용
+[LIVE-07](https://app.notion.com/p/e8cf1c90640a8290abad8169fe8ecc1a) | 120초 뒤로가기 | 상 | 구현 | M17–19 · 재생 범위 기준 적용
 [LIVE-08](https://app.notion.com/p/c02f1c90640a833c8bc20154c98c83b7) | PiP 모드 | 중 | 부분 | 클라이언트 · HLS 미니 화면과 OS PiP 구분
 [LIVE-09](https://app.notion.com/p/8def1c90640a82559167816c2c9cf42b) | 라이브 종료 | 중 | 부분 | M15 · 송출 중지와 M09 방 종료 구별
-[INTER-01](https://app.notion.com/p/a6af1c90640a830a91ce812b21a0351a) | 미션 | 중 | 개발용 | E02 · 제안, 수락, 거절
+[LIVE-10A](https://app.notion.com/p/43af1c90640a804faf5ef843d87a9377) | 대화방 탈퇴 | 상 | 제안 | P29 · 멤버 탈퇴, 방장 양도, 마지막 멤버 퇴장
+[LIVE-10B](https://app.notion.com/p/43af1c90640a8016a0a1c85e16f38558) | 대화방 삭제 | 하 | 제안 | P32, P33 · 방장 삭제와 7일 이내 복구
+[INTER-01](https://app.notion.com/p/a6af1c90640a830a91ce812b21a0351a) | 미션 | 중 | 개발용 | E02 · 제안, 수락, 거절 및 전송 재시도
 [INTER-02](https://app.notion.com/p/03bf1c90640a833d9d990140c89c0665) | 성공,실패 효과 | 중 | 개발용 | E03 · 제안자 판정, 중복 방지
 [INTER-03](https://app.notion.com/p/e43f1c90640a823db4d98180682cd28e) | 가상 후원 콘텐츠 | 중 | 개발용 | E04 · 가상 응원, 결제 없음
 [INTER-04](https://app.notion.com/p/c41f1c90640a83ecb44b81bf9a2cae85) | 커스텀 이미지 설정 | 하 | 제안 | P11 · 검증 후 assetId만 공유
-[INTER-05](https://app.notion.com/p/4acf1c90640a82ce86e481cb8ab4088d) | 그림 그리기 | 중 | 개발용 | E05 · 좌표 전송, 자동 삭제 정책 추가
+[INTER-05](https://app.notion.com/p/4acf1c90640a82ce86e481cb8ab4088d) | 그림 그리기 | 중 | 개발용 | E05 · 좌표 전송, 자동 삭제 30초는 검토안
 [INTER-06](https://app.notion.com/p/9d6f1c90640a82e2839781bf8fa88b9b) | 미션 중 방해 (보류) | 하 | 보류 | 정책 결정 전 이벤트 발행 금지
 [CLIP-01](https://app.notion.com/p/096f1c90640a822faada8187be7d0d8c) | 소급 녹화 | 상 | 부분 | M16–18 · 종료 시 폐기 정책 미적용
 [CLIP-02](https://app.notion.com/p/c41f1c90640a826baa3e01cf84dd43bb) | 구간 선택 | 상 | 구현 | M22, M20–21, M24 · 편집 보호
@@ -63,15 +67,14 @@ Notion | 기능 | 우선 | 상태 | 연동 지점과 차이
 [CLIP-05](https://app.notion.com/p/4c5f1c90640a827b91680195becb0072) | 외부 링크 공유 | 중 | 제안 | P14–15 · 공유 철회 포함
 [CLIP-06](https://app.notion.com/p/a86f1c90640a83e68c4c012841c1dbeb) | 확장 녹화 (유료) | 하 | 후속 | P16 · 유료 300초, MVP 제외
 [COMM-01](https://app.notion.com/p/477f1c90640a836aa51081cf067822e2) | 클립 피드 | 중 | 제안 | P17 · 최신·인기
-[COMM-02](https://app.notion.com/p/8d3f1c90640a831b9b6a8146772d8e67) | 클립 뷰어 | 중 | 제안 | P18 · 공개 상세와 재생
+[COMM-02](https://app.notion.com/p/8d3f1c90640a831b9b6a8146772d8e67) | 클립 뷰어 | 중 | 제안 | P15, P18 · 홈·피드·외부 링크에서 전체 화면 재생
 [COMM-03](https://app.notion.com/p/391f1c90640a828f9bfa81079e836c2b) | 좋아요 | 중 | 제안 | P19 · 목표 상태 설정
 [COMM-04](https://app.notion.com/p/6a9f1c90640a83ec8612813f64b468d9) | 댓글 | 중 | 제안 | P20–22 · 작성자 알림 포함
 [COMM-05](https://app.notion.com/p/655f1c90640a82d59a1d01641c2d2827) | 팔로우 | 중 | 제안 | P23 · 맞팔로우 시 친구
 [SOCIAL-01](https://app.notion.com/p/f87f1c90640a8228bf6381e7e6d48af3) | 친구 목록 | 상 | 제안 | P24 · 접속·방송 상태
 [SOCIAL-02](https://app.notion.com/p/c7bf1c90640a835dbaf081144605e3cc) | 친구 초대 | 하 | 제안 | P25–26 · 신규 가입 연결
-[SOCIAL-03](https://app.notion.com/p/9b7f1c90640a8282a5ed810ee568c080) | DM | 상 | 제안 | P27–28, P10, E01 · 기존 대화 재사용
-[SOCIAL-04](https://app.notion.com/p/c3ff1c90640a83cb815101b0b1e4d3b4) | 그룹 대화방 | 상 | 부분 | M06–07 · 대화 영속화와 방장 위임은 P06, P29
-[SOCIAL-05](https://app.notion.com/p/582f1c90640a831e86b981faecc853a1) | 프로필 | 중 | 제안 | P30–31 · 본인만 수정
+[SOCIAL-03](https://app.notion.com/p/9b7f1c90640a8282a5ed810ee568c080) | DM | 상 | 제안 | P27–28, P10, E01 · 기존 대화 재사용 및 실패 재시도
+[SOCIAL-04](https://app.notion.com/p/582f1c90640a831e86b981faecc853a1) | 프로필 | 중 | 제안 | P30–31 · 본인만 수정
 
 
 ## 3. 두 계정으로 연동하는 순서
@@ -134,9 +137,15 @@ E05 | drawing.stroke / drawing.clear | 참여자 · strokeId, points, width, col
 
 좌표는 검은 여백을 뺀 실제 영상 영역 기준이다. 원본 창 식별이 불확실하면 PLYT 플레이어에만 표시한다. 화면 제어 입력은 전송하지 않는다. 재접속 시 P10으로 누락된 메시지부터 복원하고 같은 발신자·대화·clientEventId는 한 번만 저장한다. 성공 응답은 기존 eventId와 seq를 돌려준다.
 
+### 전송 실패와 효과 정책 · 제안
+
+- SOCIAL-03 및 INTER-01에서 전송 확인이 없으면 실패 표시와 재시도 버튼을 제공한다. 같은 내용은 기존 clientEventId를 재사용한다. 서버는 이미 처리한 미션이면 기존 missionId를 반환한다. 권한 상실 또는 방송 종료 후 미션을 자동 재전송하지 않는다.
+- INTER-03 연속 후원 횟수와 금칙어 기준, INTER-04 업로드 형식·크기·검수 기준은 운영 정책 확정 전이다. 제한 시 429와 재시도 가능 시각을 안내한다.
+- INTER-05의 30초는 검토값이다. 서버가 보낸 expiresAt에 맞춰 각 획을 지운다. 획별 좌표 수·전송 바이트 한도는 미정이다. 그림 차단 시 남은 효과를 지우고 새 입력을 거부한다.
+
 ## 5. 신규 HTTP 설계안 · 미구현
 
-아래 31개 작업은 모두 **제안**이다. 상대 경로 앞에 `/api/v1`을 붙인다. 기존 서버에 호출하지 않는다. 공개 외 요청에는 Bearer 인증이 필요하다. GET 입력은 쿼리, 나머지는 JSON 본문이며 파일만 multipart다. ?는 선택 필드다. 성공 시 200과 공통 data를 제안한다. 목록은 기본 20건, 최대 50건, nextCursor=null이면 마지막이다. 시각은 UTC ISO 8601을 기본으로 하고 Ms 필드는 밀리초다.
+아래 33개 작업은 모두 **제안**이다. 상대 경로 앞에 `/api/v1`을 붙인다. 기존 서버에 호출하지 않는다. 공개 외 요청에는 Bearer 인증이 필요하다. GET 입력은 쿼리, 나머지는 JSON 본문이며 파일만 multipart다. ?는 선택 필드다. 성공 시 200과 공통 data를 제안한다. 목록은 기본 20건, 최대 50건, nextCursor=null이면 마지막이다. 시각은 UTC ISO 8601을 기본으로 하고 Ms 필드는 밀리초다.
 
 P01의 provider는 kakao 또는 google이다. 인증 시작 시 생성한 state는 콜백에서 한 번만 검증하고 로그인 후 복귀 경로는 허용한 앱 내부 주소로 제한한다. P05의 초대 id는 P08의 응답 id와 같으며 P03의 resourceId로 전달한다.
 
@@ -174,10 +183,34 @@ P25 | `POST /friend-invites` | 회원 | {} | url, expiresAt | 초대자는 세�
 P26 | `POST /friend-invites/accept` | 회원 | token | inviterId, following, profileUrl | 신규만 동의 후 팔로우, 기존 회원은 프로필로 이동
 P27 | `POST /dms` | 친구 | userId | conversationId, unreadCount | 사용자 쌍별 1개, 차단·맞팔 해제 403
 P28 | `PUT /conversations/{id}/read` | 대화 멤버 | lastReadSeq | lastReadSeq, unreadCount | 읽음 위치 역행 금지
-P29 | `DELETE /groups/{groupId}/members/me` | 멤버 | — | nextOwnerId?, deleted | 방장 퇴장 시 가입순 승계, 최종 멤버면 삭제, 송출 중 퇴장 정책 협의
+P29 | `DELETE /groups/{groupId}/members/me` | 멤버 | — | nextOwnerId?, deleted | 방장 양도 후 탈퇴, 마지막 멤버면 삭제. 승계 기준 협의
 P30 | `GET /users/{userId}` | 회원 | — | name, avatarUrl, bio, followerCount, followingCount, publicClips[] | 차단 시 404, 이메일 제외
 P31 | `PATCH /me` | 회원 | name?, avatarId?, bio? | id, name, avatarUrl, bio | 닉네임 중복 409, 본인 소유 이미지 확인
+P32 | `DELETE /groups/{groupId}` | 방장 | — | groupId, state, deletedAt, restoreUntil | 다른 멤버 403, 방송 중 409
+P33 | `POST /groups/{groupId}/restore` | 삭제한 방장 | {} | groupId, state | 권한 없음 403, 이미 활성 409, 기한 만료 410
 
+
+### 대화방 탈퇴와 삭제 · 제안
+
+**탈퇴**는 본인의 멤버십만 종료한다. 방장이고 남은 멤버가 있으면 후임 지정과 탈퇴를 한 번에 처리한다. 양도 실패 시 기존 멤버십을 유지한다. 마지막 멤버 퇴장으로 삭제될 때도 아래 복구 규칙을 적용할지는 미정이다.
+
+**삭제**는 방장이 확인 안내를 거친 뒤 요청한다. Notion의 데이터 파기와 7일 이내 복구를 함께 지원하기 위해 다음 처리를 제안한다. 현재 M09 방 영구 종료는 이 복구 절차를 지원하지 않는다.
+
+1. P32 성공 즉시 목록에서 숨기고 기존 초대, 채팅 및 영상 접근을 차단한다. 삭제 시각부터 168시간 동안 복구를 허용한다. 반복 요청은 최초 기한을 연장하지 않는다.
+2. 삭제한 방장이 P33을 요청하면 서버 시각이 restoreUntil보다 이른 경우에만 방과 채팅 내역을 복원한다. 기존 초대 링크와 방송 연결은 재활성화하지 않는다.
+3. 기한 이후 복구를 거부하고 대화방 내역과 데이터를 파기한다. 별도 보관함에 게시된 클립과 백업의 삭제 범위는 합의가 필요하다.
+
+P32 요청 예시 · `DELETE /api/v1/groups/{groupId}` · 본문 없음
+
+~~~json
+{"ok":true,"data":{"groupId":"g1","state":"pending_deletion","deletedAt":"2026-12-18T09:00:00Z","restoreUntil":"2026-12-25T09:00:00Z"}}
+~~~
+
+P33 요청 예시 · `POST /api/v1/groups/{groupId}/restore` · 본문 `{}`
+
+~~~json
+{"ok":true,"data":{"groupId":"g1","state":"active"}}
+~~~
 
 ## 6. 구현 HTTP 상세
 
@@ -319,7 +352,7 @@ data.token을 방송용 Bearer 값으로 사용합니다. 기본 만료는 86,40
 
 `POST /rooms` · 회원
 
-title은 선택 항목으로 기본값은 PLYT입니다. 앞뒤 공백 제거 후 1~80자입니다. 생성자는 방장이 됩니다. title 생략 시 PLYT가 기본값이다. 입력하면 공백 제거 후 1~80자여야 한다.
+title은 선택 항목으로 기본값은 PLYT입니다. 앞뒤 공백 제거 후 1~80자입니다. 생성자는 방장이 됩니다.
 
 요청 본문
 
@@ -1031,6 +1064,6 @@ C++ 프로세스 응답을 확인합니다.
 
 ## 8. 검토 근거
 
-- [계정 라우트](https://github.com/GAHYEON06/PLYT/blob/b66b947/backend/src/controllers/http.cpp) · [입력 검증](https://github.com/GAHYEON06/PLYT/blob/b66b947/backend/src/services/validation.cpp) · [채팅](https://github.com/GAHYEON06/PLYT/blob/b66b947/backend/src/websocket/main.cpp)
-- [미디어 권한](https://github.com/GAHYEON06/PLYT/blob/b66b947/media/webrtc/access.py) · [방](https://github.com/GAHYEON06/PLYT/blob/b66b947/media/webrtc/rooms.py) · [중계](https://github.com/GAHYEON06/PLYT/blob/b66b947/media/webrtc/server.py) · [편집](https://github.com/GAHYEON06/PLYT/blob/b66b947/media/webrtc/replay.py)
+- [계정 라우트](https://github.com/GAHYEON06/PLYT/blob/57b5737/backend/src/controllers/http.cpp) · [입력 검증](https://github.com/GAHYEON06/PLYT/blob/57b5737/backend/src/services/validation.cpp) · [채팅](https://github.com/GAHYEON06/PLYT/blob/57b5737/backend/src/websocket/main.cpp)
+- [미디어 권한](https://github.com/GAHYEON06/PLYT/blob/57b5737/media/webrtc/access.py) · [방](https://github.com/GAHYEON06/PLYT/blob/57b5737/media/webrtc/rooms.py) · [중계](https://github.com/GAHYEON06/PLYT/blob/57b5737/media/webrtc/server.py) · [편집](https://github.com/GAHYEON06/PLYT/blob/57b5737/media/webrtc/replay.py)
 - [개발용 인터랙션](https://github.com/GAHYEON06/PLYT/blob/8c7aa8f/frontend/lab/rooms.mjs) · Notion 기능별 링크는 2절 참고. 세부 HTTP 예시는 v0.2에서 이어받았다. 정적 플레이어 파일과 기존 예약 앱은 방송 API 집계에서 제외했다.
