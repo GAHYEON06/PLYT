@@ -4,7 +4,7 @@ PLYT는 친구끼리 게임을 실시간 관전하고 최근 120초를 되감아
 
 ## Windows에서 방송하기
 
-[신규 개발 API 명세서 v1.0](docs/api/v1.0/PLYT_API_v1.0.md) · [검색용 HTML·OpenAPI·WebSocket](docs/api/README.md) · [기존 시험 서버 v0.3](docs/api/v0.3/PLYT_API_v0.3.md)
+[신규 개발 API 명세서 v1.1 확정본](docs/api/v1.1/PLYT_API_v1.1.md) · [검색용 HTML·OpenAPI·WebSocket](docs/api/README.md) · [기존 시험 서버 v0.3](docs/api/v0.3/PLYT_API_v0.3.md)
 
 1. Windows 10/11에 Python 3.10~3.12, Git, Node.js 24와 npm, FFmpeg와 ffprobe를 설치하고 PATH에 등록한다. Chrome을 권장한다.
 2. Git으로 복제한 back 브랜치에서 `PLYT-Windows.cmd`를 더블클릭한다. 첫 실행 시 인터넷으로 의존성과 고정된 프론트 버전을 준비한다. 기존 프론트 작업 폴더는 사용하지 않는다.

@@ -1,6 +1,13 @@
 # PLYT API 문서
 
-## 신규 개발 · [v1.0 전체 계약](v1.0/PLYT_API_v1.0.md)
+## 신규 개발 · [v1.1 확정본](v1.1/PLYT_API_v1.1.md)
+
+Notion 기능 41개 중 MVP 39개와 후속·보류 항목 2개를 구분했다. HTTP 81개, WebSocket 메시지 27개와 공통 모델 29개를 정의한다. 현재 시험 서버 호출에는 v0.3을 사용한다.
+
+- [검색용 HTML](v1.1/PLYT_API_v1.1.html) · [전체 ZIP](v1.1/PLYT_API_v1.1.zip)
+- [OpenAPI](v1.1/openapi.yaml) · [WebSocket 스키마](v1.1/events.schema.json) · [메시지 예시](v1.1/events.examples.json) · [기능 매핑](v1.1/features.json)
+
+## 이전 초안 · [v1.0 전체 계약](v1.0/PLYT_API_v1.0.md)
 
 Notion 41개 항목을 기준으로 새로 정의한 개발용 계약이다. HTTP 81개, WebSocket 메시지 27개, 공통 모델 29개를 포함한다. **현재 실행 중인 시험 서버와 경로 및 세션이 다르다.** 실제 호출이 필요하면 아래 v0.3을 참고한다.
 
