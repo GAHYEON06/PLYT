@@ -33,6 +33,7 @@ export function useRoom(account?: string) {
   const key = account ? hash : "";
   const [replay, setReplay] = useState("");
   const [ticket, authenticate] = useState("");
+  const [owner, setOwner] = useState(false);
   const [me, setMe] = useState("");
   const [state, set] = useState(empty);
   const [msg, notice] = useState("");
@@ -75,7 +76,8 @@ export function useRoom(account?: string) {
     authenticate("");
     receive(null);
     notice("");
-    if (!key || !import.meta.env.DEV) return;
+    if (!key || (!import.meta.env.DEV && import.meta.env.MODE !== "lan"))
+      return;
     if (!/^[\w-]{6,64}$/.test(key)) {
       notice("초대 주소를 확인하세요.");
       return;
@@ -143,6 +145,9 @@ export function useRoom(account?: string) {
         try {
           switch (m.type) {
             case "me":
+              setOwner(!!m.owner);
+              if (m.roomId && key.startsWith("invite_"))
+                history.replaceState(null,"","#"+m.roomId);
               id = m.id;
               setMe(id);
               authenticate(m.ticket);
@@ -202,6 +207,11 @@ export function useRoom(account?: string) {
         setMe("");
         authenticate("");
         set(empty);
+        setOwner(false);
+        if (event.code === 4403) {
+          notice("입장 권한이 없거나 초대가 만료됐습니다. 퇴장된 계정은 재입장할 수 없습니다.");
+          return;
+        }
         if (event.code === 4401) {
           notice("로그인이 만료됐어요. 다시 로그인하세요.");
           return;
@@ -233,6 +243,7 @@ export function useRoom(account?: string) {
   return {
     key,
     ticket,
+    owner,
     replay,
     me,
     state,
@@ -250,6 +261,14 @@ export function useRoom(account?: string) {
 export function RoomPanel({ room: r }: { room: ReturnType<typeof useRoom> }) {
   const [image, setImage] = useState("");
   const [copied, setCopied] = useState(false);
+  const [link, setLink] = useState("");
+  async function issue(path: string) {
+    const res = await fetch("/api/rooms"+path, {method:"POST",
+      headers: {"Content-Type":"application/json", Authorization:"Bearer "+sessionStorage.getItem("plyt.http.session")},
+      body:"{}"});
+    if(!res.ok) throw Error("ROOM");
+    return res.json();
+  }
   const { key, me, state: s, send } = r;
   function submit(e: FormEvent<HTMLFormElement>, type: string) {
     e.preventDefault();
@@ -277,34 +296,66 @@ export function RoomPanel({ room: r }: { room: ReturnType<typeof useRoom> }) {
       r.notice("2MB 이하 PNG, JPEG, WebP 파일을 선택하세요.");
     }
   }
-  if (!import.meta.env.DEV) return null;
+  if (!import.meta.env.DEV && import.meta.env.MODE !== "lan") return null;
   return (
     <article>
       <h2>함께하는 방 {me ? "· " + s.users.length + "명" : ""}</h2>
       {!key ? (
-        <button onClick={() => (location.hash = uid())}>방 만들기</button>
+        <>
+        <button onClick={async () => {
+          try { location.hash=(await issue("")).roomId; }
+          catch { r.notice("로그인과 방송 서버 상태를 확인하세요."); }
+        }}>방 만들기</button>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          const value = String(new FormData(event.currentTarget).get("invite")).trim();
+          try {
+            const url = new URL(value);
+            if (url.origin === location.origin && url.pathname === location.pathname &&
+                !url.username && !url.password && !url.search &&
+                /^#invite_[A-Za-z0-9_-]{32,56}$/.test(url.hash)) {
+              location.hash = url.hash;
+              return;
+            }
+          } catch { /* Show the same guidance for incomplete addresses. */ }
+          r.notice("이 서버에서 발급한 초대 링크 전체를 붙여 넣어 주세요.");
+        }}>
+          <input name="invite" required aria-label="받은 초대 링크" placeholder="받은 초대 링크 붙여넣기" autoComplete="off" />
+          <button>초대로 입장</button>
+        </form>
+        {import.meta.env.PLYT_WINDOWS && <small>같은 PC에서 Chrome과 Edge에 서로 다른 계정으로 로그인하세요. 방장이 복사한 링크는 10분 동안 한 번만 쓸 수 있어요.</small>}
+        </>
       ) : (
         <>
           <section>
-            <button
+            {me && r.owner && <button
               onClick={async () => {
                 try {
-                  await navigator.clipboard.writeText(location.href);
+                  const invitation=await issue("/"+key+"/invites");
+                  const href=location.href.split("#")[0]+"#invite_"+invitation.token;
+                  setLink(href);
+                  await navigator.clipboard.writeText(href);
                   setCopied(true);
                   setTimeout(() => setCopied(false), 1500);
                 } catch {
-                  r.notice("주소창의 링크를 복사하세요.");
+                  r.notice("아래 초대 주소를 복사하거나 다시 발급하세요.");
                 }
               }}
             >
               {copied ? "복사 완료" : "초대 링크 복사"}
-            </button>
+            </button>}
+            {me && r.owner && link && <label>10분간 1회 사용
+              <input aria-label="초대 주소" readOnly value={link} onFocus={e=>e.target.select()} />
+            </label>}
             <button onClick={() => (location.hash = "")}>방 나가기</button>
             {s.users.map((u) => (
               <span key={u.id}>
                 {u.name}
                 {u.id === me ? " (나)" : ""}
                 {u.id === s.host ? " LIVE" : ""}
+                {r.owner && u.id !== me && <button onClick={()=>{
+                  if(confirm(u.name+" 님을 퇴장시키고 재입장을 차단할까요?"))send({type:"kick",id:u.id});
+                }}>강제 퇴장</button>}
               </span>
             ))}
           </section>

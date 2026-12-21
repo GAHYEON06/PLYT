@@ -1,0 +1,488 @@
+{
+ "1": [
+  "POST",
+  "/auth/register",
+  false,
+  "201"
+ ],
+ "2": [
+  "POST",
+  "/auth/login",
+  false,
+  "200"
+ ],
+ "3": [
+  "POST",
+  "/auth/oauth/{provider}/start",
+  false,
+  "200"
+ ],
+ "4": [
+  "POST",
+  "/auth/oauth/{provider}/exchange",
+  false,
+  "200"
+ ],
+ "5": [
+  "POST",
+  "/auth/refresh",
+  false,
+  "200"
+ ],
+ "6": [
+  "POST",
+  "/auth/logout",
+  false,
+  "200"
+ ],
+ "7": [
+  "GET",
+  "/me",
+  false,
+  "200"
+ ],
+ "80": [
+  "PATCH",
+  "/me",
+  false,
+  "200"
+ ],
+ "8": [
+  "GET",
+  "/home",
+  false,
+  "200"
+ ],
+ "9": [
+  "GET",
+  "/home/lives",
+  false,
+  "200"
+ ],
+ "10": [
+  "GET",
+  "/rooms",
+  false,
+  "200"
+ ],
+ "14": [
+  "POST",
+  "/rooms",
+  true,
+  "201"
+ ],
+ "11": [
+  "GET",
+  "/home/clips",
+  false,
+  "200"
+ ],
+ "12": [
+  "GET",
+  "/notifications",
+  false,
+  "200"
+ ],
+ "13": [
+  "PUT",
+  "/notifications/{notificationId}/read",
+  false,
+  "200"
+ ],
+ "15": [
+  "GET",
+  "/rooms/{roomId}",
+  false,
+  "200"
+ ],
+ "16": [
+  "PATCH",
+  "/rooms/{roomId}",
+  false,
+  "200"
+ ],
+ "19": [
+  "DELETE",
+  "/rooms/{roomId}",
+  false,
+  "200"
+ ],
+ "17": [
+  "PUT",
+  "/rooms/{roomId}/owner",
+  false,
+  "200"
+ ],
+ "18": [
+  "POST",
+  "/rooms/{roomId}/leave",
+  true,
+  "200"
+ ],
+ "20": [
+  "GET",
+  "/me/deleted-rooms",
+  false,
+  "200"
+ ],
+ "21": [
+  "POST",
+  "/rooms/{roomId}/restore",
+  true,
+  "200"
+ ],
+ "22": [
+  "GET",
+  "/rooms/{roomId}/members",
+  false,
+  "200"
+ ],
+ "23": [
+  "POST",
+  "/rooms/{roomId}/invites",
+  true,
+  "200"
+ ],
+ "24": [
+  "POST",
+  "/rooms/{roomId}/invitations",
+  true,
+  "200"
+ ],
+ "25": [
+  "POST",
+  "/invites/accept",
+  true,
+  "200"
+ ],
+ "26": [
+  "POST",
+  "/invitations/{invitationId}/respond",
+  true,
+  "200"
+ ],
+ "27": [
+  "DELETE",
+  "/invitations/{invitationId}",
+  false,
+  "200"
+ ],
+ "28": [
+  "DELETE",
+  "/rooms/{roomId}/members/{userId}",
+  false,
+  "200"
+ ],
+ "29": [
+  "GET",
+  "/dms",
+  false,
+  "200"
+ ],
+ "30": [
+  "POST",
+  "/dms",
+  true,
+  "200"
+ ],
+ "31": [
+  "GET",
+  "/conversations/{conversationId}/messages",
+  false,
+  "200"
+ ],
+ "32": [
+  "POST",
+  "/conversations/{conversationId}/messages",
+  true,
+  "201"
+ ],
+ "33": [
+  "PUT",
+  "/conversations/{conversationId}/read",
+  false,
+  "200"
+ ],
+ "34": [
+  "POST",
+  "/rooms/{roomId}/lives",
+  true,
+  "201"
+ ],
+ "35": [
+  "GET",
+  "/lives/{liveId}",
+  false,
+  "200"
+ ],
+ "36": [
+  "GET",
+  "/lives/{liveId}/ice",
+  false,
+  "200"
+ ],
+ "37": [
+  "POST",
+  "/lives/{liveId}/publish",
+  true,
+  "200"
+ ],
+ "38": [
+  "POST",
+  "/lives/{liveId}/view",
+  true,
+  "200"
+ ],
+ "39": [
+  "GET",
+  "/lives/{liveId}/viewers",
+  false,
+  "200"
+ ],
+ "40": [
+  "DELETE",
+  "/connections/{connectionId}",
+  false,
+  "200"
+ ],
+ "41": [
+  "POST",
+  "/lives/{liveId}/end",
+  true,
+  "200"
+ ],
+ "42": [
+  "GET",
+  "/lives/{liveId}/missions",
+  false,
+  "200"
+ ],
+ "43": [
+  "POST",
+  "/lives/{liveId}/missions",
+  true,
+  "201"
+ ],
+ "44": [
+  "POST",
+  "/missions/{missionId}/decision",
+  true,
+  "200"
+ ],
+ "45": [
+  "POST",
+  "/missions/{missionId}/result",
+  true,
+  "200"
+ ],
+ "46": [
+  "POST",
+  "/lives/{liveId}/cheers",
+  true,
+  "200"
+ ],
+ "47": [
+  "POST",
+  "/assets",
+  true,
+  "202"
+ ],
+ "48": [
+  "GET",
+  "/assets/{assetId}",
+  false,
+  "200"
+ ],
+ "49": [
+  "PUT",
+  "/me/effects",
+  false,
+  "200"
+ ],
+ "50": [
+  "GET",
+  "/me/effects",
+  false,
+  "200"
+ ],
+ "51": [
+  "PUT",
+  "/lives/{liveId}/drawing",
+  false,
+  "200"
+ ],
+ "52": [
+  "GET",
+  "/lives/{liveId}/replay",
+  false,
+  "200"
+ ],
+ "53": [
+  "POST",
+  "/lives/{liveId}/edits",
+  true,
+  "200"
+ ],
+ "54": [
+  "DELETE",
+  "/edits/{editId}",
+  false,
+  "200"
+ ],
+ "55": [
+  "POST",
+  "/edits/{editId}/clips",
+  true,
+  "202"
+ ],
+ "56": [
+  "GET",
+  "/clip-jobs/{jobId}",
+  false,
+  "200"
+ ],
+ "57": [
+  "POST",
+  "/clip-jobs/{jobId}/retry",
+  true,
+  "202"
+ ],
+ "58": [
+  "GET",
+  "/me/clips",
+  false,
+  "200"
+ ],
+ "59": [
+  "PATCH",
+  "/clips/{clipId}",
+  false,
+  "200"
+ ],
+ "60": [
+  "DELETE",
+  "/clips/{clipId}",
+  false,
+  "200"
+ ],
+ "67": [
+  "GET",
+  "/clips/{clipId}",
+  false,
+  "200"
+ ],
+ "61": [
+  "POST",
+  "/rooms/{roomId}/clips",
+  true,
+  "200"
+ ],
+ "62": [
+  "POST",
+  "/clips/{clipId}/shares",
+  true,
+  "200"
+ ],
+ "63": [
+  "DELETE",
+  "/clips/{clipId}/shares/{shareId}",
+  false,
+  "200"
+ ],
+ "64": [
+  "POST",
+  "/shares/resolve",
+  false,
+  "200"
+ ],
+ "65": [
+  "GET",
+  "/me/entitlements",
+  false,
+  "200"
+ ],
+ "66": [
+  "GET",
+  "/feed",
+  false,
+  "200"
+ ],
+ "68": [
+  "PUT",
+  "/clips/{clipId}/like",
+  false,
+  "200"
+ ],
+ "69": [
+  "GET",
+  "/clips/{clipId}/comments",
+  false,
+  "200"
+ ],
+ "70": [
+  "POST",
+  "/clips/{clipId}/comments",
+  true,
+  "201"
+ ],
+ "71": [
+  "DELETE",
+  "/comments/{commentId}",
+  false,
+  "200"
+ ],
+ "72": [
+  "PUT",
+  "/users/{userId}/follow",
+  false,
+  "200"
+ ],
+ "73": [
+  "PUT",
+  "/users/{userId}/block",
+  false,
+  "200"
+ ],
+ "74": [
+  "GET",
+  "/me/follows",
+  false,
+  "200"
+ ],
+ "75": [
+  "GET",
+  "/friends",
+  false,
+  "200"
+ ],
+ "76": [
+  "POST",
+  "/friend-invites",
+  true,
+  "200"
+ ],
+ "77": [
+  "POST",
+  "/friend-invites/accept",
+  true,
+  "200"
+ ],
+ "78": [
+  "GET",
+  "/users/{userId}",
+  false,
+  "200"
+ ],
+ "79": [
+  "GET",
+  "/users/{userId}/clips",
+  false,
+  "200"
+ ],
+ "81": [
+  "POST",
+  "/realtime/tickets",
+  false,
+  "200"
+ ]
+}

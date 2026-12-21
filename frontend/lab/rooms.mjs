@@ -1,5 +1,6 @@
 // Ephemeral development fixture. No passwords, production accounts or permanent storage.
 export function roomServer(uuid, env, members, deliver) {
+  const origin = "http://127.0.0.1:" + (env.PLYT_RTC_PORT || 18085);
   const rooms = new Map();
   const send = (ws, data) => {
     if (ws.readyState === 1) ws.send(JSON.stringify(data));
@@ -15,7 +16,7 @@ export function roomServer(uuid, env, members, deliver) {
       ticket,
       room: null,
       start() {
-        if (!room || room.host) return false;
+        if (!member.owner || !room || room.host) return false;
         room.host = id;
         room.enabled = true;
         sync();
@@ -33,7 +34,7 @@ export function roomServer(uuid, env, members, deliver) {
     async function account(token) {
       if (typeof token !== "string" || !token || token.length > 4096) return;
       const res = await fetch(
-        (env.PLYT_API_TARGET || "http://127.0.0.1:18082") + "/api/me",
+        origin + "/api/me",
         {
           headers: { Authorization: "Bearer " + token },
           signal: AbortSignal.timeout(5000),
@@ -98,17 +99,36 @@ export function roomServer(uuid, env, members, deliver) {
       }
       if (!m || typeof m.type !== "string") return;
       if (m.type === "join") {
-        const key = short(m.key, 64);
+        let key = short(m.key, 64);
         if (!/^[a-zA-Z0-9_-]{6,64}$/.test(key)) return;
         if (checking || room) return;
         checking = true;
         const person = await account(m.token).catch(() => null);
         if (ws.readyState !== 1) return;
         if (!person?.id || !person.name) return ws.close(4401);
-        timer = setInterval(async () => {
-          const user = await account(m.token).catch(() => null);
-          if (user?.id !== person.id) ws.close(4401);
-        }, 30000);
+        const headers = { Authorization: "Bearer " + m.token, "Content-Type": "application/json" };
+        async function gateway(path, body) {
+          const r = await fetch(origin+path, { headers, signal: AbortSignal.timeout(5000),
+            ...(body ? { method:"POST", body:JSON.stringify(body) } : {}) });
+          if (!r.ok) throw Error("ACCESS");
+          return r.json();
+        }
+        try {
+          if (key.startsWith("invite_")) {
+            key = (await gateway("/invites/accept",{token:key.slice(7)})).roomId;
+          }
+          if (!/^[0-9a-f-]{36}$/.test(key)) return ws.close(4403);
+          const info = await gateway("/rooms/"+key+"/status");
+          member.owner = info.role === "owner";
+          member.account = person.id;
+          member.token = m.token;
+          member.evict = () => ws.close(4403);
+          member.kick = userId => gateway("/rooms/"+key+"/kick",{userId});
+        } catch { return ws.close(4403); }
+        if (ws.readyState !== 1) return;
+        timer = setInterval(() => {
+          gateway("/rooms/"+key+"/status").catch(()=>ws.close(4403));
+        }, 3000);
 
         if (!rooms.has(key))
           rooms.set(key, {
@@ -123,8 +143,8 @@ export function roomServer(uuid, env, members, deliver) {
         name = person.name;
         member.room = room;
         members.set(ticket, member);
-        room.peers.set(id, { name, ws });
-        send(ws, { type: "me", id, ticket, replay: member.replay });
+        room.peers.set(id, { name, ws, member });
+        send(ws, { type: "me", id, ticket, replay: member.replay, owner: member.owner, roomId:key });
         sync();
         return;
       }
@@ -144,7 +164,18 @@ export function roomServer(uuid, env, members, deliver) {
           if (!room) return;
           chat(short(m.text));
           break;
+        case "kick": {
+          const target = room.peers.get(m.id)?.member;
+          if (!member.owner || !target || target.owner) return;
+          try {
+            await member.kick(target.account);
+            for (const other of members.values())
+              if (other.room === member.room && other.account === target.account) other.evict();
+          } catch { send(ws,{type:"error",message:"퇴장 처리에 실패했어요."}); }
+          return;
+        }
         case "host":
+          if (!member.owner) return send(ws,{type:"error",code:"HOST_BUSY",message:"방장만 방송할 수 있어요."});
           if (room.host && !host)
             return send(ws, {
               type: "error",

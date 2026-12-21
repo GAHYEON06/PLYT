@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
-test("실제 C++ 계정·세션 복구·미로그인 초대 및 로그아웃", async ({
+test("서버 계정·세션 복구·미로그인 초대 및 로그아웃", async ({
   page,
   browser,
 }) => {
-  test.skip(!process.env.TEST_ROOM_KEY);
+  test.skip(!process.env.TEST_ROOM_KEY && !process.env.PLYT_WIN_TEST);
   await page.goto("/");
   await expect(page.getByText("HTTP · 연결됨")).toBeVisible();
   await page.getByText("회원가입", { exact: true }).click();
@@ -30,6 +30,6 @@ test("실제 C++ 계정·세션 복구·미로그인 초대 및 로그아웃", a
   await page.getByText("로그아웃").click();
   await expect(page.getByText("보내기", { exact: true })).toHaveCount(0);
   expect((await q.request.get("/rtc/status")).status()).toBe(401);
-  expect((await q.request.get("/replay/")).status()).toBe(403);
+  expect((await q.request.get("/replay/")).status()).toBe(401);
   await q.close();
 });

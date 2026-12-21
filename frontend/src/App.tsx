@@ -29,7 +29,8 @@ export function App() {
   const [saving, loading] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const preview = useRef(false);
-  const relay = useRelay(room.ticket, room.replay);
+  const lan = import.meta.env.MODE === "lan";
+  const relay = useRelay(lan ? "" : room.ticket, room.replay);
   const remote = room.remote || relay.remote;
   const source = remote || local;
   useEffect(() => {
@@ -198,7 +199,7 @@ export function App() {
   const cheer = room.support;
   return (
     <main>
-      <header>PLYT　 /　 PLAY LAB</header>
+      <header>PLYT　 /　 PLAY LAB　<a href="/v1">라이브 · 클립 v1.2</a></header>
       <h1>같이 보고, 그리고, 남기기</h1>
       <p>
         개발용 테스트 · 방에 들어가면 그림과 메시지가 참여자에게 전달됩니다.
@@ -215,7 +216,13 @@ export function App() {
             : "방을 만들고 친구를 초대할 수 있어요."}
         </p>
       )}
-      {room.me && (
+      {lan && (
+        <p>
+          같은 Wi-Fi 테스트 · 방송자는 화면 공유 미리보기 후 이 방에 송출을
+          누르세요. 시청자는 자동으로 연결됩니다.
+        </p>
+      )}
+      {!lan && room.me && (
         <Relay
           key={room.me}
           relay={relay}

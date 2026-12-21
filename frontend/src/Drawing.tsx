@@ -15,11 +15,13 @@ export type InkEvent = {
   at?: Point;
 };
 export function Drawing({
+  network = false,
   video,
   emit,
   listen,
   locked,
 }: {
+  network?: boolean;
   video: HTMLVideoElement | null;
   emit: (e: InkEvent) => void;
   listen: (fn: (e: InkEvent) => void) => () => void;
@@ -162,7 +164,7 @@ export function Drawing({
     }
     e.currentTarget.setPointerCapture(e.pointerId);
     const line = {
-      id: crypto.getRandomValues(new Uint32Array(4)).join("-"),
+      id: network ? crypto.randomUUID() : crypto.getRandomValues(new Uint32Array(4)).join("-"),
       points: [p],
       color,
       width,
@@ -201,7 +203,7 @@ export function Drawing({
         onPointerCancel={end}
       />
       <div className="tools">
-        {["펜", "지우개", "먹물", "돌", "재생 조작"].map((t) => (
+        {(network ? ["펜", "지우개", "재생 조작"] : ["펜", "지우개", "먹물", "돌", "재생 조작"]).map((t) => (
           <button
             key={t}
             disabled={locked}

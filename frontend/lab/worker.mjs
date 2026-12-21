@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='plyt-export-') as tmp:
     finally:
         pipeline.cancel(root,edit)
 `;
-export function workerBridge(root, distro) {
+export function workerBridge(root, distro, python) {
   let active = false;
   return async (req, res, next) => {
     if (req.url !== "/dev/clip-export") return next();
@@ -55,9 +55,9 @@ export function workerBridge(root, distro) {
       const data = Buffer.concat(chunks);
       if (data.length < 4 || data.readUInt32BE(0) !== 0x1a45dfa3)
         return fail(400, "INVALID_WEBM");
-      const win = process.platform === "win32";
+      const win = process.platform === "win32" && !python;
       const proc = spawn(
-        win ? "wsl.exe" : "python3",
+        win ? "wsl.exe" : python || "python3",
         win
           ? [
               "-d",

@@ -1,4 +1,4 @@
-import { relayBridge } from "./lab/relay.mjs";
+import { relayBridge } from "./lab/media-rooms.mjs";
 import { demoGateway } from "./lab/demo.mjs";
 import { openOverlay } from "./lab/overlay.mjs";
 import { WebSocketServer } from "ws";
@@ -8,9 +8,13 @@ import { workerBridge } from "./lab/worker.mjs";
 import { loadEnv } from "vite";
 export default ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "PLYT_");
+  const native = env.PLYT_NATIVE === "1";
   return {
+    define: { "import.meta.env.PLYT_WINDOWS": JSON.stringify(native) },
     server: {
       proxy: {
+        "/api/v1/": { target: env.PLYT_V12_TARGET || "http://127.0.0.1:18120" },
+        "/ws/v1": { target: env.PLYT_V12_TARGET || "http://127.0.0.1:18120", ws: true },
         "/api/": {
           target: env.PLYT_API_TARGET || "http://127.0.0.1:18082",
           changeOrigin: true,
@@ -29,13 +33,18 @@ export default ({ mode }) => {
         configureServer(server) {
           const members = new Map();
           server.middlewares.use(relayBridge(env, members));
-          const chat = demoGateway(
+          if (native) server.middlewares.use("/api/health", async (_, res) => {
+            const ok = await fetch(env.PLYT_API_TARGET + "/status", {signal:AbortSignal.timeout(2500)}).then(r => r.ok).catch(() => false);
+            res.writeHead(ok ? 200 : 503, {"Content-Type":"application/json"});
+            res.end(JSON.stringify({ok, data:{ok,service:"studio"}}));
+          });
+          const chat = native ? async () => {} : demoGateway(
             server,
             env.PLYT_BACK_ROOT,
             env.PLYT_DISTRO || "Ubuntu-24.04",
           );
           server.middlewares.use(
-            workerBridge(env.PLYT_BACK_ROOT, env.PLYT_DISTRO || "Ubuntu-24.04"),
+            workerBridge(env.PLYT_BACK_ROOT, env.PLYT_DISTRO || "Ubuntu-24.04", native ? env.PLYT_PYTHON : undefined),
           );
           const wss = new WebSocketServer({
             noServer: true,

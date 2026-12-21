@@ -4,6 +4,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "windows": "node lab/windows.mjs",
+    "test:windows": "playwright test --config playwright.windows.ts",
+    "lan": "node lab/lan.mjs",
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --test test/*.test.mjs",
     "test:e2e": "playwright test",

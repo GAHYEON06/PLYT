@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 type Status = {
+  role?: "owner" | "viewer";
   busy?: boolean;
   live: boolean;
   viewers: number;
@@ -31,9 +32,12 @@ async function request(ticket: string, path: string, body?: object) {
     const errors: Record<string, string> = {
       WAIT: "첫 녹화 구간이 완성될 때까지 기다리세요.",
       EXPIRED: "선택 구간이 만료됐어요. 범위를 다시 불러오세요.",
+      INVALID_RANGE: "선택 구간을 처리할 수 없어요. 시작이나 끝을 조금 줄여 다시 시도해 주세요.",
+      MISSING: "녹화 파일을 찾을 수 없어요. 구간을 다시 불러오세요.",
+      FORBIDDEN: "이 계정의 편집 권한을 확인해 주세요.",
       CHANGED: "방송이 바뀌었습니다.",
       BUSY: "다른 클립 처리 중입니다.",
-      WORKER_FAILED: "Linux 녹화 경로와 처리 상태를 확인하세요.",
+      WORKER_FAILED: "서버 녹화 경로와 처리 상태를 확인하세요.",
     };
     throw Error(
       errors[code] ||
@@ -103,7 +107,7 @@ export function useRelay(ticket: string, replay: string) {
     const p: Peer = { pc, role: stream ? "publish" : "view" };
     peer.current = p;
     change(p.role);
-    notice("Linux 연결 중…");
+    notice("서버 연결 중…");
     try {
       if (stream) {
         for (const track of stream.getTracks())
@@ -132,7 +136,7 @@ export function useRelay(ticket: string, replay: string) {
       pc.onconnectionstatechange = () => {
         if (peer.current !== p) return;
         if (pc.connectionState === "connected")
-          notice(stream ? "Linux 송출 연결됨" : "Linux 시청 연결됨");
+          notice(stream ? "서버 송출 연결됨" : "서버 시청 연결됨");
         if (["closed", "failed"].includes(pc.connectionState))
           stop("영상 연결 종료");
       };
@@ -159,7 +163,7 @@ export function useRelay(ticket: string, replay: string) {
       await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });
       setTimeout(() => {
         if (peer.current === p && pc.connectionState !== "connected")
-          stop("연결 시간 초과 · Windows와 WSL 네트워크를 확인하세요.");
+          stop("연결 시간 초과 · 방송 서버와 네트워크를 확인하세요.");
       }, 15500);
     } catch (e) {
       if (peer.current === p) stop((e as Error).message);
@@ -332,12 +336,19 @@ function ServerClip({ id, ticket }: { id: string; ticket: string }) {
               }}
             />
           </label>
+          <p>선택 길이 {(Math.max(0, to - from) / 1000).toFixed(2)}초</p>
+          {from >= to && <p role="alert">종료 시간을 시작 시간보다 뒤로 옮겨 주세요.</p>}
+          <button disabled={busy || to - from <= 2000} onClick={() => {
+            end(to - 1000);
+            seek(to - 1000);
+          }}>끝 1초 줄이기</button>
+          <button disabled={busy} onClick={() => { start(range.start); end(range.end); seek(range.start); }}>전체 구간 선택</button>
           <button disabled={busy || from >= to} onClick={() => run(true)}>
             서버 클립 생성
           </button>
         </>
       )}
-      <p role="status">{busy ? "Linux에서 처리 중…" : message}</p>
+      <p role="status">{busy ? "서버에서 처리 중…" : message}</p>
       {result && (
         <>
           <video
@@ -384,7 +395,7 @@ export function Relay({
   const [expanded, expand] = useState(false);
   return (
     <article>
-      <h2>방 라이브 · Linux 중계</h2>
+      <h2>방 라이브 · 서버 중계</h2>
       <p>
         {s
           ? (s.busy ? "다른 방송 중계 중" : s.live ? "방송 중" : "방송 대기") +
@@ -393,12 +404,12 @@ export function Relay({
             "/4 · " +
             states[s.recording] +
             (s.live && s.audio ? " · 소리 포함" : "")
-          : "미디어 서버 연결 확인 중 · 18085"}
+          : "미디어 서버 연결 확인 중"}
       </p>
       <small>
         이 PC에서 공유하는 개발 방송실입니다. 송출하면 자동으로 녹화되며 종료
-        후에도 Linux에 파일이 남습니다. 다른 방에서 중계 중이면 직접 송출을
-        이용하세요.
+        후에도 서버에 파일이 남습니다. 방마다 송출자 1명과 시청자 최대
+        4명이 연결되며 다시보기와 클립은 이 방에서만 표시됩니다.
       </small>
       <section>
         {r.role ? (
@@ -408,10 +419,10 @@ export function Relay({
         ) : (
           <>
             <button
-              disabled={disabled || !s || s.busy || s.live || !local}
+              disabled={disabled || !s || s.role !== "owner" || s.busy || s.live || !local}
               onClick={() => local && r.connect(local)}
             >
-              Linux 송출 및 녹화
+              서버 송출 및 녹화
             </button>
             <button
               disabled={disabled || !!local || !s?.live || s.viewers >= 4}
@@ -428,7 +439,7 @@ export function Relay({
         </small>
       )}
       <p role="status">{r.message}</p>
-      {s?.streamId && (
+      {s && (
         <details onToggle={(e) => expand(e.currentTarget.open)}>
           <summary>다시보기와 클립 열기</summary>
           {expanded && (

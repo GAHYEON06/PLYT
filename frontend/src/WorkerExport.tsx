@@ -23,7 +23,7 @@ export function WorkerExport({ video, title }: { video: Blob; title: string }) {
           ? "개발 서버의 PLYT_BACK_ROOT 설정을 확인하세요."
           : e instanceof Error && e.message === "BUSY"
             ? "다른 클립 변환을 마친 뒤 다시 시도하세요."
-            : "변환 실패 · 최대 120초, 32MB 이하 WebM과 Linux 워커를 확인하세요.",
+            : "변환 실패 · 최대 120초, 32MB 이하 WebM과 변환 서버를 확인하세요.",
       );
     } finally {
       wait(false);
@@ -53,7 +53,7 @@ export function WorkerExport({ video, title }: { video: Blob; title: string }) {
         </>
       ) : (
         <button disabled={busy} onClick={convert}>
-          {busy ? "FFmpeg 변환 중…" : "Linux에서 MP4 만들기"}
+          {busy ? "FFmpeg 변환 중…" : "MP4 만들기"}
         </button>
       )}
       {error}
