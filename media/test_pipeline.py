@@ -23,6 +23,9 @@ class PipelineTest(unittest.TestCase):
                 p.record(root,source)
             (root/"live/00000001.ts").unlink()
             self.assertEqual(p.status(root)["gaps"],[[2000,4000]])
+            manifest = p.manifest(p.read(root/"live/segments.json"), folder=root/"live")
+            self.assertIn("#EXT-X-GAP\n#EXTINF:2.000,\n00000001.ts", manifest)
+            self.assertNotIn("#EXT-X-ENDLIST", manifest)
             with self.assertRaises(FileNotFoundError):
                 p.begin(root)
 
@@ -87,10 +90,14 @@ class PipelineTest(unittest.TestCase):
             thumb=clip/"thumbnail.jpg"
             self.assertEqual(p.probe(thumb)[0]["codec_name"],"mjpeg")
             self.assertEqual(len(decode(thumb,["-vf","scale=1:1","-pix_fmt","rgb24","-f","rawvideo"])),3)
+            full=save(60000,180000,uuid.uuid4())
+            self.assertAlmostEqual(full["durationMs"],120000,delta=80)
+            short=save(179000,180000,uuid.uuid4())
+            self.assertAlmostEqual(short["durationMs"],1000,delta=80)
             save(60000,62000,uuid.uuid4())
             save(155233,159733,uuid.uuid4())
             (root/"edits"/self.edit/"00000072.ts").unlink()
-            with self.assertRaises(ValueError):
+            with self.assertRaises(FileNotFoundError):
                 save(145000,165000,uuid.uuid4())
             p.cancel(root,self.edit)
             self.assertTrue(mp4.exists())

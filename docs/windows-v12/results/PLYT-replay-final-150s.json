@@ -1,0 +1,105 @@
+{
+  "complete": true,
+  "cleaned": true,
+  "samples": [
+    {
+      "seconds": 5.0,
+      "endMs": 4000,
+      "windowMs": 4000,
+      "segments": 2,
+      "files": 3,
+      "diskMiB": 0.04,
+      "workerTreeMiB": 157.54
+    },
+    {
+      "seconds": 20.0,
+      "endMs": 18000,
+      "windowMs": 18000,
+      "segments": 9,
+      "files": 10,
+      "diskMiB": 0.19,
+      "workerTreeMiB": 158.49
+    },
+    {
+      "seconds": 35.0,
+      "endMs": 34000,
+      "windowMs": 34000,
+      "segments": 17,
+      "files": 18,
+      "diskMiB": 0.35,
+      "workerTreeMiB": 159.94
+    },
+    {
+      "seconds": 50.0,
+      "endMs": 48000,
+      "windowMs": 48000,
+      "segments": 24,
+      "files": 25,
+      "diskMiB": 0.5,
+      "workerTreeMiB": 158.94
+    },
+    {
+      "seconds": 65.1,
+      "endMs": 64000,
+      "windowMs": 64000,
+      "segments": 32,
+      "files": 33,
+      "diskMiB": 0.66,
+      "workerTreeMiB": 160.77
+    },
+    {
+      "seconds": 80.1,
+      "endMs": 78000,
+      "windowMs": 78000,
+      "segments": 39,
+      "files": 40,
+      "diskMiB": 0.81,
+      "workerTreeMiB": 161.6
+    },
+    {
+      "seconds": 95.2,
+      "endMs": 94000,
+      "windowMs": 94000,
+      "segments": 47,
+      "files": 48,
+      "diskMiB": 0.97,
+      "workerTreeMiB": 162.03
+    },
+    {
+      "seconds": 110.2,
+      "endMs": 108000,
+      "windowMs": 108000,
+      "segments": 54,
+      "files": 55,
+      "diskMiB": 1.11,
+      "workerTreeMiB": 162.6
+    },
+    {
+      "seconds": 125.3,
+      "endMs": 124000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 162.81
+    },
+    {
+      "seconds": 140.8,
+      "endMs": 140000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 162.34
+    },
+    {
+      "seconds": 156.0,
+      "endMs": 154000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 148.59
+    }
+  ]
+}

@@ -1,1 +1,4 @@
 media/webrtc/front.patch text eol=lf
+
+tools/windows-v12/*.cmd text eol=crlf
+backend/v12/routes.json text eol=lf

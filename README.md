@@ -1,5 +1,8 @@
 # PLYT 백엔드
 
+**Windows v1.2** · [기능명세서와 흐름도](docs/windows-v12/README.md) · [단계별 검증](docs/windows-v12/CHECKLIST.md) · [실행 방법](docs/windows-v12/SETUP.md)
+
+
 PLYT는 친구끼리 게임을 실시간 관전하고 최근 120초를 되감아 클립으로 남기는 서비스다. C++17 서버는 계정 인증과 상태 확인을 담당한다. 방송방 권한, WebRTC, HLS와 클립은 [미디어 서버](media/webrtc/README.md)에서 처리한다.
 
 ## Windows에서 방송하기

@@ -1,6 +1,7 @@
 """Bounded, off-event-loop NUT bridge into the existing FFmpeg worker."""
 import asyncio
 import logging
+import os
 from fractions import Fraction
 import queue
 import subprocess
@@ -14,10 +15,11 @@ PIPELINE = Path(__file__).resolve().parents[1] / "pipeline.py"
 
 
 class Recorder:
-    def __init__(self, root, tracks):
+    def __init__(self, root, tracks, fps=30):
+        self.fps = fps
         self.root = root
         # Windows may take several seconds to start the FFmpeg subprocess.
-        self.frames = queue.Queue(maxsize=48)
+        self.frames = queue.Queue(maxsize=24)
         self.state = "starting"
         self.closed = False
         self.tasks = [asyncio.create_task(self.consume(t)) for t in tracks]
@@ -55,7 +57,7 @@ class Recorder:
                     continue
                 pending.append((kind, frame))
                 first.setdefault(kind, frame)
-                if len(pending) > 150:
+                if len(pending) > 100 or sum(x[0]=="video" for x in pending)>24:
                     raise RuntimeError("Track startup timeout")
             self.mux(first, pending)
             if self.state != "failed":
@@ -65,11 +67,14 @@ class Recorder:
             self.state = "failed"
 
     def mux(self, first, pending):
+        fps=self.fps
+        size=f"{first['video'].width}x{first['video'].height}"
         proc = subprocess.Popen([sys.executable, str(PIPELINE), str(self.root), "record", "-"],
+                                env=dict(os.environ,PLYT_RECORD_SIZE=size,PLYT_RECORD_FPS=str(fps)),
                                 stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
         try:
             with av.open(proc.stdin, mode="w", format="nut") as output:
-                video = output.add_stream("rawvideo", rate=30)
+                video = output.add_stream("rawvideo", rate=fps)
                 video.width = first["video"].width // 2 * 2
                 video.height = first["video"].height // 2 * 2
                 video.pix_fmt = "yuv420p"
@@ -91,7 +96,7 @@ class Recorder:
                                 break
                             continue
                     if kind == "video":
-                        tick = round((frame.pts-origin[kind])*frame.time_base*30)
+                        tick = round((frame.pts-origin[kind])*frame.time_base*fps)
                         if tick <= last:
                             continue
                         last = tick
@@ -100,14 +105,14 @@ class Recorder:
                         copy = av.VideoFrame(video.width, video.height, "yuv420p")
                         for a, b in zip(src.planes, copy.planes):
                             if a.line_size == b.line_size:
-                                b.update(bytes(a)[:b.buffer_size])
+                                b.update(memoryview(a)[:b.buffer_size])
                             else:
                                 data = memoryview(a)
                                 dest = memoryview(b)
                                 for y in range(b.height):
                                     dest[y*b.line_size:y*b.line_size+b.width] = data[y*a.line_size:y*a.line_size+b.width]
                         copy.pts = tick
-                        copy.time_base = Fraction(1, 30)
+                        copy.time_base = Fraction(1, fps)
                         stream = video
                     else:
                         copy = av.AudioFrame(format=frame.format.name, layout=frame.layout.name, samples=frame.samples)
