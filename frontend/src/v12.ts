@@ -140,6 +140,8 @@ export async function rtc(
   video: HTMLVideoElement,
   source: MediaStream | undefined,
   lost: () => void,
+  streamId?: string,
+  silent = false,
 ) {
   const params = {
     liveId,
@@ -154,9 +156,28 @@ export async function rtc(
   let connectionId = "";
   let stopped = false;
   let timer = 0;
+  async function startViewer() {
+    if (stopped || video.srcObject !== media) return;
+    try {
+      await video.play();
+    } catch (error) {
+      if (stopped || video.srcObject !== media) return;
+      if (error instanceof DOMException && error.name === "NotAllowedError") {
+        video.muted = true;
+        try {
+          await video.play();
+          return;
+        } catch {
+          if (stopped || video.srcObject !== media) return;
+        }
+      }
+      video.controls = true;
+    }
+  }
   function stop() {
     if (stopped) return;
     stopped = true;
+    video.removeEventListener("loadedmetadata", startViewer);
     clearTimeout(timer);
     pc.getSenders().forEach((x) => x.track?.stop());
     pc.close();
@@ -165,15 +186,17 @@ export async function rtc(
     if (connectionId) void request(40, { connectionId }).catch(() => {});
   }
   try {
-    video.muted = publish;
+    video.muted = publish || silent;
     if (publish) {
       if (!source) throw Error("화면을 선택해 주세요.");
       source.getTracks().forEach((t) => pc.addTrack(t, source));
       video.srcObject = source;
     } else {
+      video.addEventListener("loadedmetadata", startViewer, { once: true });
       pc.ontrack = (e) => {
+        if (stopped) return;
         media.addTrack(e.track);
-        video.srcObject = media;
+        if (video.srcObject !== media) video.srcObject = media;
       };
       for (const t of ["audio", "video"])
         pc.addTransceiver(t, { direction: "recvonly" });
@@ -190,6 +213,7 @@ export async function rtc(
         };
       });
     const answer = await request(publish ? 37 : 38, params, {
+      streamId,
       sdp: pc.localDescription!.sdp,
     });
     connectionId = answer.connectionId;
@@ -206,4 +230,27 @@ export async function rtc(
     stop();
     throw e;
   }
+}
+
+export async function desktop(
+  action: "list" | "code" | "stop" | "revoke",
+  handle?: string,
+  retry = true,
+): Promise<Data> {
+  const response = await fetch("/api/v1/desktop/" + action, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + access,
+    },
+    body: JSON.stringify({ handle }),
+  });
+  if (response.status === 401 && retry) {
+    refreshing ??= request(5).finally(() => (refreshing = undefined));
+    await refreshing;
+    return desktop(action, handle, false);
+  }
+  const body = await response.json();
+  if (!body.ok) throw Error(body.error.code);
+  return body.data;
 }

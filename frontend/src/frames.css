@@ -1,0 +1,369 @@
+/* 44:21442 — shared desktop navigation */
+.v12.wire {
+  --base: #0f1114;
+  --panel: #17191e;
+  --field: #22252c;
+  --line: #343944;
+  --yellow: #ffff68;
+  --muted: #a9afbc;
+  --soft: #2b303a;
+  color: #f2f3f5;
+}
+.wire .sideDetail section {
+  padding: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wire .sideDetail .rowTitle {
+  margin: 0;
+  padding: 4px 8px;
+}
+.wire .sideDetail .rowTitle button:first-child {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  padding: 0;
+}
+.wire .sideDetail .rowTitle button[aria-label] {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+}
+.sideDetail .rowTitle .wi {
+  width: 17px;
+  height: 17px;
+}
+.wire .sideDetail .sideItem {
+  margin: 0;
+  padding: 10px;
+  border-radius: 16px;
+  line-height: 21px;
+  font-weight: 500;
+  overflow: hidden;
+}
+.wire .sideItem i {
+  width: 44px;
+  height: 44px;
+  background: var(--line);
+  border-radius: 15px;
+}
+.wire .sideItem[aria-current] i {
+  background: var(--yellow);
+}
+.wire .sideItem strong {
+  font-weight: 500;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wire .sideItem strong svg {
+  display: inline-block;
+  color: var(--yellow);
+  margin-left: 5px;
+  width: 13px;
+  height: 13px;
+}
+.wire .sideItem small {
+  line-height: 18px;
+  font-weight: 400;
+  margin-top: 1px;
+}
+.wire .sideDetail section + section .sideItem {
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 12px;
+}
+.wire .sideItem .facewire {
+  width: 36px;
+  height: 36px;
+  font-size: 12px;
+  border-radius: 50%;
+}
+.wire .sideItem[data-live="true"] .facewire {
+  border: 2px solid var(--yellow);
+}
+.wire .facewire {
+  background: var(--line);
+}
+.wire .tile small span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wire .tile small .wi {
+  width: 14px;
+  height: 14px;
+}
+.wire .profileBanner {
+  padding: 26px;
+  border-radius: 28px;
+  margin: 0 0 20px;
+  gap: 22px;
+}
+.wire .profileBanner h2 {
+  font-size: 28px;
+  line-height: 38px;
+}
+.wire .profileBanner small span {
+  padding: 6px 12px;
+  line-height: 18px;
+  border-radius: 12px;
+  margin-right: 10px;
+}
+.wire .profileBanner button {
+  padding: 10px 18px;
+  gap: 8px;
+  line-height: 21px;
+}
+.wire .profileDetail:not(.fullSettings) > .exitWire {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 16px;
+  z-index: 2;
+}
+.mobileProfileLabel,
+.mobileRoomSearch {
+  display: none;
+}
+.wire .friendName {
+  margin-right: auto;
+}
+.wire .friendName small {
+  padding-left: 5px;
+}
+.wire .roomListItem {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: transparent;
+  width: 100%;
+  border: 0;
+  text-align: left;
+}
+.wire .roomListItem i,
+.newRoomIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--line);
+  color: white;
+}
+.newRoomIcon {
+  margin: 0 auto 16px;
+  width: 84px;
+  height: 84px;
+}
+.wire .nickField {
+  position: relative;
+  margin: 15px 0;
+}
+.wire .nickField span {
+  float: right;
+}
+.wire .nickField > div {
+  position: relative;
+  margin: 5px 0;
+}
+.wire .nickField input {
+  margin: 0;
+  width: 100%;
+  height: 46px;
+  padding-right: 90px;
+}
+.wire .nickField button {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  height: 32px;
+  width: auto;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.wire .nickField small[role="status"] {
+  position: static;
+  background: none;
+  padding: 0;
+  transform: none;
+  color: #ff757a;
+}
+.wire .nickField small.nickOk {
+  color: #4dd78e;
+}
+.wire .photoWire,
+.wire .editPhoto {
+  display: block;
+  background: none;
+  text-align: center;
+  border: none;
+  cursor: pointer;
+  margin: 12px auto;
+}
+.wire .photoWire i {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  background: var(--soft);
+  border-radius: 50%;
+  overflow: hidden;
+  margin: 0 auto 14px;
+}
+.wire .photoWire img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wire .photoWire span,
+.wire .editPhoto {
+  width: fit-content;
+  padding: 8px 14px;
+  background: var(--field);
+  border-radius: 12px;
+}
+.wire .editActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.wire .editActions button {
+  flex: 1;
+}
+.wire .editActions button:first-child {
+  background: var(--field);
+  color: white;
+}
+.advancedPhoto {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wire .shareProfile {
+  width: min(520px, 94vw);
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  border-radius: 24px 24px 0 0;
+  padding: 24px;
+}
+.shareOwner {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  align-items: center;
+  background: var(--field);
+  border-radius: 14px;
+}
+.wire .authorMini {
+  position: absolute;
+  bottom: 100%;
+  z-index: 4;
+  width: min(300px, 90vw);
+  padding: 16px;
+  background: var(--field);
+  border-radius: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.authorMini b {
+  flex: 1;
+}
+.wire .viewerActions {
+  position: relative;
+}
+.missionMark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 25% 30%, black 10%, transparent 10.5%),
+    radial-gradient(circle at 50% 56%, black 15%, transparent 15.5%),
+    radial-gradient(circle at 70% 30%, black 13%, transparent 13.5%),
+    radial-gradient(circle at 18% 77%, black 8%, transparent 8.5%),
+    radial-gradient(circle at 83% 72%, black 9%, transparent 9.5%);
+  font-weight: bold;
+  font-size: 26px;
+  color: white;
+  z-index: 7;
+  pointer-events: none;
+}
+.missionMark.success {
+  background: #000b;
+  color: var(--yellow);
+}
+.wire .missionMark .wi {
+  width: 80px;
+  height: 80px;
+}
+@media (max-width: 850px) {
+  .wire .mobileProfileLabel {
+    display: block;
+    margin: 0 0 18px;
+  }
+  .wire .profileBanner {
+    padding: 20px;
+    border-radius: 22px;
+    gap: 12px;
+    flex-direction: column;
+    text-align: center;
+  }
+  .wire .profileBanner .facewire {
+    width: 80px;
+    height: 80px;
+  }
+  .wire .profileBanner > div {
+    margin: 0;
+  }
+  .wire .profileBanner h2 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .wire .profileBanner small span {
+    margin: 2px;
+    padding: 6px 9px;
+  }
+  .wire .profileBanner[data-self="true"] > button:not(.accent) {
+    position: absolute;
+    top: 10px;
+    right: 42px;
+    font-size: 0;
+    gap: 0;
+    padding: 8px;
+    background: none;
+  }
+  .wire .profileBanner[data-self="true"] > button:first-of-type {
+    right: 78px;
+  }
+  .wire .profileBanner[data-self="true"] button.accent {
+    width: 100%;
+    justify-content: center;
+  }
+  .mobileRoomSearch {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .mobileRoomSearch input {
+    flex: 1;
+    min-width: 0;
+  }
+  .wire .feedwire[data-view="대화방"] > form {
+    display: none;
+  }
+  .wire .tile small span {
+    gap: 2px;
+  }
+}

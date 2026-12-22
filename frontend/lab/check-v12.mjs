@@ -112,26 +112,77 @@ try {
       expect(new URL(url).origin).toBe("https://127.0.0.1:25443");
       await p.goto(pair);
       await p.waitForURL("**/v1");
-      await p.getByPlaceholder("닉네임").waitFor();
+      await p.getByPlaceholder("이메일").waitFor();
       console.log("PASS HTTPS pairing",name);
     }
+
     await p.goto(url);
+    await p.getByPlaceholder("이메일").waitFor();
+    if(name==="alice")await p.screenshot({path:"test-results/auth-wire.png"});
+    await btn(p,"회원가입");
+    await p.getByPlaceholder("이메일").fill(name+"@example.org");
+    await p.getByPlaceholder("비밀번호",{exact:true}).fill("testing-12345");
+    await p.getByPlaceholder("비밀번호 확인").fill("testing-12345");
+    await btn(p,"회원가입");
     await p.getByPlaceholder("닉네임").fill(name);
-    await p.getByPlaceholder("가입 이메일").fill(name + "@example.org");
-    await p.getByPlaceholder("비밀번호 8자 이상").fill("testing-12345");
-    await p.getByRole("button", { name: "회원가입" }).click();
-    await p.getByRole("button", { name: "로그아웃" }).waitFor();
+    await btn(p,"시작하기");
+    await p.getByRole("button",{name:"내 프로필"}).waitFor();
+    if(url.includes("#invite="))await btn(p,"참여하기");
+    if(name==="alice")await p.screenshot({path:"test-results/home-wire.png"});
     return p;
   };
   const btn = (p, name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   const a = await make("alice", origin + "/v1");
+  if(process.env.PLYT_DETAIL_TEST){
+    a.setDefaultTimeout(10000)
+    await btn(a,"내 프로필");await btn(a,"설정");await btn(a,"커스텀 이미지")
+    await a.locator(".effectRow").last().waitFor()
+    await a.screenshot({path:"test-results/effect-wire.png"})
+    await a.locator(".profileDetail>.exitWire").click()
+    await a.setViewportSize({width:390,height:844})
+    await a.screenshot({path:"test-results/mobile-wire.png"})
+    expect(await a.locator(".phoneNav button").count()).toBe(4)
+    expect(await a.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    await a.setViewportSize({width:1440,height:900})
+    a.setDefaultTimeout(40000)
+  }
   await btn(a, "대화방");
   await a.getByPlaceholder("대화방 이름").fill("테스트방");
   await btn(a, "방 만들기");
+  if(process.env.PLYT_DESKTOP_TEST){
+    await btn(a,"내 프로필");await btn(a,"설정");await btn(a,"Windows 기기");
+    await btn(a,"연결 코드 발급");
+    const code=await a.locator(".desktop12 strong").innerText();
+    const child=spawn(py,["-u","../../api-review/backend/v12/native/test_pair.py"],{
+      env:{...process.env,PLYT_DATA:root,PLYT_PORT:String(port+10000),PLYT_WEB_PORT:String(port)},
+      stdio:["pipe","inherit","inherit"],windowsHide:true});
+    const done=new Promise(resolve=>child.once("exit",resolve));
+    child.stdin.end(code+"\n");
+    await a.locator(".desktop12").getByText(/연결됨/).waitFor();
+    await expect(a.locator(".desktop12 strong")).toHaveCount(0);
+    a.once("dialog",dialog=>dialog.accept());
+    await btn(a,"기기 연결 해제");
+    expect(await done).toBe(0);
+    await a.getByText("등록된 기기가 없어요.").waitFor();
+    await btn(a,"내 프로필");await btn(a,"설정");await btn(a,"Windows 기기");
+  }
+  await a.locator("details:not([open]) summary").first().click();
   await btn(a, "초대 링크");
   const url = await a.locator("input[readonly]").inputValue();
   const b = await make("bob", url);
+  if(process.env.PLYT_DETAIL_TEST){
+    const roomRow=b.locator(".sideDetail .sideItem").first()
+    await roomRow.click({button:"right"})
+    await btn(b,"맨 위에 고정하기")
+    await roomRow.click({button:"right"})
+    await btn(b,"고정 해제")
+    await b.setViewportSize({width:390,height:844})
+    await b.screenshot({path:"test-results/mobile-room-wire.png"})
+    expect(await b.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    await b.setViewportSize({width:1440,height:900})
+    console.log("PASS room pin, unpin and mobile room")
+  }
   await b.getByPlaceholder("메시지").fill("v12-chat");
   await btn(b, "전송");
   await a.getByText("v12-chat", { exact: false }).first().waitFor();
@@ -144,8 +195,23 @@ try {
     "charlie",
     await a.locator("input[readonly]").inputValue(),
   );
+  if(process.env.PLYT_DETAIL_TEST){
+    await btn(b,"첨부")
+    await b.locator(".attachmenu input").last().setInputFiles({name:"test.txt",mimeType:"text/plain",buffer:Buffer.from("PLYT file test")})
+    const file=a.locator(".history").getByText(/test.txt/).first()
+    await file.waitFor({timeout:10000})
+    const [download]=await Promise.all([a.waitForEvent("download",{timeout:10000}),file.click()])
+    expect(readFileSync(await download.path(),"utf8")).toBe("PLYT file test")
+    await btn(b,"대화 검색")
+    await b.getByPlaceholder("검색어 입력").fill("v12-chat")
+    await b.locator(".resultItem").getByText("v12-chat").waitFor({timeout:10000})
+    await b.screenshot({path:"test-results/search-wire.png"})
+    await btn(b,"대화 검색")
+    console.log("PASS mobile, settings, attachment roundtrip and search")
+  }
+  await btn(a,"라이브 시작하기");
   if (!real) await a.getByLabel("마이크").check();
-  await btn(a, "라이브 시작");
+  await btn(a, "화면 송출하기");
   const playing = async (page) => {
     await page.waitForFunction(
       () => document.querySelector("video")?.videoWidth > 0,
@@ -202,6 +268,40 @@ try {
   }
   await btn(c, "시청하기");
   await Promise.all([playing(b), playing(c)]);
+  if(process.env.PLYT_MULTI_TEST==="1"){
+    for(const p of [a,b,c])p.on("response",r=>{if(/\/(view|streams|publish|connections)\b/.test(r.url()))console.log([a,b,c].indexOf(p),r.request().method(),r.url().split("/")[7],r.status())});
+    const videos=async(p,n)=>p.waitForFunction(count=>{
+      const all=Array.from(document.querySelectorAll("video"));
+      return all.length===count && all.every(v=>v.videoWidth>0&&!v.paused&&v.currentTime>.3)
+    },n,{timeout:35000}).catch(async err=>{
+      console.log("playback",n,await p.evaluate(()=>[document.body.innerText.slice(-440),Array.from(document.querySelectorAll("video")).map(v=>[v.videoWidth,v.paused,v.currentTime,v.srcObject?.active])]));
+      throw err;
+    });
+    await btn(b,"나도 송출하기");await btn(b,"화면 송출하기");
+    await Promise.all([a,b,c].map(p=>videos(p,2)));
+    await btn(c,"그리기");await c.getByRole("button",{name:"펜",exact:true}).waitFor();await btn(c,"그리기");
+    await btn(c,"미션");await c.getByPlaceholder("미션",{exact:true}).waitFor();await btn(c,"미션");
+    await c.screenshot({path:"test-results/live-wire.png"});console.log("PASS two publishers plus spectator");
+    await btn(c,"나도 송출하기");await btn(c,"화면 송출하기");
+    await Promise.all([a,b,c].map(p=>videos(p,3)));
+    await c.screenshot({path:"test-results/triple-wire.png"});console.log("PASS three concurrent publishers");
+    await btn(c,"크게 보기");await videos(c,1);
+    await btn(c,"모아 보기");await videos(c,3);
+    a.once("dialog",d=>d.accept());
+    const firstEnd=a.waitForResponse(r=>r.request().method()==="DELETE"&&r.url().includes("/streams/"));
+    await btn(a,"내 송출 끄기");await btn(a,"종료하기");await firstEnd;
+    await Promise.all([b,c].map(p=>videos(p,2)));
+    console.log("PASS initial publisher left, two remain");
+    await btn(a,"시청하기");await videos(a,2);
+    console.log("PASS first publisher rejoined as viewer");
+    b.once("dialog",d=>d.accept());await btn(b,"내 송출 끄기");await btn(b,"종료하기");
+    await videos(c,1);
+    c.once("dialog",d=>d.accept());await btn(c,"방송 종료");await btn(c,"종료하기");
+    for(const p of [a,b,c])await p.getByRole("button",{name:"라이브 시작하기",exact:true}).waitFor({timeout:12000}).catch(async err=>{
+      console.log("end state",await p.locator("body").innerText().then(t=>t.slice(-400)));throw err;
+    });
+    console.log("PASS final stream closed, original conversation remains");
+  }else{
   console.log(
     "PASS video and audio for two viewers",
     real ? "Chrome tab" : "canvas",
@@ -291,11 +391,19 @@ try {
   await expect(b.getByTestId("replay")).toHaveCount(0);
   console.log("PASS publisher reconnect, viewer resubscribe");
   if (lan) {
+    await btn(b,"후원");
     await b.getByPlaceholder("응원 메시지").fill("lan-cheer");
     await btn(b,"응원");
     await a.locator("img.reaction12").waitFor();
     await b.waitForFunction(()=>document.querySelector("img.reaction12")?.naturalWidth>0);
     console.log("PASS secure WebSocket cheer, mobile HTTPS image");
+  }
+  if(process.env.PLYT_CLIP_TEST && !lan){
+    await delay(1200);
+    await btn(b,"후원");
+    await b.getByPlaceholder("응원 메시지").fill("clip-cheer");
+    await btn(b,"응원");
+    await a.locator("img.reaction12").waitFor();
   }
   await delay(6500);
   if (previousManifest) {
@@ -308,17 +416,30 @@ try {
   }
   await btn(b, "클립 만들기");
   if(process.env.PLYT_CLIP_TEST){
-    await b.getByLabel("클립 시작").fill("1000");
-    await b.getByLabel("클립 종료").fill("3500");
+    const effects=b.getByLabel("미션 효과 · 응원 · 그림 포함");
+    await expect(effects).toBeChecked();
+    await effects.uncheck();
+    await effects.check();
+    // Match the media clock instead of assuming a fixed delay after WebRTC negotiation.
+    const fx=readdirSync(root,{recursive:true}).find(f=>f.endsWith("effects.json"));
+    if(!fx)throw Error("Missing recorded interaction")
+    const tick=JSON.parse(readFileSync(join(root,fx),"utf8"))[0][0]
+    const limit=Number(await b.getByLabel("클립 종료").getAttribute("max"))
+    const start=Math.max(0,Math.min(limit-2500,Math.floor(tick/100)*100-500))
+    expect(tick>=start&&tick<start+2500).toBe(true)
+    await b.getByLabel("클립 시작").fill(String(start));
+    await b.getByLabel("클립 종료").fill(String(start+2500));
     await btn(b,"선택 구간 재생");
-    await b.waitForFunction(()=> {
+    await b.waitForFunction(end=> {
       const v=document.querySelector(".clipEditor12 video");
-      return v?.paused && v.currentTime>=3.5 && v.currentTime<4.2;
-    });
+      return v?.paused && v.currentTime>=end && v.currentTime<end+.7;
+    },(start+2500)/1000);
     console.log("PASS selected preview");
   }
   await b.getByPlaceholder("클립 제목").fill("테스트클립");
+  const submitted=b.waitForRequest(req=>req.method()==="POST" && req.url().includes("/edits/") && new URL(req.url()).pathname.endsWith("/clips"));
   await btn(b, "클립 저장");
+  expect((await submitted).postDataJSON().includeEffects).toBe(true);
   await btn(b, "테스트클립");
   if(lan){
     await b.waitForFunction(()=>Array.from(document.querySelectorAll("video")).some(v=>v.src.startsWith(location.origin+"/api/v1/files/")&&v.videoWidth>0));
@@ -328,6 +449,11 @@ try {
     f.endsWith("clip.mp4"),
   );
   if (!file) throw Error("Missing clip");
+  if(process.env.PLYT_CLIP_TEST && !lan){
+    const meta=JSON.parse(readFileSync(join(root,file.replace("clip.mp4","clip.json")),"utf8"));
+    expect(meta.effectsApplied).toBe(true);
+    console.log("PASS browser cheer snapshot and effects encoding");
+  }
   const { streams } = JSON.parse(
     execFileSync(
       "ffprobe",
@@ -349,14 +475,30 @@ try {
   if(process.env.PLYT_CLIP_TEST)expect(Math.abs(+video.duration-2.5)).toBeLessThan(.08);
   expect(Math.abs(audio.start_time - video.start_time)).toBeLessThan(0.2);
   expect(Math.abs(audio.duration - video.duration)).toBeLessThan(0.3);
+  await b.waitForFunction(()=>{const v=document.querySelector(".detailViewer video");return v?.videoWidth>0&&v.currentTime>.1})
+  await b.screenshot({path:"test-results/viewer-wire.png"})
+  await btn(b,"쇼츠로 보기")
+  await b.locator(".verticalViewer video").waitFor()
+  await b.screenshot({path:"test-results/shorts-wire.png"})
+  await b.setViewportSize({width:390,height:844})
+  await b.screenshot({path:"test-results/mobile-shorts-wire.png"})
+  await btn(b,"댓글 0")
+  await b.getByPlaceholder("댓글",{exact:true}).fill("통합 테스트")
+  await btn(b,"댓글 등록")
+  await b.locator(".commentBox").getByText("통합 테스트",{exact:false}).first().waitFor({timeout:8000})
+  await btn(b,"좋아요 0");await b.getByRole("button",{name:"좋아요 취소 1"}).waitFor({timeout:8000})
+  await b.setViewportSize({width:1280,height:720})
+  console.log("PASS viewer playback, shorts, comment and like")
   await btn(b, "전체 공개");
   await btn(b, "외부 공유");
   await b.locator("input[readonly]").waitFor();
-  await btn(a, "방송 종료");
+  a.once("dialog",d=>d.accept());
+  await btn(a, "방송 종료");await btn(a,"종료하기");
   console.log("PASS Chrome recording -> clip -> share");
   await a.reload();
-  await a.getByRole("button", { name: "로그아웃" }).waitFor();
+  await a.getByRole("button", { name: "내 프로필" }).waitFor();
   console.log("PASS Chrome 3 accounts, invite, WebSocket chat, refresh");
+  }
 } finally {
   await browser?.close();
   if(lan)proc.stdin.end();else proc.kill();

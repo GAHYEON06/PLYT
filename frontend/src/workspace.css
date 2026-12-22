@@ -151,3 +151,8 @@
 .v12 .clipEditor12 label { display: block; margin: 12px 0; font-variant-numeric: tabular-nums; }
 .v12 .clipEditor12 input[type=range] { display:block; width:100%; accent-color:#52f4d0; padding:0; }
 .v12 .clipEditor12 [role=alert] { color:#ffad99; }
+
+.v12 .desktop12 {padding:16px; border:1px solid #42516b; background:#151f30; border-radius:14px; margin:12px 0}
+.v12 .desktop12 strong {font: bold 20px monospace; letter-spacing:2px; color:#52f4d0}
+.v12 .desktop12 div {border-top:1px solid #42516b; margin:12px 0}
+.v12 .desktop12 small {color:#add0e0}

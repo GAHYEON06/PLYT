@@ -4,11 +4,13 @@ import { request } from "./v12";
 
 export function Replay({
   liveId,
+  streamId,
   live,
   host,
   close,
 }: {
   liveId: string;
+  streamId?: string;
   live: HTMLVideoElement;
   host: boolean;
   close: () => void;
@@ -94,7 +96,10 @@ export function Replay({
       }
       try {
         const [data, { default: Hls }] = await Promise.all([
-          request(52, { liveId }, undefined, { offsetMs: 0 }),
+          request(52, { liveId }, undefined, {
+            offsetMs: 0,
+            ...(streamId ? { streamId } : {}),
+          }),
           import("hls.js"),
         ]);
         if (stale()) return;
@@ -152,7 +157,7 @@ export function Replay({
       window.clearInterval(tick);
       clear();
     };
-  }, [liveId, position]);
+  }, [liveId, streamId, position]);
   function jump(seconds: number) {
     slide(seconds);
     seek({ seconds });
