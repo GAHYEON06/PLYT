@@ -7,3 +7,4 @@ aiortc==1.14.0
 av>=14,<17
 pyOpenSSL==25.3.0
 aioice==0.10.2; sys_platform == "win32"
+Pillow==12.3.0

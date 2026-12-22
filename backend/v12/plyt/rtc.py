@@ -1,13 +1,20 @@
 """Connection lifetime, relay, recorder and broadcast state transitions."""
 
+from .desktop_bus import detach
 from .common import Failure, check, conflict, public, subset, uid
 from .config import ROOT
 from .database import D, save
 from .events import emit
+from .streams import session, active, stream, snapshot, audience
 from .media_bridge import Recorder
 from .notifications import notify
 from .runtime import lock, pcs, recorders, streams
-from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
+from aiortc import (
+    RTCIceServer,
+    RTCConfiguration,
+    RTCPeerConnection,
+    RTCSessionDescription,
+)
 from aiortc.contrib.media import MediaRelay
 from aiortc import MediaStreamTrack
 import asyncio, base64, hmac, logging, os, shutil, time
@@ -58,25 +65,45 @@ class ViewerVideo(MediaStreamTrack):
 def ice(u):
     urls = os.environ.get("PLYT_TURN_URLS", "")
     shared = os.environ.get("PLYT_TURN_SECRET", "")
+    stun = [v.strip() for v in os.getenv("PLYT_STUN_URLS", "").split(",") if v.strip()]
+    servers = [dict(urls=stun)] if stun else []
     if not urls or not shared:
-        return []
+        return servers
     username = str(int(time.time() + 300)) + ":" + u
     credential = base64.b64encode(
         hmac.digest(shared.encode(), username.encode(), "sha1")
     ).decode()
-    return [dict(urls=urls.split(","), username=username, credential=credential)]
+    return servers + [
+        dict(
+            urls=[v.strip() for v in urls.split(",")],
+            username=username,
+            credential=credential,
+        )
+    ]
 
 
 def viewers(l):
     return {x["u"] for x in pcs.values() if x["l"] == l and not x["pub"]}
 
 
-def broadcast(l):
-    x = D["lives"][l]
-    x["viewerCount"] = len(viewers(l))
-    for u in D["rooms"][x["roomId"]]["_members"]:
-        emit(u, "live.changed", public(x))
-    emit(l, "live.viewers", subset(x, "liveId viewerCount"))
+def broadcast(l, change=None):
+    lid = session(l)
+    root = D["lives"][lid]
+    room = D["rooms"][root["roomId"]]
+    if change:
+        root["_revision"] = root.get("_revision", 0) + 1
+        payload = dict(liveId=lid, revision=root["_revision"])
+        if change == "stream.left":
+            payload["streamId"] = l
+        else:
+            payload["stream"] = stream(l)
+        emit(room["conversationId"], change, payload)
+    x = snapshot(lid)
+    root["viewerCount"] = x["viewerCount"]
+    for u in room["_members"]:
+        emit(u, "live.changed", x)
+    emit(room["conversationId"], "live.changed", x)
+    emit(lid, "live.viewers", subset(x, "liveId viewerCount"))
 
 
 async def expire_live(l, state, delay, generation=None):
@@ -96,6 +123,7 @@ async def disconnect(cid):
     p = pcs.pop(cid, None)
     if not p:
         return
+    detach(cid)
     l = p["l"]
     await p["pc"].close()
     if p["pub"]:
@@ -104,7 +132,7 @@ async def disconnect(cid):
         if D["lives"][l]["state"] != "ended":
             D["lives"][l]["state"] = "reconnecting"
             generation = D["lives"][l]["_generation"] = uid()
-            broadcast(l)
+            broadcast(l, "stream.updated")
             for other, viewer in list(pcs.items()):
                 if viewer["l"] == l and not viewer["pub"]:
                     await disconnect(other)
@@ -115,26 +143,40 @@ async def disconnect(cid):
                 logging.exception("Recorder shutdown failed for %s", l)
         if D["lives"][l]["state"] == "reconnecting":
             asyncio.create_task(expire_live(l, "reconnecting", 30, generation))
-    broadcast(l)
+    if D["lives"][l]["state"] != "ended":
+        broadcast(l)
 
 
 async def finish(l):
     x = D["lives"][l]
+    if x["state"] == "ended":
+        return
+    lid = session(l)
     x["state"] = "ended"
-    D["rooms"][x["roomId"]].pop("liveId", None)
+    root = D["lives"][lid]
+    if not active(lid):
+        from .common import at
+
+        root.update(_last=l, _lastUser=x["publisher"]["userId"], _endedAt=at())
+        r = D["rooms"][x["roomId"]]
+        if r.get("liveId") == lid:
+            r.pop("liveId", None)
     for cid, p in list(pcs.items()):
         if p["l"] == l:
             await disconnect(cid)
     for m in D["missions"].values():
-        if m["liveId"] == l and m["state"] in ("pending", "accepted"):
+        if m.get("streamId", m["liveId"]) == l and m["state"] in (
+            "pending",
+            "accepted",
+        ):
             m["state"] = "expired"
             m["version"] += 1
-            emit(l, "mission.changed", m)
+            emit(lid, "mission.changed", m)
     shutil.rmtree(ROOT / l / "live", ignore_errors=True)
     for e, y in D["edits"].items():
-        if y["liveId"] == l and not y.get("_job"):
+        if y.get("streamId", y["liveId"]) == l and not y.get("_job"):
             shutil.rmtree(ROOT / l / "edits" / e, ignore_errors=True)
-    broadcast(l)
+    broadcast(l, "stream.left")
 
 
 async def connect(u, l, key, sdp, pub, fps=30):
@@ -161,12 +203,15 @@ async def connect(u, l, key, sdp, pub, fps=30):
     else:
         conflict(l in streams)
         check(
-            sum(t["l"] == l and not t["pub"] for t in pcs.values()) < 4,
+            (u in audience(session(l)) or len(audience(session(l))) < 4)
+            and len(viewers(l)) < 4,
             429,
             "VIEWER_LIMIT",
         )
     cid = uid()
-    pc = RTCPeerConnection(RTCConfiguration(iceServers=[]))
+    pc = RTCPeerConnection(
+        RTCConfiguration(iceServers=[RTCIceServer(**item) for item in ice(u)])
+    )
 
     @pc.on("connectionstatechange")
     async def changed():
@@ -212,8 +257,10 @@ async def connect(u, l, key, sdp, pub, fps=30):
             uid()
         )  # Reused segment names belong to this publisher connection.
         x["state"] = "live"
+        root = D["lives"][session(l)]
         for a in D["rooms"][x["roomId"]]["_members"]:
-            if a != u and not resumed:
-                notify(a, "liveStarted", l, u)
-    broadcast(l)
+            if a != u and not resumed and not root.get("_notified"):
+                notify(a, "liveStarted", session(l), u)
+        root["_notified"] = True
+    broadcast(l, "stream.updated" if pub else None)
     return dict(connectionId=cid, type="answer", sdp=pc.localDescription.sdp)

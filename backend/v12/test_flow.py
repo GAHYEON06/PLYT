@@ -60,6 +60,8 @@ async def run():
             url = "/api/v1" + p.format(**params)
             if i == 52 and "offset" in params:
                 url += "?offsetMs=" + str(params["offset"])
+            if i == 84:
+                url += "?type=friends&q=test"
             if i == 74:
                 url += "?direction=following"
             async with client.request(
@@ -96,7 +98,9 @@ async def run():
                 name="test" + n, email=n + "@example.org", password="temporary-only"
             )
 
+        assert (await call(82, dict(name="testa")))["available"]
         a = await call(1, reg("a"))
+        assert not (await call(82, dict(name="testa")))["available"]
         b = await call(1, reg("b"))
         A, B = a["me"]["user"]["userId"], b["me"]["user"]["userId"]
         token = a["accessToken"]
@@ -109,6 +113,8 @@ async def run():
         await call(65)
         await call(49, {})
         await call(50)
+        await call(88, dict(reset=True), slot="win")
+        await call(88, dict(reset=False), expected=400, slot="win")
         async with client.get("/api/v1/images/cheer.png") as response:
             form = FormData()
             form.add_field("usage", "avatar")
@@ -126,14 +132,23 @@ async def run():
         await call(16, dict(title="수정"), **r)
         await call(15, **r)
         inv = await call(24, dict(recipientId=B), **r)
+        assert (await call(24, dict(recipientId=B), **r))["invitationId"] == inv[
+            "invitationId"
+        ]
+        assert len((await call(85, **r))["items"]) == 1
         await call(27, invitationId=inv["invitationId"])
+        assert not (await call(85, **r))["items"]
         url = (await call(23, **r))["url"]
         token = b["accessToken"]
         await call(77, dict(token=friend["url"].split("=")[-1]))
         await call(15, expected=403, **r)
+        for _ in range(2):
+            assert (await call(83, dict(token=url.split("=")[-1])))["memberCount"] == 1
         await call(25, dict(token=url.split("=")[-1]))
+        await call(83, dict(token=url.split("=")[-1]), expected=410)
         await call(72, dict(following=True), userId=A)
         await call(75)
+        assert (await call(84))["items"][0]["userId"] == A
         await call(30, dict(userId=A))
         await call(29)
         await call(22, **r)
@@ -172,7 +187,7 @@ async def run():
         await call(51, dict(enabled=True), **l)
         peers = []
 
-        async def rtc(i):
+        async def rtc(i, **extra):
             pc = s.RTCPeerConnection(s.RTCConfiguration(iceServers=[]))
             peers.append(pc)
             if i == 37:
@@ -182,7 +197,7 @@ async def run():
                 pc.addTransceiver("video", direction="recvonly")
                 pc.addTransceiver("audio", direction="recvonly")
             await pc.setLocalDescription(await pc.createOffer())
-            z = await call(i, dict(sdp=pc.localDescription.sdp), **l)
+            z = await call(i, dict(sdp=pc.localDescription.sdp, **extra), **l)
             await pc.setRemoteDescription(
                 s.RTCSessionDescription(sdp=z["sdp"], type="answer")
             )
@@ -190,6 +205,33 @@ async def run():
 
         await rtc(37)
         token = b["accessToken"]
+        second = await call(86, dict(title="second"), **l)
+        sid = second["streamId"]
+        await call(86, {}, expected=409, **l)
+        await rtc(37, streamId=sid)
+        assert len((await call(35, **l))["streams"]) == 2
+        await call(41, expected=409, **l)
+        await call(43, dict(text="test"), expected=409, **l)
+        token = a["accessToken"]
+        await call(87, expected=403, streamId=sid, **l)
+        mission = await call(43, dict(text="B에게", streamId=sid), **l)
+        await call(
+            44,
+            dict(decision="accept", version=1),
+            missionId=mission["missionId"],
+            expected=403,
+        )
+        await rtc(38, streamId=sid)
+        await asyncio.wait_for(peers[-1].getReceivers()[0].track.recv(), 10)
+        token = b["accessToken"]
+        await call(
+            44, dict(decision="accept", version=1), missionId=mission["missionId"]
+        )
+        await call(
+            45, dict(result="failure", version=2), missionId=mission["missionId"]
+        )
+        assert not (await call(87, streamId=sid, **l))["liveEnded"]
+        assert (await call(35, **l))["state"] == "live"
         conn = await rtc(38)
         await call(39, **l)
         ws = await client.ws_connect("/ws/v1")
@@ -225,7 +267,15 @@ async def run():
         token = a["accessToken"]
         await call(44, dict(decision="accept", version=1), missionId=m["missionId"])
         token = b["accessToken"]
+        await call(
+            45,
+            dict(result="success", version=2),
+            expected=403,
+            missionId=m["missionId"],
+        )
+        token = a["accessToken"]
         await call(45, dict(result="success", version=2), missionId=m["missionId"])
+        token = b["accessToken"]
         for _ in range(60):
             if (s.ROOT / l["liveId"] / "live/segments.json").exists():
                 break
@@ -257,7 +307,9 @@ async def run():
             s.pipeline, "extract", side_effect=ValueError("simulated failure")
         ):
             job = await call(
-                55, dict(title="test", startMs=0, endMs=1500), editId=edit["editId"]
+                55,
+                dict(title="test", startMs=0, endMs=1500, includeEffects=True),
+                editId=edit["editId"],
             )
             await asyncio.sleep(0.2)
         retried = await call(57, jobId=job["jobId"])
@@ -265,7 +317,9 @@ async def run():
         duplicate = await call(57, jobId=job["jobId"])
         assert duplicate["jobId"] == retried["jobId"]
         duplicate = await call(
-            55, dict(title="test", startMs=0, endMs=1500), editId=edit["editId"]
+            55,
+            dict(title="test", startMs=0, endMs=1500, includeEffects=True),
+            editId=edit["editId"],
         )
         assert duplicate["jobId"] == retried["jobId"]
         job = retried
@@ -324,7 +378,8 @@ async def run():
         await call(73, dict(blocked=True), userId=B)
         await call(6)
         await call(2, dict(email=reg("a")["email"], password=reg("a")["password"]))
-        print("PASS", len(seen), "missing", set(range(1, 82)) - seen)
+        assert seen == set(range(1, 89))
+        print("PASS", len(seen), "missing", set(range(1, 89)) - seen)
 
 
 try:

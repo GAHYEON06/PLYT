@@ -6,12 +6,18 @@ from .context import RequestContext
 from .database import D, save
 from .registry import HANDLERS
 from .auth import prepare_exchange
-from .runtime import lock
+from .runtime import lock, throttle
+from .security import active, principal
 from aiohttp import web
 import hashlib, json, time, uuid
 
 
 def validate(b, s):
+    if "oneOf" in s:
+        check(isinstance(b, dict))
+        choices = [x for x in s["oneOf"] if set(b) == set(x["required"])]
+        check(len(choices) == 1)
+        return validate(b, choices[0])
     check(isinstance(b, dict) and all(k in b for k in s.get("required", [])))
     for k, v in b.items():
         a = s.get("properties", {}).get(k)
@@ -29,6 +35,7 @@ def validate(b, s):
 
 
 async def api(req, i):
+    req["operation"] = i
     method, path, idem, status = routes[str(i)]
     requestId = uid()
     cookies = []
@@ -44,18 +51,58 @@ async def api(req, i):
             permit(req.headers["Origin"] == origin)
         if i == 5:
             permit(req.headers.get("Origin") == origin)
-        key = digest(req.headers.get("Authorization", "").removeprefix("Bearer "))
+        auth = req.headers.get("Authorization", "")
+        check(auth in ("", "Bearer") or auth.startswith("Bearer "), 401, "UNAUTHORIZED")
+        key = digest(auth[7:])
         s = D["sessions"].get(key, {})
-        u = s.get("user") if s.get("until", 0) > time.time() else None
-        check(u or i in (1, 2, 3, 4, 5, 64), 401, "UNAUTHORIZED")
+        u = s.get("user") if active(key) else None
+        check(u or i in (1, 2, 3, 4, 5, 64, 82), 401, "UNAUTHORIZED")
+        if i == 82 and auth not in ("", "Bearer"):
+            check(u, 401, "UNAUTHORIZED")
+        if s.get("_desktop"):
+            permit(i in (5, 6, 7, 10, 34, 35, 36, 37, 40, 41, 51, 86, 87))
+        if u:
+            principal.set(key)
+        if i in (5, 64, 82):
+            throttle(("public", i, req.remote), 60, 60)
+        if u:
+            throttle(("api", u), 300, 10)
+            if i in (47, 53, 55, 57, 62, 81):
+                throttle(
+                    ("sensitive", u, i),
+                    {47: 12, 53: 90, 55: 150, 57: 30, 62: 30, 81: 90}[i],
+                    60,
+                )
+            elif method != "GET":
+                throttle(("write", u), 120, 10)
         op = spec["paths"][path][method.lower()]
         b = {}
-        if i == 47:
+        if i == 32 and req.content_type == "multipart/form-data":
             form = await req.post()
+            upload = form.get("file")
+            check(len(form) == 2 and hasattr(upload, "file"))
+            raw = upload.file.read(2_000_001)
+            check(0 < len(raw) <= 2_000_000, 413, "FILE_TOO_LARGE")
+            b = dict(
+                clientEventId=str(uuid.UUID(form["clientEventId"])),
+                filename=upload.filename,
+                attachment=raw,
+            )
+        elif i == 47:
+            check(req.content_type == "multipart/form-data")
+            form = await req.post()
+            check(len(form) == 2 and hasattr(form.get("file"), "file"))
             b = dict(usage=form["usage"], file=form["file"].file.read())
             check(b["usage"] in ["avatar", "room", "win", "lose", "cheer"])
         elif "requestBody" in op and req.can_read_body:
-            b = await req.json()
+            limit = 262144 if i in (37, 38) else 65536
+            check((req.content_length or 0) <= limit, 413, "FILE_TOO_LARGE")
+            raw = bytearray()
+            async for part in req.content.iter_chunked(16384):
+                check(len(raw) + len(part) <= limit, 413, "FILE_TOO_LARGE")
+                raw.extend(part)
+            b = json.loads(raw.decode("utf8"))
+            json.dumps(b, ensure_ascii=False, allow_nan=False).encode("utf8")
             validate(b, op["requestBody"]["content"]["application/json"]["schema"])
             check(method != "PATCH" or b)
         elif op.get("requestBody", {}).get("required"):
@@ -65,13 +112,13 @@ async def api(req, i):
             await prepare_exchange(req, b)
         async with lock:
             if u:
-                permit(key in D["sessions"])
+                check(active(key), 401, "UNAUTHORIZED")
             if idem:
                 ident = str(uuid.UUID(req.headers["Idempotency-Key"]))
                 slot = "/".join([u, method, req.path, ident])
                 fingerprint = digest(
                     json.dumps(
-                        b,
+                        [b, req.query.get("streamId")] if i == 53 else b,
                         sort_keys=True,
                         default=lambda x: hashlib.sha256(x).hexdigest(),
                     )
@@ -122,6 +169,8 @@ async def api(req, i):
         KeyError,
         ValueError,
         AttributeError,
+        RecursionError,
+        UnicodeError,
         web.HTTPRequestEntityTooLarge,
     ) as ex:
         n, code = (

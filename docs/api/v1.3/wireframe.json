@@ -1,0 +1,929 @@
+[
+  {
+    "section": 1,
+    "step": "1",
+    "screen": "로그인 → 회원가입",
+    "features": [
+      "LOGIN-02"
+    ],
+    "http": [
+      "HTTP-001"
+    ]
+  },
+  {
+    "section": 1,
+    "step": "2",
+    "screen": "카카오·Google 시작",
+    "features": [
+      "LOGIN-03",
+      "LOGIN-04"
+    ],
+    "http": [
+      "HTTP-003",
+      "HTTP-004",
+      "HTTP-005",
+      "HTTP-007",
+      "HTTP-080"
+    ]
+  },
+  {
+    "section": 1,
+    "step": "3",
+    "screen": "이메일 가입 → 프로필 설정",
+    "features": [
+      "LOGIN-02"
+    ],
+    "http": [
+      "HTTP-001",
+      "HTTP-047",
+      "HTTP-080"
+    ]
+  },
+  {
+    "section": 1,
+    "step": "4",
+    "screen": "닉네임 중복 안내",
+    "features": [
+      "SOCIAL-04",
+      "LOGIN-02"
+    ],
+    "http": [
+      "HTTP-001",
+      "HTTP-080",
+      "HTTP-082"
+    ]
+  },
+  {
+    "section": 1,
+    "step": "5",
+    "screen": "이메일 로그인",
+    "features": [
+      "LOGIN-01"
+    ],
+    "http": [
+      "HTTP-002",
+      "HTTP-005",
+      "HTTP-007"
+    ]
+  },
+  {
+    "section": 1,
+    "step": "6",
+    "screen": "회원가입 → 로그인",
+    "features": [
+      "LOGIN-01"
+    ],
+    "http": [
+      "HTTP-002"
+    ]
+  },
+  {
+    "section": 1,
+    "step": "7",
+    "screen": "초대 링크로 입장",
+    "features": [
+      "LIVE-03"
+    ],
+    "http": [
+      "HTTP-083",
+      "HTTP-025",
+      "HTTP-015",
+      "HTTP-022",
+      "HTTP-023"
+    ]
+  },
+  {
+    "section": 1,
+    "step": "8",
+    "screen": "닉네임·사진 설정 → 시작",
+    "features": [
+      "SOCIAL-04"
+    ],
+    "http": [
+      "HTTP-001",
+      "HTTP-047",
+      "HTTP-048",
+      "HTTP-080",
+      "HTTP-007"
+    ]
+  },
+  {
+    "section": 1,
+    "step": "9",
+    "screen": "중복 이름 수정 후 재시작",
+    "features": [
+      "SOCIAL-04"
+    ],
+    "http": [
+      "HTTP-001",
+      "HTTP-080"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "10",
+    "screen": "홈 알림 열기",
+    "features": [
+      "HOME-04"
+    ],
+    "http": [
+      "HTTP-008",
+      "HTTP-012",
+      "HTTP-013",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "11",
+    "screen": "＋ 그룹 대화방 만들기",
+    "features": [
+      "LIVE-00"
+    ],
+    "http": [
+      "HTTP-075",
+      "HTTP-074",
+      "HTTP-047"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "12",
+    "screen": "지금 라이브 중인 친구 → 시청",
+    "features": [
+      "HOME-01",
+      "LIVE-05"
+    ],
+    "http": [
+      "HTTP-008",
+      "HTTP-009",
+      "HTTP-035",
+      "HTTP-036",
+      "HTTP-038"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "13",
+    "screen": "최근 참여한 방 → 그룹 대화방",
+    "features": [
+      "HOME-02"
+    ],
+    "http": [
+      "HTTP-008",
+      "HTTP-010",
+      "HTTP-015",
+      "HTTP-022",
+      "HTTP-031"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "14",
+    "screen": "친구의 새 클립 → 뷰어",
+    "features": [
+      "HOME-03",
+      "COMM-02"
+    ],
+    "http": [
+      "HTTP-008",
+      "HTTP-011",
+      "HTTP-067"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "15",
+    "screen": "커뮤니티 탭",
+    "features": [
+      "COMM-01"
+    ],
+    "http": [
+      "HTTP-066"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "16",
+    "screen": "친구 탭",
+    "features": [
+      "SOCIAL-01"
+    ],
+    "http": [
+      "HTTP-075",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "17",
+    "screen": "내 클립 탭",
+    "features": [
+      "CLIP-04"
+    ],
+    "http": [
+      "HTTP-058"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "18",
+    "screen": "내 프로필 아이콘",
+    "features": [
+      "SOCIAL-04"
+    ],
+    "http": [
+      "HTTP-007",
+      "HTTP-058"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "19",
+    "screen": "초대 알림 참여",
+    "features": [
+      "HOME-04",
+      "LIVE-03"
+    ],
+    "http": [
+      "HTTP-012",
+      "HTTP-026",
+      "HTTP-013",
+      "HTTP-015"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "20",
+    "screen": "라이브 알림 보기",
+    "features": [
+      "HOME-04",
+      "LIVE-05"
+    ],
+    "http": [
+      "HTTP-012",
+      "HTTP-013",
+      "HTTP-035",
+      "HTTP-038"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "21",
+    "screen": "방 만들기 제출",
+    "features": [
+      "LIVE-00"
+    ],
+    "http": [
+      "HTTP-014",
+      "HTTP-015",
+      "HTTP-022",
+      "HTTP-031"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "공통",
+    "screen": "클립·친구 검색",
+    "features": [
+      "HOME-01",
+      "COMM-01",
+      "SOCIAL-01"
+    ],
+    "http": [
+      "HTTP-066",
+      "HTTP-075",
+      "HTTP-084"
+    ]
+  },
+  {
+    "section": 2,
+    "step": "공통",
+    "screen": "팔로우 알림 처리",
+    "features": [
+      "HOME-04",
+      "COMM-05"
+    ],
+    "http": [
+      "HTTP-012",
+      "HTTP-013",
+      "HTTP-072",
+      "HTTP-078"
+    ]
+  },
+  {
+    "section": 3,
+    "step": "22",
+    "screen": "방 초대 모달",
+    "features": [
+      "LIVE-02"
+    ],
+    "http": [
+      "HTTP-022",
+      "HTTP-023",
+      "HTTP-024",
+      "HTTP-027",
+      "HTTP-075",
+      "HTTP-085"
+    ]
+  },
+  {
+    "section": 3,
+    "step": "23",
+    "screen": "대화방 메뉴·방 설정",
+    "features": [
+      "LIVE-00",
+      "LIVE-10A",
+      "LIVE-10B"
+    ],
+    "http": [
+      "HTTP-015",
+      "HTTP-016",
+      "HTTP-022",
+      "HTTP-028"
+    ]
+  },
+  {
+    "section": 3,
+    "step": "24",
+    "screen": "라이브 시작하기 → 공유 선택",
+    "features": [
+      "LIVE-01",
+      "LIVE-04"
+    ],
+    "http": [
+      "HTTP-034",
+      "HTTP-036",
+      "HTTP-037"
+    ]
+  },
+  {
+    "section": 3,
+    "step": "25",
+    "screen": "메뉴에서 친구 초대",
+    "features": [
+      "LIVE-02"
+    ],
+    "http": [
+      "HTTP-023",
+      "HTTP-024",
+      "HTTP-027",
+      "HTTP-075",
+      "HTTP-085"
+    ]
+  },
+  {
+    "section": 3,
+    "step": "26",
+    "screen": "탈퇴·삭제 → 홈",
+    "features": [
+      "LIVE-10A",
+      "LIVE-10B"
+    ],
+    "http": [
+      "HTTP-017",
+      "HTTP-018",
+      "HTTP-019",
+      "HTTP-020",
+      "HTTP-021",
+      "HTTP-040"
+    ]
+  },
+  {
+    "section": 3,
+    "step": "공통",
+    "screen": "상시 채팅과 멤버 상태",
+    "features": [
+      "LIVE-06"
+    ],
+    "http": [
+      "HTTP-015",
+      "HTTP-022",
+      "HTTP-031",
+      "HTTP-032",
+      "HTTP-033",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "27",
+    "screen": "되감기와 PiP",
+    "features": [
+      "LIVE-07",
+      "LIVE-08",
+      "CLIP-01"
+    ],
+    "http": [
+      "HTTP-052",
+      "HTTP-065"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "28",
+    "screen": "클립 구간 선택",
+    "features": [
+      "CLIP-02",
+      "CLIP-06"
+    ],
+    "http": [
+      "HTTP-052",
+      "HTTP-053",
+      "HTTP-054",
+      "HTTP-065"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "29",
+    "screen": "그리기 모드",
+    "features": [
+      "INTER-05"
+    ],
+    "http": [
+      "HTTP-051",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "30",
+    "screen": "가상 후원",
+    "features": [
+      "INTER-03"
+    ],
+    "http": [
+      "HTTP-046",
+      "HTTP-047",
+      "HTTP-048",
+      "HTTP-049",
+      "HTTP-050",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "31",
+    "screen": "미션 보내기",
+    "features": [
+      "INTER-01"
+    ],
+    "http": [
+      "HTTP-042",
+      "HTTP-043",
+      "HTTP-044",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "32",
+    "screen": "실시간으로 돌아가기",
+    "features": [
+      "LIVE-07",
+      "LIVE-08"
+    ],
+    "http": [
+      "HTTP-035",
+      "HTTP-038",
+      "HTTP-052"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "33",
+    "screen": "클립 저장 → 보관함",
+    "features": [
+      "CLIP-03",
+      "CLIP-04"
+    ],
+    "http": [
+      "HTTP-055",
+      "HTTP-056",
+      "HTTP-057",
+      "HTTP-058",
+      "HTTP-059",
+      "HTTP-061",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "34",
+    "screen": "그리기 끝내기",
+    "features": [
+      "INTER-05"
+    ],
+    "http": [
+      "HTTP-051",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "플랜",
+    "screen": "5분 확장",
+    "features": [
+      "CLIP-06"
+    ],
+    "http": [
+      "HTTP-065",
+      "HTTP-052",
+      "HTTP-053",
+      "HTTP-055"
+    ]
+  },
+  {
+    "section": 5,
+    "step": "35",
+    "screen": "화면 송출하기 → 스트리머 화면",
+    "features": [
+      "LIVE-01",
+      "LIVE-04"
+    ],
+    "http": [
+      "HTTP-034",
+      "HTTP-035",
+      "HTTP-036",
+      "HTTP-037",
+      "HTTP-040",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 5,
+    "step": "36",
+    "screen": "스트리머가 미션 성공 판정",
+    "features": [
+      "INTER-01",
+      "INTER-02"
+    ],
+    "http": [
+      "HTTP-042",
+      "HTTP-044",
+      "HTTP-045",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 5,
+    "step": "37",
+    "screen": "스트리머가 실패 판정",
+    "features": [
+      "INTER-02"
+    ],
+    "http": [
+      "HTTP-045",
+      "HTTP-049",
+      "HTTP-050",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 5,
+    "step": "38",
+    "screen": "라이브 종료 확인창",
+    "features": [
+      "LIVE-09"
+    ],
+    "http": [
+      "HTTP-041"
+    ]
+  },
+  {
+    "section": 5,
+    "step": "39",
+    "screen": "종료 확정 → 대화방",
+    "features": [
+      "LIVE-09"
+    ],
+    "http": [
+      "HTTP-041",
+      "HTTP-040",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 5,
+    "step": "40",
+    "screen": "종료 취소",
+    "features": [
+      "LIVE-09"
+    ],
+    "http": []
+  },
+  {
+    "section": 6,
+    "step": "41",
+    "screen": "나도 송출하기",
+    "features": [
+      "LIVE-01",
+      "LIVE-04"
+    ],
+    "http": [
+      "HTTP-034",
+      "HTTP-035",
+      "HTTP-036",
+      "HTTP-037",
+      "HTTP-038",
+      "HTTP-086"
+    ]
+  },
+  {
+    "section": 6,
+    "step": "42",
+    "screen": "라이브 방 들어가기 · 2인 시청",
+    "features": [
+      "LIVE-05"
+    ],
+    "http": [
+      "HTTP-035",
+      "HTTP-036",
+      "HTTP-038",
+      "HTTP-039",
+      "HTTP-040"
+    ]
+  },
+  {
+    "section": 6,
+    "step": "43",
+    "screen": "세 번째 송출자 합류 자동 반영",
+    "features": [
+      "LIVE-05"
+    ],
+    "http": [
+      "HTTP-035",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 6,
+    "step": "44",
+    "screen": "모아 보기 → 크게 보기",
+    "features": [
+      "LIVE-05",
+      "LIVE-07"
+    ],
+    "http": [
+      "HTTP-038",
+      "HTTP-040",
+      "HTTP-052"
+    ]
+  },
+  {
+    "section": 6,
+    "step": "45",
+    "screen": "미션 받을 사람 선택",
+    "features": [
+      "INTER-01",
+      "INTER-02"
+    ],
+    "http": [
+      "HTTP-042",
+      "HTTP-043",
+      "HTTP-044",
+      "HTTP-045"
+    ]
+  },
+  {
+    "section": 6,
+    "step": "46",
+    "screen": "내 송출 끄기 → 관전 유지",
+    "features": [
+      "LIVE-09",
+      "LIVE-05"
+    ],
+    "http": [
+      "HTTP-040",
+      "HTTP-041",
+      "HTTP-038",
+      "HTTP-081",
+      "HTTP-087"
+    ]
+  },
+  {
+    "section": 6,
+    "step": "47",
+    "screen": "크게 보기 → 모아 보기",
+    "features": [
+      "LIVE-05"
+    ],
+    "http": [
+      "HTTP-035",
+      "HTTP-038",
+      "HTTP-040"
+    ]
+  },
+  {
+    "section": 6,
+    "step": "공통",
+    "screen": "스트림별 저장과 접근 통제",
+    "features": [
+      "CLIP-01",
+      "CLIP-02",
+      "LIVE-07"
+    ],
+    "http": [
+      "HTTP-052",
+      "HTTP-053",
+      "HTTP-055",
+      "HTTP-061"
+    ]
+  },
+  {
+    "section": 7,
+    "step": "48",
+    "screen": "클립 보관함 → 링크 공유",
+    "features": [
+      "CLIP-04",
+      "CLIP-05"
+    ],
+    "http": [
+      "HTTP-058",
+      "HTTP-059",
+      "HTTP-060",
+      "HTTP-062",
+      "HTTP-063",
+      "HTTP-064"
+    ]
+  },
+  {
+    "section": 7,
+    "step": "49",
+    "screen": "커뮤니티 카드 → 클립 뷰어",
+    "features": [
+      "COMM-01",
+      "COMM-02"
+    ],
+    "http": [
+      "HTTP-066",
+      "HTTP-067",
+      "HTTP-069"
+    ]
+  },
+  {
+    "section": 7,
+    "step": "50",
+    "screen": "뷰어 공유",
+    "features": [
+      "CLIP-05",
+      "COMM-02"
+    ],
+    "http": [
+      "HTTP-062",
+      "HTTP-063",
+      "HTTP-064",
+      "HTTP-067"
+    ]
+  },
+  {
+    "section": 7,
+    "step": "51",
+    "screen": "작성자 → 다른 사람 프로필",
+    "features": [
+      "SOCIAL-04",
+      "COMM-05"
+    ],
+    "http": [
+      "HTTP-078",
+      "HTTP-079",
+      "HTTP-072",
+      "HTTP-074"
+    ]
+  },
+  {
+    "section": 7,
+    "step": "공통",
+    "screen": "좋아요·댓글·팔로우",
+    "features": [
+      "COMM-03",
+      "COMM-04",
+      "COMM-05"
+    ],
+    "http": [
+      "HTTP-068",
+      "HTTP-069",
+      "HTTP-070",
+      "HTTP-071",
+      "HTTP-072",
+      "HTTP-073",
+      "HTTP-074"
+    ]
+  },
+  {
+    "section": 8,
+    "step": "52",
+    "screen": "친구 초대 링크",
+    "features": [
+      "SOCIAL-02"
+    ],
+    "http": [
+      "HTTP-076",
+      "HTTP-077"
+    ]
+  },
+  {
+    "section": 8,
+    "step": "53",
+    "screen": "친구 목록 → DM",
+    "features": [
+      "SOCIAL-03"
+    ],
+    "http": [
+      "HTTP-029",
+      "HTTP-030",
+      "HTTP-031",
+      "HTTP-032",
+      "HTTP-033",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 8,
+    "step": "54",
+    "screen": "타인 프로필 → DM",
+    "features": [
+      "SOCIAL-03",
+      "COMM-05"
+    ],
+    "http": [
+      "HTTP-030",
+      "HTTP-031",
+      "HTTP-032",
+      "HTTP-073"
+    ]
+  },
+  {
+    "section": 8,
+    "step": "55",
+    "screen": "친구 목록 시청하기",
+    "features": [
+      "SOCIAL-01",
+      "LIVE-05"
+    ],
+    "http": [
+      "HTTP-075",
+      "HTTP-035",
+      "HTTP-036",
+      "HTTP-038",
+      "HTTP-081"
+    ]
+  },
+  {
+    "section": 9,
+    "step": "56",
+    "screen": "내 프로필 → 프로필 수정",
+    "features": [
+      "SOCIAL-04",
+      "CLIP-04"
+    ],
+    "http": [
+      "HTTP-007",
+      "HTTP-047",
+      "HTTP-048",
+      "HTTP-080",
+      "HTTP-058",
+      "HTTP-082"
+    ]
+  },
+  {
+    "section": 9,
+    "step": "57",
+    "screen": "설정 → 커스텀 이미지",
+    "features": [
+      "INTER-04"
+    ],
+    "http": [
+      "HTTP-047",
+      "HTTP-048",
+      "HTTP-049",
+      "HTTP-050",
+      "HTTP-088"
+    ]
+  },
+  {
+    "section": 9,
+    "step": "공통",
+    "screen": "계정·알림 설정 메뉴",
+    "features": [
+      "LOGIN-01",
+      "HOME-04"
+    ],
+    "http": [
+      "HTTP-006",
+      "HTTP-007",
+      "HTTP-012",
+      "HTTP-013"
+    ]
+  },
+  {
+    "section": 4,
+    "step": "보류",
+    "screen": "미션 중 방해",
+    "features": [
+      "INTER-06"
+    ],
+    "http": []
+  }
+]

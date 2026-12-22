@@ -1,12 +1,15 @@
 """Rolling replay and fixed edit snapshots."""
 
 from .access import live
+from .streams import target
 from .common import Failure, at, check, conflict, public
 from .config import ROOT
 from .context import RequestContext
 from .database import D
 from .media_bridge import pipeline
 from .jobs import storage_available
+from .runtime import recorders
+from .clip_effects import snapshot
 import errno
 from .media_files import grant
 
@@ -16,6 +19,8 @@ async def dispatch(ctx: RequestContext):
     user_id = ctx.user
     query = ctx.request.query
     live_id = ctx.request.match_info.get("liveId")
+    lid = live_id
+    live_id = target(user_id, lid, query.get("streamId"))
     x = live(user_id, live_id)
     room_id = x["roomId"]
     conflict(x["state"] != "ended")
@@ -37,6 +42,7 @@ async def dispatch(ctx: RequestContext):
             "OUT_OF_WINDOW",
         )
         return dict(
+            streamId=live_id,
             earliestMs=w["earliestMs"],
             latestMs=w["latestMs"],
             windowMs=pipeline.WINDOW,
@@ -49,6 +55,9 @@ async def dispatch(ctx: RequestContext):
     storage_available()
     try:
         meta = pipeline.begin(root)
+        snapshot(
+            recorders.get(live_id), root / "edits" / meta["editId"], meta["anchorMs"]
+        )
     except OSError as exc:
         if exc.errno == errno.ENOSPC:
             raise Failure(507, "STORAGE_FULL")
@@ -58,11 +67,12 @@ async def dispatch(ctx: RequestContext):
     origin = pipeline.read(folder / "edit.json")["segments"][0][1]
     obj = dict(
         editId=e,
-        liveId=live_id,
+        liveId=lid,
+        streamId=live_id,
         originMs=origin,
         anchorMs=meta["anchorMs"],
-        earliestMs=max(origin, meta["anchorMs"] - 120000),
-        windowMs=120000,
+        earliestMs=max(origin, meta["anchorMs"] - meta["windowMs"]),
+        windowMs=meta["windowMs"],
         playlistUrl=grant(
             user_id, "hls", folder / "index.m3u8", room=room_id, live=live_id, edit=e
         ),

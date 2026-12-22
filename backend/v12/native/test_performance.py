@@ -32,18 +32,28 @@ async def measure(profile):
             process.cpu_percent()
         start = now()
         unique = ticks = peak = 0
-        while now() - start < 5:
+        duration = int(os.environ.get("PLYT_BENCH_SECONDS", "5"))
+        assert 1 <= duration <= 1800
+        window_start, window_count, samples = start, 0, []
+        while now() - start < duration:
             frame = await video.recv()
             ticks += 1
             if before != video.previous:
                 unique += 1
+                window_count += 1
                 before = video.previous
+            elapsed = now() - window_start
+            if elapsed >= 5:
+                samples.append(round(window_count / elapsed, 1))
+                window_start, window_count = now(), 0
             if ticks % 10 == 0:
                 source.check()
                 peak = max(peak, sum(p.memory_info().rss for p in processes))
         dt = now() - start
         result = dict(
             profile=profile,
+            seconds=round(dt, 2),
+            new_frames_per_second_5s=samples,
             size=[frame.width, frame.height],
             track_fps=round(ticks / dt, 1),
             new_capture_fps=round(unique / dt, 1),
@@ -60,6 +70,8 @@ async def main():
     os.environ["PLYT_LAB_FAST"] = "1"
     rows = []
     for name in list(PROFILES)[2:]:
+        if os.getenv("PLYT_BENCH_PROFILE") and name != os.environ["PLYT_BENCH_PROFILE"]:
+            continue
         row = await measure(name)
         rows.append(row)
         print(row, flush=True)

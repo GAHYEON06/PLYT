@@ -1,6 +1,9 @@
 """Home, room and clip feeds, with visibility filtering before pagination."""
 
-from .access import follows, member, mutual
+from .access import follows, member, mutual, person
+from .common import check
+from .streams import snapshot
+import unicodedata
 from .common import at, public, subset
 from .community import clip
 from .context import RequestContext
@@ -14,17 +17,47 @@ async def dispatch(ctx: RequestContext):
     query = ctx.request.query
     page = ctx.page
     target_id = ctx.request.match_info.get("userId")
+    if operation == 84:
+        kind = query.get("type")
+        term = unicodedata.normalize("NFC", query.get("q", "").strip())
+        check(kind in ("friends", "clips") and 1 <= len(term) <= 80)
+
+        def matches(value):
+            return term.casefold() in unicodedata.normalize("NFC", value).casefold()
+
+        if kind == "friends":
+            rows = [
+                person(a)
+                for a, x in D["users"].items()
+                if mutual(user_id, a) and matches(x["name"])
+            ]
+            rows.sort(key=lambda a: (a["name"], a["userId"]))
+        else:
+            rows = [
+                clip(user_id, x)
+                for x in D["clips"].values()
+                if x["visibility"] == "public"
+                and canclip(user_id, x)
+                and matches(x["title"])
+            ]
+            rows.sort(key=lambda a: a["clipId"])
+            rows.sort(key=lambda a: a["createdAt"], reverse=True)
+        result = page(rows)
+        return dict(type=kind, **{k: v for k, v in result.items() if v is not None})
     rooms = sorted(
         [public(x) for k, x in D["rooms"].items() if member(user_id, k)],
         key=lambda x: x["lastActivityAt"],
         reverse=True,
     )
     lives = [
-        public(D["lives"][x["liveId"]])
+        item
         for x in rooms
         if x.get("liveId")
-        and D["lives"][x["liveId"]]["state"] == "live"
-        and mutual(user_id, D["lives"][x["liveId"]]["publisher"]["userId"])
+        for item in [snapshot(x["liveId"])]
+        if any(
+            s["state"] == "live" and mutual(user_id, s["publisher"]["userId"])
+            for s in item["streams"]
+        )
     ]
     notes = D["notifications"].get(user_id, [])
     lives.sort(key=lambda x: x["startedAt"], reverse=True)
@@ -56,7 +89,29 @@ async def dispatch(ctx: RequestContext):
     if operation == 8:
         return dict(
             liveFriends=lives[:5],
-            recentRooms=rooms[:5],
+            recentRooms=[
+                dict(
+                    z,
+                    unreadCount=sum(
+                        m["seq"]
+                        > D["conversations"][z["conversationId"]]
+                        .get("reads", {})
+                        .get(user_id, 0)
+                        and m["author"]["userId"] != user_id
+                        for m in D["conversations"][z["conversationId"]].get("msgs", [])
+                    ),
+                    lastMessage=next(
+                        (
+                            m.get("text") or "클립"
+                            for m in reversed(
+                                D["conversations"][z["conversationId"]].get("msgs", [])
+                            )
+                        ),
+                        "",
+                    ),
+                )
+                for z in rooms[:5]
+            ],
             followingClips=[clip(user_id, x) for x in rows[:5]],
             unreadCount=sum("readAt" not in x for x in notes),
         )

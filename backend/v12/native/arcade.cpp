@@ -8,10 +8,11 @@
 // Small independent test window. A flash and 440 Hz pulse share one game clock.
 static int paddle = 180, score = 0;
 static ULONGLONG start;
+static ULONGLONG lifetime = 90000;
 static bool wide = false;
 LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
   if (m == WM_TIMER) {
-    if (GetTickCount64() - start > 90000)
+    if (GetTickCount64() - start > lifetime)
       DestroyWindow(h);
     else
       InvalidateRect(h, nullptr, FALSE);
@@ -94,6 +95,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, LPWSTR args, int) {
   wave.dwLoops = 100;
   if (!waveOutOpen(&out, WAVE_MAPPER, &fmt, 0, 0, 0))
     waveOutPrepareHeader(out, &wave, sizeof wave);
+  wchar_t seconds[12]{};
+  if (GetEnvironmentVariableW(L"PLYT_BENCH_SECONDS", seconds, 12) > 0)
+    lifetime = 1000ULL * (std::clamp(_wtoi(seconds), 1, 1800) + 30);
   start = GetTickCount64();
   if (out)
     waveOutWrite(out, &wave, sizeof wave);

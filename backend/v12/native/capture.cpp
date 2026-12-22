@@ -153,7 +153,16 @@ static void video(bool window, wstring id) {
     auto stamp = uint64_t(frame.SystemRelativeTime().count());
     if (stamp < next)
       continue;
-    next = stamp + (fast ? 150000 : 315000);
+    // Keep a fixed 60 Hz cadence; a late frame must not push out the next tick.
+    if (fast) {
+      constexpr uint64_t period = 10000000 / 60;
+      if (!next || stamp > next + 2 * period)
+        next = stamp + period / 2;
+      else
+        next += period;
+    } else {
+      next = stamp + 315000;
+    }
     auto access = frame.Surface()
                       .as<::Windows::Graphics::DirectX::Direct3D11::
                               IDirect3DDxgiInterfaceAccess>();

@@ -5,6 +5,7 @@ from .config import ROOT
 from .database import D, save
 from .events import emit
 from .media_bridge import pipeline
+from .clip_effects import compose
 from .notifications import notify
 from .runtime import lock
 import asyncio, errno, logging, shutil, time, subprocess
@@ -114,7 +115,13 @@ async def encode(j):
         error = None
         try:
             z = await asyncio.to_thread(
-                pipeline.extract, ROOT / l, job["_edit"], j, b["startMs"], b["endMs"]
+                pipeline.extract,
+                ROOT / l,
+                job["_edit"],
+                j,
+                b["startMs"],
+                b["endMs"],
+                compose if b.get("includeEffects") else None,
             )
         except FileNotFoundError:
             error = "SOURCE_MISSING"
@@ -134,6 +141,7 @@ async def encode(j):
                 k = z["clipId"]
                 D["clips"][k] = dict(
                     clipId=k,
+                    streamId=l,
                     _owner=u,
                     title=b["title"],
                     durationMs=z["durationMs"],

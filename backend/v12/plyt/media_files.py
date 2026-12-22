@@ -5,6 +5,7 @@ from .common import at, secret
 from .config import BASE
 from .database import D
 from .runtime import links
+from .security import principal
 from .media_bridge import pipeline
 from aiohttp import web
 import asyncio, re, time
@@ -12,6 +13,8 @@ import asyncio, re, time
 
 def grant(u, bucket, path, **scope):
     t = secret()
+    if u and principal.get():
+        scope["session"] = principal.get()
     if bucket == "hls" and not scope.get("edit"):
         scope["generation"] = D["lives"][scope["live"]].get("_generation")
     links[t] = (time.time() + 300, u, bucket, path, scope)
@@ -36,16 +39,29 @@ async def files(req):
     name = req.match_info["name"]
     if exp <= time.time():
         raise web.HTTPGone()
+    if "session" in s:
+        owner = D["sessions"].get(s["session"], {})
+        if owner.get("user") != u or owner.get("expiry", 0) <= time.time():
+            raise web.HTTPGone()
     if b == "clip":
+        if s.get("share"):
+            share = D["shares"].get(s["share"], {})
+            if share.get("clipId") != s["cid"] or share.get("expiresAt", "") <= at():
+                raise web.HTTPNotFound()
         x = D["clips"].get(s["cid"])
         if (
             not x
             or not canclip(u, x)
-            or (s.get("share") and s["share"] not in D["shares"])
+            or (s.get("share") and x["visibility"] != "public")
         ):
             raise web.HTTPNotFound()
     else:
-        if not member(u, s["room"]) or D["rooms"][s["room"]].get("liveId") != s["live"]:
+        if (
+            not member(u, s["room"])
+            or D["rooms"][s["room"]].get("liveId")
+            != D["lives"].get(s["live"], {}).get("liveId")
+            or D["lives"].get(s["live"], {}).get("state") == "ended"
+        ):
             raise web.HTTPForbidden()
         if not s.get("edit"):
             live = D["lives"].get(s["live"], {})
@@ -88,4 +104,25 @@ async def files(req):
                 raise web.HTTPNotFound()
     if name != p.name or not p.is_file():
         raise web.HTTPNotFound()
+    # Count the first successful MP4 transfer per short-lived playback grant.
+    # Repeated seeks, partial requests and thumbnail requests must not inflate it.
+    if b == "clip" and name == "clip.mp4" and req.method == "GET":
+        return ClipResponse(p, s)
     return web.FileResponse(p, headers={"Cache-Control": "private, no-store"})
+
+
+class ClipResponse(web.FileResponse):
+    def __init__(self, path, scope):
+        super().__init__(path, headers={"Cache-Control": "private, no-store"})
+        self.scope = scope
+
+    async def prepare(self, request):
+        writer = await super().prepare(request)
+        if self.status in (200, 206) and not self.scope.get("counted"):
+            from .database import save
+            current = D["clips"].get(self.scope["cid"])
+            if current is not None:
+                current["_views"] = current.get("_views", 0) + 1
+                self.scope["counted"] = True
+                save()
+        return writer

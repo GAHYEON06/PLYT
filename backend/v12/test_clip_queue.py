@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 
 async def run(mode):
-    from plyt import jobs, clips, recording, rtc, lifecycle
+    from plyt import jobs, clips, recording, rtc, lifecycle, streams
     from plyt.database import D, db, save
     from plyt.config import ROOT
     from plyt.common import Failure, uid
@@ -54,8 +54,9 @@ async def run(mode):
         D["users"][u] = dict(userId=u, name=u)
     lives = [uid(), uid()]
     for l in lives:
-        D["lives"][l] = dict(liveId=l, roomId=l, state="live", _generation=uid())
-        D["rooms"][l] = dict(liveId=l, _members=users)
+        D["rooms"][l] = dict(roomId=l, title="Queue", conversationId=uid(), _members=users)
+        streams.register(l, D["rooms"][l], users[0], {})
+        D["lives"][l].update(state="live", _generation=uid())
         p.record(ROOT / l, source)
 
     async def submit(l, u, title):

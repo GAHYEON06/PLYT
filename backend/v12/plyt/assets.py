@@ -5,7 +5,8 @@ from .config import BASE, ROOT
 from .context import RequestContext
 from .database import D, get
 from aiohttp import web
-import av
+from PIL import Image
+import io, asyncio
 
 
 def asset(u, i, usage):
@@ -61,15 +62,7 @@ async def dispatch(ctx: RequestContext):
             415,
             "INVALID_IMAGE",
         )
-        import io
-
-        try:
-            with av.open(io.BytesIO(raw)) as f:
-                st = f.streams.video[0]
-                check(st.width * st.height <= 16000000)
-                next(f.decode(video=0))
-        except Exception:
-            raise Failure(415, "INVALID_IMAGE")
+        await asyncio.to_thread(validate_image, raw)
         (ROOT / (a + ".pending")).write_bytes(raw)
         D["assets"][a] = dict(
             _owner=user_id, assetId=a, usage=body["usage"], status="pending"
@@ -84,6 +77,16 @@ async def dispatch(ctx: RequestContext):
         elif (ROOT / (ident + ".rejected")).exists():
             a["status"] = "rejected"
         return public(a)
+    if operation == 88:
+        slot = ctx.request.match_info["slot"]
+        check(slot in ("cheer", "win", "lose"))
+        values = dict(D["effects"].get(user_id, {}))
+        if body.get("reset"):
+            values.pop(slot, None)
+        else:
+            values[slot] = asset(user_id, body["assetId"], slot)
+        D["effects"][user_id] = values
+        return effects(user_id)
     if operation in (49, 50):
         if operation == 49:
             D["effects"][user_id] = {
@@ -92,3 +95,23 @@ async def dispatch(ctx: RequestContext):
                 if body.get(k + "AssetId")
             }
         return effects(user_id)
+
+
+def validate_image(raw):
+    try:
+        with Image.open(io.BytesIO(raw), formats=["PNG", "JPEG", "WEBP"]) as im:
+            if (
+                im.width * im.height > 16000000
+                or max(im.size) > 8192
+                or getattr(im, "is_animated", False)
+            ):
+                raise ValueError()
+            im.load()
+    except (
+        OSError,
+        ValueError,
+        SyntaxError,
+        Image.DecompressionBombError,
+        OverflowError,
+    ):
+        raise Failure(415, "INVALID_IMAGE") from None

@@ -33,6 +33,12 @@ async def test(port):
             dict(email="bravo@example.org", password="local-testing-124", name="Bravo"),
         )
         r = (await a.call(14, dict(title="Native Lab")))["room"]["roomId"]
+        invitation = await a.call(
+            24, dict(recipientId=user["me"]["user"]["userId"]), roomId=r
+        )
+        await b.call(
+            26, dict(decision="accept"), invitationId=invitation["invitationId"]
+        )
         await a.close()
         os.environ.update(PLYT_PORT=str(port), PLYT_WEB_PORT="5218")
         ui = App()
@@ -43,14 +49,15 @@ async def test(port):
         await ui.signin()
         assert ui.room.current() == 0 and ui.rooms[0]["roomId"] == r
         assert not ui.password.get()
-        ui.root.destroy()
+        received = []
+        from overlay import Overlay, u, w, c
+
+        def receive(event):
+            received.append(event)
+            ui.effect(event)
+
+        a.bridge.receive = receive
         print("PASS desktop login, password clearing and room selection")
-        invitation = await a.call(
-            24, dict(recipientId=user["me"]["user"]["userId"]), roomId=r
-        )
-        await b.call(
-            26, dict(decision="accept"), invitationId=invitation["invitationId"]
-        )
         async with game(os.getenv("PLYT_TEST_PROFILE")) as (source, hwnd):
             connected = asyncio.get_running_loop().create_future()
 
@@ -65,6 +72,46 @@ async def test(port):
             if task.done():
                 await task
             live = connected.result()
+
+            async def until(fn):
+                for _ in range(120):
+                    if fn():
+                        return
+                    await asyncio.sleep(0.1)
+                raise AssertionError("desktop channel timeout")
+
+            await until(lambda: a.bridge.ready)
+            assert not a.bridge.enabled
+            pid = w.DWORD()
+            u.GetWindowThreadProcessId(hwnd, c.byref(pid))
+            ui.overlay = Overlay(f"{hwnd}:{pid.value}", a)
+            ui.root.deiconify()
+            ui.root.update()
+            ui.root.focus_force()
+            ui.root.update()
+            for _ in range(10):
+                ui.root.update()
+                if u.GetForegroundWindow() == hwnd:
+                    break
+                u.SetForegroundWindow(hwnd)
+                await asyncio.sleep(0.1)
+            print("target", hwnd, "foreground", u.GetForegroundWindow())
+            ui.enable()
+            await until(lambda: a.bridge.enabled)
+            await b.call(46, dict(message="desktop test"), liveId=live)
+            await until(lambda: received)
+            assert received == [{"kind": "cheer"}]
+            ui.overlay.tick(a.bridge.enabled)
+            assert (
+                u.IsWindowVisible(ui.overlay.animation.window)
+                and u.GetForegroundWindow() == hwnd
+            )
+            ui.panic()
+            assert not u.IsWindowVisible(ui.overlay.animation.window)
+            ui.overlay.close()
+            ui.root.destroy()
+            assert not a.bridge.enabled
+            print("PASS native publisher bind, opt-in cheer and emergency stop")
             for kind in ("audio", "video"):
                 pc.addTransceiver(kind, direction="recvonly")
             await pc.setLocalDescription(await pc.createOffer())
@@ -152,11 +199,13 @@ async def test(port):
             print("PASS broadcast end")
     finally:
         stop.set()
-        await pc.close()
+        await asyncio.wait_for(pc.close(), 10)
+        print("PASS receiver closed")
         if task:
             await asyncio.gather(task, return_exceptions=True)
-        await a.close()
-        await b.close()
+        await asyncio.wait_for(a.close(), 10)
+        await asyncio.wait_for(b.close(), 10)
+        print("PASS clients closed")
 
 
 if __name__ == "__main__":

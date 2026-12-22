@@ -58,7 +58,7 @@ handlers = next(
     if isinstance(node, ast.Assign) and node.targets[0].id == "HANDLERS"
 )
 ids = [key.value for key in handlers.keys]
-assert len(set(ids)) == len(ids) == 81
+assert len(set(ids)) == len(ids) == 88
 assert set(ids) == set(map(int, routes))
 for operation, handler in zip(ids, handlers.values):
     module = handler.value.id

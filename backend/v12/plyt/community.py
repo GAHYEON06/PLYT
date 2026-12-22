@@ -13,15 +13,16 @@ from pathlib import Path
 import shutil
 
 
-def clip(u, x):
+def clip(u, x, share=None):
     check(canclip(u, x), 404, "NOT_FOUND")
     return dict(
         public(x),
         author=person(x["_owner"]),
         thumbnailUrl=grant(
-            u, "clip", Path(x["_path"]) / "thumbnail.jpg", cid=x["clipId"]
+            u, "clip", Path(x["_path"]) / "thumbnail.jpg", cid=x["clipId"], share=share
         ),
         liked=u in x["_likes"],
+        viewCount=x.get("_views", 0),
         likeCount=len(x["_likes"]),
         commentCount=len(x["_comments"]),
     )
@@ -29,7 +30,7 @@ def clip(u, x):
 
 def playback(u, x, share=None):
     return dict(
-        clip=clip(u, x),
+        clip=clip(u, x, share),
         playbackUrl=grant(
             u, "clip", Path(x["_path"]) / "clip.mp4", cid=x["clipId"], share=share
         ),

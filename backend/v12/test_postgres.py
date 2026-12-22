@@ -1,4 +1,4 @@
-"""Run 81 API scenarios on both providers, then restore a populated backup."""
+"""Run 88 API scenarios on both providers, then restore a populated backup."""
 
 import tempfile, os, sys, subprocess
 from pathlib import Path

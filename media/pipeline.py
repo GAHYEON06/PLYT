@@ -231,7 +231,7 @@ def probe(path):
         "-of", "json", str(path)], timeout=30))["streams"]
 
 
-def extract(root, edit, request, start, end):
+def extract(root, edit, request, start, end, compositor=None):
     edit, request = ident(edit), ident(request)
     folder = root / "edits" / edit
     cid = str(uuid.uuid5(uuid.UUID(edit), request))
@@ -264,7 +264,7 @@ def extract(root, edit, request, start, end):
                 raise OSError(28, "Insufficient disk space")
             with tempfile.TemporaryDirectory(prefix="encoding-",dir=root/"clips") as tmp:
                 out = Path(tmp).resolve()
-                result = render(folder, selected, out, start, end)
+                result = render(folder, selected, out, start, end, compositor)
                 result.update(clipId=cid, editId=edit, clientRequestId=request,
                               state="ready", startMs=start, endMs=end)
                 atomic(out/"clip.json",result)
@@ -272,7 +272,7 @@ def extract(root, edit, request, start, end):
             return result
 
 
-def render(folder, rows, out, start, end):
+def render(folder, rows, out, start, end, compositor=None):
     offset = (start - rows[0][1])/1000
     duration = (end-start)/1000
     playlist(out, rows, True)
@@ -285,15 +285,22 @@ def render(folder, rows, out, start, end):
     mp4, jpg = out / "clip.mp4", out / "thumbnail.jpg"
     fps=60 if video.get("r_frame_rate")=="60/1" else 30
     codec=encoders.select(video["width"],video["height"],fps)
+    layer = compositor(folder,out,start,end,video) if compositor else None
+    extra, mapped = [], "0:v:0"
+    if layer:
+        extra = ["-itsoffset",str(offset),"-i",layer.name,"-filter_complex",
+                 f"[1:v]scale={video['width']}:{video['height']}:flags=bilinear[fx];[0:v][fx]overlay=eof_action=repeat[v]"]
+        mapped = "[v]"
     for candidate in dict.fromkeys([codec,encoders.CPU]):
         try:
-            subprocess.run(FF + ["-y","-i",source.name,"-ss",str(offset),"-t",str(duration),
-                "-map","0:v:0","-map","0:a:0?",*encoders.options(candidate,video["height"],fps),
+            subprocess.run(FF + ["-y","-i",source.name,*extra,"-ss",str(offset),"-t",str(duration),
+                "-map",mapped,"-map","0:a:0?",*encoders.options(candidate,video["height"],fps),
                 "-af","asetpts=N/SR/TB+STARTPTS","-c:a","aac","-movflags","+faststart",str(mp4)],
                 cwd=out, check=True, timeout=600)
             break
         except subprocess.CalledProcessError:
             if candidate==encoders.CPU: raise
+    if layer: layer.unlink()
     source.unlink()
     for name, _, _ in rows:
         (out / name).unlink()
@@ -309,7 +316,7 @@ def render(folder, rows, out, start, end):
         "-frames:v","1","-vf","scale=480:-2","-q:v","3",str(jpg)],check=True,timeout=60)
     if probe(jpg)[0]["width"] != 480:
         raise ValueError("Invalid thumbnail")
-    return dict(video="clip.mp4", thumbnail="thumbnail.jpg", durationMs=round(float(v["duration"])*1000))
+    return dict(video="clip.mp4", thumbnail="thumbnail.jpg", effectsApplied=bool(layer), durationMs=round(float(v["duration"])*1000))
 
 
 if __name__ == "__main__":

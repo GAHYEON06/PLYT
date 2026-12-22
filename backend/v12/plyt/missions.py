@@ -1,5 +1,6 @@
 """Versioned mission decisions, results and reaction events."""
 
+from .streams import target
 from .access import live, person
 from .assets import asset
 from .chat import message
@@ -19,13 +20,20 @@ async def dispatch(ctx: RequestContext):
     if operation in (44, 45):
         m = get("missions", params["missionId"])
         live_id = m["liveId"]
-    x = live(user_id, live_id)
+    live(user_id, live_id)
+    missions = [a for a in D["missions"].values() if a["liveId"] == live_id]
+    if operation == 42:
+        return page(missions)
+    sid = target(
+        user_id,
+        live_id,
+        m.get("streamId", live_id) if operation in (44, 45) else body.get("streamId"),
+    )
+    x = live(user_id, sid)
     host = x["publisher"]["userId"]
     room_id = x["roomId"]
     conflict(x["state"] != "ended")
-    missions = [m for m in D["missions"].values() if m["liveId"] == live_id]
-    if operation == 42:
-        return page(missions)
+    missions = [a for a in missions if a.get("streamId", live_id) == sid]
     if operation == 43:
         permit(user_id != host)
         conflict(sum(a["state"] in ("pending", "accepted") for a in missions) < 3)
@@ -38,12 +46,12 @@ async def dispatch(ctx: RequestContext):
             author=person(user_id),
             state="pending",
             version=1,
-            **body
+            **dict(body, streamId=sid)
         )
         m["text"] = text(body, "text", 100)
         D["missions"][m["missionId"]] = m
     if operation in (44, 45):
-        permit(user_id == (host if operation == 44 else m["author"]["userId"]))
+        permit(user_id == host)
         conflict(
             m["version"] == body["version"]
             and m["state"] == ("pending" if operation == 44 else "accepted")
@@ -58,13 +66,14 @@ async def dispatch(ctx: RequestContext):
             slot = "win" if body["result"] == "success" else "lose"
             custom = m.get(slot + "AssetId")
             url = (
-                asset(user_id, custom, slot)
+                asset(m["author"]["userId"], custom, slot)
                 if custom
-                else D["effects"].get(user_id, {}).get(slot)
+                else D["effects"].get(m["author"]["userId"], {}).get(slot)
             )
             effect = dict(
                 liveId=live_id,
                 missionId=m["missionId"],
+                streamId=sid,
                 result=body["result"],
                 effect="ink" if body["result"] == "failure" else "stone",
                 expiresAt=at(3),

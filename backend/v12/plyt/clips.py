@@ -18,7 +18,7 @@ async def dispatch(ctx: RequestContext):
         e = params["editId"]
         obj = get("edits", e)
         permit(obj["_owner"] == user_id)
-        live_id = obj["liveId"]
+        live_id = obj.get("streamId",obj["liveId"])
         x = live(user_id, live_id)
         check(obj["expiresAt"] > at() and x["state"] != "ended", 410, "EDIT_EXPIRED")
         if operation == 54:

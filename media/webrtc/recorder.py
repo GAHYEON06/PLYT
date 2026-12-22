@@ -17,6 +17,8 @@ PIPELINE = Path(__file__).resolve().parents[1] / "pipeline.py"
 class Recorder:
     def __init__(self, root, tracks, fps=30):
         self.fps = fps
+        self.video_ms = None
+        self.video_origin = None
         self.root = root
         # Windows may take several seconds to start the FFmpeg subprocess.
         self.frames = queue.Queue(maxsize=24)
@@ -29,6 +31,10 @@ class Recorder:
         try:
             while not self.closed and self.state != "failed":
                 frame = await track.recv()
+                if track.kind == "video" and frame.pts is not None:
+                    if self.video_origin is None:
+                        self.video_origin = frame.pts
+                    self.video_ms = round((frame.pts-self.video_origin)*frame.time_base*1000)
                 if sys.platform == "win32":
                     # Relay subscriptions are unbuffered. While the encoder is busy,
                     # the relay retains only the newest frame of each track.

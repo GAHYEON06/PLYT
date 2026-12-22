@@ -17,18 +17,24 @@ from plyt.http_api import api
 from plyt.assets import image
 from plyt.media_files import files
 from plyt.websocket import ws_handler
+from plyt import desktop, security
 
 
-def create():
+def create(dist=None):
     app = web.Application(client_max_size=2200000)
+    app.middlewares.append(security.guard)
+    app.on_response_prepare.append(security.headers)
     app.cleanup_ctx.append(lifecycle)
+    app.on_shutdown.append(desktop.shutdown)
     for i, (method, path, _, _) in routes.items():
         app.router.add_route(method, "/api/v1" + path, partial(api, i=int(i)))
     app.router.add_get("/ws/v1", ws_handler)
+    app.router.add_post("/api/v1/desktop/{action}", desktop.control)
+    app.router.add_get("/ws/v1/desktop", desktop.events)
     app.router.add_get("/api/v1/images/{name}.png", image)
     app.router.add_get("/api/v1/files/{token}/{name}", files)
     # Optional built UI. Only the public bundle is served, never the source or data directory.
-    dist = HERE / "dist"
+    dist = dist or HERE / "dist"
     if (dist / "index.html").is_file():
 
         async def index(req):

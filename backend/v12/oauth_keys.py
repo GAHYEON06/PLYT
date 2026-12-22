@@ -57,17 +57,27 @@ def write(provider, pair):
     Path(temp.name).replace(path)
 
 
+def pending_kakao_id():
+    try:
+        pair = json.loads(protect(location("kakao").read_bytes(), False))
+    except (OSError, ValueError):
+        return None
+    if isinstance(pair, list) and len(pair) == 2 and pair[1] == "" and isinstance(pair[0], str) and pair[0]:
+        return pair[0]
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "setup":
         if not sys.stdin.isatty():
             raise SystemExit("Interactive console required")
-        provider = input("Provider (google/kakao): ").strip().lower()
+        provider = sys.argv[2] if sys.argv[2:] in (["google"], ["kakao"]) else input("Provider (google/kakao): ").strip().lower()
         path = location(provider)
-        if path.exists() and input("Replace existing credentials? (yes/no) ") != "yes":
+        saved_id = pending_kakao_id() if provider == "kakao" else None
+        if path.exists() and not saved_id and input("Replace existing credentials? (yes/no) ") != "yes":
             raise SystemExit()
         pair = [
-            getpass.getpass(label).strip()
-            for label in ("Client ID (Kakao REST API key): ", "Client secret: ")
+            saved_id or getpass.getpass("Google Client ID (hidden): " if provider == "google" else "Client ID (Kakao REST API key): ").strip(),
+            getpass.getpass(f"{provider} Client Secret (hidden, press Enter to save): ").strip(),
         ]
         if not all(v and not any(c.isspace() for c in v) for v in pair):
             raise SystemExit("Invalid credentials")
@@ -77,6 +87,8 @@ if __name__ == "__main__":
             read(provider)
         except LookupError:
             status = "NOT CONFIGURED"
+            if provider == "kakao" and pending_kakao_id():
+                status = "REST API KEY SAVED (Client secret required)"
         else:
             status = "CONFIGURED (not verified)"
         print(provider, status, "http://localhost:5218/auth/callback/" + provider)

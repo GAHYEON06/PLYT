@@ -1,12 +1,13 @@
 """Email and OAuth login, session rotation and realtime tickets."""
 
 from .access import me
+from .desktop_bus import disconnect_channel, codes, channels
 from .common import Failure, ack, at, check, digest, secret, uid
 from .config import BASE
 from .context import RequestContext
 from .database import D
 from .rtc import disconnect
-from .runtime import pcs, sockets, throttle, tickets
+from .runtime import pcs, sockets, throttle, tickets, links, rates
 from .users import normalize
 from aiohttp import ClientError
 import asyncio, hashlib, hmac, oauth_flow, re, time
@@ -24,7 +25,21 @@ def session(u, cookies):
     return dict(accessToken=access, expiresIn=900)
 
 
+def retire(key, replacement=None):
+    for t, (owner, _) in list(tickets.items()):
+        if owner == key:
+            tickets.pop(t, None)
+    for t, entry in list(links.items()):
+        if entry[4].get("session") == key:
+            if replacement:
+                entry[4]["session"] = replacement
+            else:
+                links.pop(t, None)
+
+
 async def revoke(key):
+    retire(key)
+    disconnect_channel(key)
     D["sessions"].pop(key, None)
     for ws, (_, s, _) in list(sockets.items()):
         if s == key:
@@ -68,6 +83,9 @@ async def dispatch(ctx: RequestContext):
             and 8 <= len(body["password"]) <= 128
         )
         throttle(("auth", req.remote), 40, 60)
+        login_key = ("login", digest(email), req.remote)
+        if operation == 2:
+            throttle(login_key, 8, 300)
         user_id = D["emails"].get(email)
         if operation == 1:
             check(not user_id, 409, "EMAIL_TAKEN")
@@ -76,16 +94,27 @@ async def dispatch(ctx: RequestContext):
             salt = secret()
         else:
             salt = D["users"].get(user_id, {}).get("_salt", "missing")
-        hashed = (
-            await asyncio.to_thread(
-                hashlib.scrypt,
-                body["password"].encode(),
-                salt=salt.encode(),
-                n=16384,
-                r=8,
-                p=1,
-            )
-        ).hex()
+        legacy = (
+            operation == 2
+            and user_id
+            and D["users"][user_id].get("_hash")
+            and not D["users"][user_id].get("_scryptV")
+        )
+
+        async def derive(salt, old=False):
+            return (
+                await asyncio.to_thread(
+                    hashlib.scrypt,
+                    body["password"].encode(),
+                    salt=salt.encode(),
+                    n=16384 if old else 32768,
+                    maxmem=64 * 1024**2,
+                    r=8,
+                    p=1 if old else 3,
+                )
+            ).hex()
+
+        hashed = await derive(salt, legacy)
         if operation == 1:
             D["emails"][email] = user_id
             D["users"][user_id] = dict(
@@ -96,6 +125,7 @@ async def dispatch(ctx: RequestContext):
                 _joined=at(),
                 _salt=salt,
                 _hash=hashed,
+                _scryptV=2,
             )
         else:
             check(
@@ -104,6 +134,12 @@ async def dispatch(ctx: RequestContext):
                 401,
                 "INVALID_CREDENTIALS",
             )
+            rates.pop(login_key, None)
+            if legacy:
+                salt = secret()
+                D["users"][user_id].update(
+                    _salt=salt, _hash=await derive(salt), _scryptV=2
+                )
         return dict(me=me(user_id), **session(user_id, cookies))
     if operation in (3, 4):
         provider = params["provider"]
@@ -193,12 +229,23 @@ async def dispatch(ctx: RequestContext):
         user_id = D["sessions"][current]["user"]
         updated = session(user_id, cookies)
         fresh = digest(updated["accessToken"])
+        prior = D["sessions"][current]
+        for field in ("_desktop", "_device"):
+            if field in prior:
+                D["sessions"][fresh][field] = prior[field]
+        for code, (end, owner) in list(codes.items()):
+            if owner == current:
+                codes[code] = (end, fresh)
         for ws, (a, k, topics) in list(sockets.items()):
             if k == current:
                 sockets[ws] = (a, fresh, topics)
         for pc in pcs.values():
             if pc["session"] == current:
                 pc["session"] = fresh
+        handle = prior.get("_desktop")
+        if handle in channels:
+            channels[handle].key = fresh
+        retire(current, fresh)
         D["sessions"].pop(current)
         return updated
     if operation == 6:

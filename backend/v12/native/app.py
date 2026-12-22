@@ -3,15 +3,19 @@
 import asyncio, tkinter as tk
 from tkinter import ttk, messagebox
 from media import Capture, Input, sources
+from overlay import Overlay
 from publish import Client
+from bridge import Bridge
+from hotkey import PanicKey
 
 
 class App:
     def __init__(self):
+        self.overlay = None
         self.root = w = tk.Tk()
         w.title("PLYT   |   Windows 방송")
-        w.geometry("690x680")
-        w.minsize(600, 590)
+        w.geometry("710x790")
+        w.minsize(660, 735)
         self.closed = False
         self.client = Client()
         self.task = None
@@ -39,6 +43,15 @@ class App:
             frame, text="로그인 · 방 불러오기", command=lambda: self.run(self.signin)
         )
         self.login.grid(row=3, column=1, sticky="e", pady=4)
+        box = ttk.Frame(frame)
+        box.grid(row=3, column=0, columnspan=2, sticky="w")
+        ttk.Label(box, text="웹 연결 코드").pack(side="left")
+        self.code = ttk.Entry(box, width=14, show="•")
+        self.code.pack(side="left", padx=6)
+        self.pair = ttk.Button(
+            box, text="기기 연결", command=lambda: self.run(self.pair_web)
+        )
+        self.pair.pack(side="left")
         self.room = field(4, "대화방", ttk.Combobox(frame, state="readonly"))
         self.screen = field(
             5, "게임 창 / 모니터", ttk.Combobox(frame, state="readonly")
@@ -99,10 +112,66 @@ class App:
         ttk.Label(
             frame, textvariable=self.message, wraplength=560, foreground="#245dcc"
         ).grid(row=13, columnspan=2, sticky="w", pady=10)
+        bar = ttk.Frame(frame)
+        bar.grid(row=14, columnspan=2, sticky="ew")
+        self.control = tk.StringVar(value="효과 수신 꺼짐")
+        ttk.Label(bar, textvariable=self.control).pack(side="left")
+        self.allow = ttk.Button(
+            bar, text="게임 창 효과 허용", command=self.enable, state="disabled"
+        )
+        self.allow.pack(side="right")
+        self.panic_button = tk.Button(
+            bar, text="긴급 중지 (F8)", bg="#ab2941", fg="white", command=self.panic
+        )
+        self.panic_button.pack(side="right", padx=8)
+        self.last = tk.StringVar()
+        ttk.Label(frame, textvariable=self.last).grid(row=15, columnspan=2, sticky="w")
+        w.bind("<F8>", lambda _: self.panic())
         w.protocol("WM_DELETE_WINDOW", self.quit)
+
+    def effect(self, p):
+        if self.overlay:
+            self.overlay.receive(p)
+        label = {
+            "cheer": "응원",
+            "ink": "먹물",
+            "stone": "돌",
+            "custom": "커스텀",
+            "stroke": "그림",
+            "clear": "그림 초기화",
+            "remove": "그림 삭제",
+        }
+        self.last.set("최근 수신 · " + label[p["kind"]])
+
+    def enable(self):
+        if not self.overlay:
+            return
+        if self.client.bridge:
+            self.client.bridge.enable()
+
+    def panic(self):
+        if self.overlay:
+            self.overlay.clear()
+        if self.client.bridge:
+            self.client.bridge.stop()
+        self.last.set("효과 수신을 중지했습니다.")
+
+    async def pair_web(self):
+        code = self.code.get().strip()
+        self.code.delete(0, "end")
+        if not code:
+            raise ValueError("웹에서 발급한 연결 코드를 입력하세요.")
+        try:
+            await Bridge(self.client, self.effect).connect(code)
+        except RuntimeError:
+            raise ValueError(
+                "코드가 만료됐거나 올바르지 않습니다. 웹에서 다시 발급하세요."
+            )
+        await self.signin()
 
     def quit(self):
         self.closed = True
+        self.panic()
         self.stop.set()
         self.root.withdraw()
 
@@ -112,6 +181,7 @@ class App:
 
         async def action():
             self.stop.clear()
+            self.pair.configure(state="disabled")
             for b in (self.start, self.login, self.refresh):
                 b.configure(state="disabled")
             for box in (self.room, self.screen, self.audio, self.mic, self.quality):
@@ -121,6 +191,8 @@ class App:
             except Exception as e:
                 self.message.set(str(e) or "서버와 장치 연결을 확인해 주세요.")
             finally:
+                if not self.client.token:
+                    self.pair.configure(state="normal")
                 self.active = []
                 self.end.configure(state="disabled")
                 for b in (self.start, self.login, self.refresh):
@@ -153,9 +225,19 @@ class App:
             await self.client.call(
                 2, dict(email=self.email.get().strip(), password=password)
             )
+        if not self.client.bridge:
+            await Bridge(self.client, self.effect).connect()
+        if self.client.bridge:
+            self.pair.configure(state="disabled")
+            self.code.configure(state="disabled")
             self.email.configure(state="disabled")
             self.password.configure(state="disabled")
             self.login.configure(text="방 목록 새로고침")
+        me = await self.client.call(7)
+        self.email.configure(state="normal")
+        self.email.delete(0, "end")
+        self.email.insert(0, me["email"])
+        self.email.configure(state="disabled")
         self.rooms = []
         cursor = None
         while True:
@@ -220,14 +302,85 @@ class App:
             )
             self.message.set(f"{text}   ·   {room['title']}   {levels}")
 
-        await self.client.publish(room["roomId"], source, self.stop, status)
+        try:
+            if mode == "window":
+                try:
+                    self.overlay = Overlay(key, self.client)
+                except OSError:
+                    self.last.set("효과 창을 만들 수 없습니다.")
+            else:
+                self.last.set("게임 창 송출에서만 효과를 허용할 수 있습니다.")
+            await self.client.publish(room["roomId"], source, self.stop, status)
+        finally:
+            if self.overlay:
+                self.overlay.close()
+                self.overlay = None
         self.message.set("방송이 종료되었습니다.")
 
     async def main(self, smoke=False):
+        key = PanicKey()
+        if key.available:
+            self.panic_button.configure(text="긴급 중지 · Ctrl+Alt+F8")
+        else:
+            self.last.set(
+                "전역 단축키 사용 불가 · 앱에서 F8 또는 긴급 중지 버튼을 사용하세요."
+            )
+        try:
+            await self.loop(smoke, key)
+        finally:
+            key.close()
+
+    async def loop(self, smoke, key):
         self.run(self.scan)
         while not self.closed:
+            if key.pressed.is_set():
+                key.pressed.clear()
+                self.panic()
             self.root.update()
             self.update_levels()
+            bridge = self.client.bridge
+            if self.overlay:
+                try:
+                    self.overlay.tick(
+                        bridge
+                        and bridge.enabled
+                        and bridge.online
+                        and not bridge.revoked
+                        and not self.stop.is_set()
+                    )
+                except Exception as error:
+                    self.panic()
+                    self.overlay.close()
+                    self.overlay = None
+                    self.last.set(f"효과 중지 · {error}")
+            if bridge:
+                if bridge.revoked:
+                    self.stop.set()
+                    self.control.set("기기 해제됨 · 다시 연결하세요")
+                    if not self.task or self.task.done():
+                        await self.client.close()
+                        self.client = Client()
+                        self.rooms = []
+                        self.room.set("")
+                        self.last.set("")
+                        self.allow.configure(state="disabled")
+                        self.room.configure(values=[])
+                        for field in (self.email, self.password, self.pair, self.code):
+                            field.configure(state="normal")
+                        self.email.delete(0, "end")
+                        self.login.configure(text="로그인 · 방 불러오기")
+                else:
+                    state = "연결됨" if bridge.online else "재연결 중"
+                    self.control.set(
+                        f"{bridge.device[:8]} · {state} · 효과 {'켜짐' if bridge.enabled else '꺼짐'} · {bridge.received}건"
+                    )
+                    self.allow.configure(
+                        state=(
+                            "normal"
+                            if self.overlay and bridge.ready and not bridge.allowed
+                            else "disabled"
+                        )
+                    )
             if smoke and self.task.done():
                 assert self.mic.current() == 0 and self.audio.current() == 0
                 self.quit()

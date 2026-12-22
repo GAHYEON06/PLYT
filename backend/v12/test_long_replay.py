@@ -93,6 +93,9 @@ async def run(folder, port, seconds, output, worker):
                     26, dict(decision="accept"), invitationId=inv["invitationId"]
                 )
         live = (await host.call(34, roomId=room))["liveId"]
+        if output is None:
+            from test_multi_recording import run_pair
+            return await run_pair(host, b, c, live, read, seconds)
         root = folder / live / "live"
         pc.addTrack(Pattern())
         pc.addTrack(AudioStreamTrack())
@@ -216,9 +219,10 @@ if __name__ == "__main__":
             ),
         )
         try:
-            asyncio.run(
-                run(Path(folder), port, int(sys.argv[1]), Path(sys.argv[2]), proc)
-            )
+            multi = sys.argv[1] == "--multi"
+            seconds = int(sys.argv[2] if multi else sys.argv[1])
+            output = None if multi else Path(sys.argv[2])
+            asyncio.run(run(Path(folder), port, seconds, output, proc))
         finally:
             proc.stdin.close()
             proc.wait(40)

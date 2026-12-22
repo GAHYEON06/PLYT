@@ -18,6 +18,7 @@ from .common import (
 from .config import BASE
 from .context import RequestContext
 from .database import D, get
+from .streams import active, session
 from .events import emit, online
 from .notifications import notify
 from .rtc import disconnect
@@ -32,6 +33,14 @@ def invite(u, o, v=None):
         person(v)
         permit(not blocked(u, v) and v not in o["_members"])
         x["recipientId"] = v
+        for old in D["invites"].values():
+            if (
+                old["roomId"] == o["roomId"]
+                and old.get("recipientId") == v
+                and old["status"] == "pending"
+                and old["expiresAt"] > at()
+            ):
+                return public(old)
         notify(v, "roomInvite", i, u)
     else:
         token = secret()
@@ -93,7 +102,7 @@ async def dispatch(ctx: RequestContext):
         return dict(
             room=public(o), invitations=[invite(user_id, o, a) for a in candidates]
         )
-    if operation == 25:
+    if operation in (25, 83):
         x = next(
             (
                 x
@@ -103,6 +112,21 @@ async def dispatch(ctx: RequestContext):
             None,
         )
         check(x, 410, "INVITE_EXPIRED")
+        if operation == 83:
+            o = get("rooms", x["roomId"])
+            check(
+                "_deleted" not in o
+                and x["expiresAt"] > at()
+                and x["status"] == "pending",
+                410,
+                "INVITE_EXPIRED",
+            )
+            permit(not blocked(user_id, o["ownerId"]))
+            return dict(
+                title=o["title"],
+                memberCount=len(o["_members"]),
+                expiresAt=x["expiresAt"],
+            )
         return join(user_id, x)
     if operation in (26, 27):
         x = get("invites", params["invitationId"])
@@ -127,6 +151,18 @@ async def dispatch(ctx: RequestContext):
         o = room(user_id, room_id)
         members = o["_members"]
         owner = o["ownerId"] == user_id
+        if operation == 85:
+            permit(owner)
+            rows = [
+                public(v)
+                for v in D["invites"].values()
+                if v["roomId"] == room_id
+                and v.get("recipientId")
+                and v["status"] == "pending"
+                and v["expiresAt"] > at()
+            ]
+            result = page(sorted(rows, key=lambda v: v["expiresAt"], reverse=True))
+            return {k: v for k, v in result.items() if v is not None}
         if operation == 15:
             return public(o)
         if operation == 22:
@@ -165,7 +201,10 @@ async def dispatch(ctx: RequestContext):
             if o.get("liveId"):
                 conflict(
                     operation != 19
-                    and D["lives"][o["liveId"]]["publisher"]["userId"] != target
+                    and all(
+                        D["lives"][s]["publisher"]["userId"] != target
+                        for s in active(o["liveId"])
+                    )
                 )
             if operation == 19 or len(members) == 1:
                 o.update(_deleted=at(), restoreUntil=at(604800))
@@ -201,7 +240,7 @@ async def dispatch(ctx: RequestContext):
             del members[target]
             o["memberCount"] = len(members)
             for cid, z in list(pcs.items()):
-                if z["u"] == target and z["l"] == o.get("liveId"):
+                if z["u"] == target and session(z["l"]) == o.get("liveId"):
                     await disconnect(cid)
             return (
                 ack

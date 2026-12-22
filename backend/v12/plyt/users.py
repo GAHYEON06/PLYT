@@ -8,9 +8,11 @@ from .database import D
 import unicodedata
 
 
-def normalize(name, u=None):
+def normalize(name, u=None, probe=False):
     name = unicodedata.normalize("NFC", name.strip())
     check(2 <= len(name) <= 20)
+    if probe:
+        return not any(x["name"] == name and k != u for k, x in D["users"].items())
     check(
         not any(x["name"] == name and k != u for k, x in D["users"].items()),
         409,
@@ -23,6 +25,8 @@ async def dispatch(ctx: RequestContext):
     operation = ctx.operation
     user_id = ctx.user
     body = ctx.body
+    if operation == 82:
+        return dict(available=normalize(body["name"], user_id, probe=True))
     if operation == 7:
         return me(user_id)
     if operation == 80:

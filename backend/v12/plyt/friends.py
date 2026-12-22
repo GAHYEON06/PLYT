@@ -6,6 +6,7 @@ from .config import BASE
 from .context import RequestContext
 from .database import D, get
 from .events import online
+from .streams import snapshot
 from .notifications import notify
 
 
@@ -22,6 +23,10 @@ async def dispatch(ctx: RequestContext):
             return dict(
                 user=person(target_id),
                 bio=D["users"][target_id]["bio"],
+                totalViews=sum(
+                    clip.get("_views", 0) for clip in D["clips"].values()
+                    if clip["_owner"] == target_id and clip["visibility"] == "public"
+                ),
                 followerCount=sum(follows(a, target_id) for a in D["users"]),
                 followingCount=sum(follows(target_id, a) for a in D["users"]),
                 following=follows(user_id, target_id),
@@ -62,13 +67,13 @@ async def dispatch(ctx: RequestContext):
 
         def friend(a):
             x = dict(user=person(a), online=online(a))
-            for z in D["lives"].values():
+            for sid, z in D["lives"].items():
                 if (
                     z["publisher"]["userId"] == a
                     and z["state"] == "live"
                     and member(user_id, z["roomId"])
                 ):
-                    x["live"] = public(z)
+                    x.update(live=snapshot(z["liveId"]), streamId=sid)
             return x
 
         return page(friend(a) for a in D["users"] if mutual(user_id, a))

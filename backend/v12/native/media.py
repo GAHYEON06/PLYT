@@ -208,6 +208,10 @@ class Capture:
             return
         height, fps = PROFILES[self.profile]
         self.inputs[0].fps = fps
+        # The audio/video clock deliberately trails capture by 100 ms.
+        # Retain enough frames for that interval plus scheduling jitter.
+        if fps == 60:
+            self.inputs[0].frames = deque(maxlen=9)
         for i in self.inputs:
             i.task = asyncio.create_task(i.read())
         try:

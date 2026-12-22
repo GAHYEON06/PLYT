@@ -149,6 +149,12 @@
   true,
   "200"
  ],
+ "85": [
+  "GET",
+  "/rooms/{roomId}/invitations",
+  false,
+  "200"
+ ],
  "25": [
   "POST",
   "/invites/accept",
@@ -483,6 +489,42 @@
   "POST",
   "/realtime/tickets",
   false,
+  "200"
+ ],
+ "82": [
+  "POST",
+  "/auth/names/check",
+  false,
+  "200"
+ ],
+ "83": [
+  "POST",
+  "/invites/preview",
+  false,
+  "200"
+ ],
+ "84": [
+  "GET",
+  "/search",
+  false,
+  "200"
+ ],
+ "86": [
+  "POST",
+  "/lives/{liveId}/streams",
+  true,
+  "201"
+ ],
+ "87": [
+  "DELETE",
+  "/lives/{liveId}/streams/{streamId}",
+  true,
+  "200"
+ ],
+ "88": [
+  "PATCH",
+  "/me/effects/{slot}",
+  true,
   "200"
  ]
 }

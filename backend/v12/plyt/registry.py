@@ -21,6 +21,13 @@ from . import (
 )
 
 HANDLERS = {
+    82: users.dispatch,
+    83: rooms.dispatch,
+    84: home.dispatch,
+    85: rooms.dispatch,
+    86: live.dispatch,
+    87: live.dispatch,
+    88: assets.dispatch,
     1: auth.dispatch,  # POST /auth/register
     2: auth.dispatch,  # POST /auth/login
     3: auth.dispatch,  # POST /auth/oauth/{provider}/start
