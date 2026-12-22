@@ -17,6 +17,7 @@ def session(u, cookies):
     access, refresh = secret(), secret()
     cookies.append(refresh)
     D["sessions"][digest(access)] = dict(
+        authenticatedAt=time.time(),
         user=u,
         until=time.time() + 900,
         refresh=digest(refresh),
@@ -230,6 +231,7 @@ async def dispatch(ctx: RequestContext):
         updated = session(user_id, cookies)
         fresh = digest(updated["accessToken"])
         prior = D["sessions"][current]
+        D["sessions"][fresh]["authenticatedAt"] = prior.get("authenticatedAt", 0)
         for field in ("_desktop", "_device"):
             if field in prior:
                 D["sessions"][fresh][field] = prior[field]
@@ -248,6 +250,39 @@ async def dispatch(ctx: RequestContext):
         retire(current, fresh)
         D["sessions"].pop(current)
         return updated
+    if operation == 90:
+        user = ctx.user
+        current = D["sessions"][key]
+        check(body["confirmUserId"] == user and
+              current["refresh"] == digest(req.cookies.get("plyt", "")) and
+              time.time() - current.get("authenticatedAt", 0) < 300,
+              403, "REAUTH_REQUIRED")
+        check(not any(room["ownerId"] == user and "_deleted" not in room
+                      for room in D["rooms"].values()), 409, "TRANSFER_ROOMS")
+        check(not any(s["publisher"]["userId"] == user and s["state"] != "ended"
+                      for s in D["lives"].values()), 409, "LIVE_EXISTS")
+        for other, session_data in list(D["sessions"].items()):
+            if session_data["user"] == user:
+                await revoke(other)
+        for table in ("emails", "identities"):
+            for identifier, owner in list(D[table].items()):
+                if owner == user:
+                    del D[table][identifier]
+        for code, link in list(D["friendLinks"].items()):
+            if link[0] == user:
+                del D["friendLinks"][code]
+        for edge in list(D["follow"]):
+            if user in edge.split("/"):
+                del D["follow"][edge]
+        for room in D["rooms"].values():
+            room["_members"].pop(user, None)
+            room["memberCount"] = len(room["_members"])
+        for clip in D["clips"].values():
+            if clip["_owner"] == user:
+                clip.update(visibility="private", _roomShared=False)
+        D["users"][user] = dict(userId=user, name="탈퇴한 사용자", bio="", _closed=at())
+        cookies.append("")
+        return ack
     if operation == 6:
         await revoke(key)
         cookies.append("")

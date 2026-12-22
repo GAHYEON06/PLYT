@@ -157,6 +157,11 @@ async def dispatch(ctx: RequestContext):
             return page(m for m in msgs if m["seq"] > int(query["afterSeq"]))
         res = page(reversed(msgs))
         res["items"].reverse()
+        participants = (D["rooms"][x["room"]]["_members"] if "room" in x else x["users"])
+        res["readers"] = [
+            dict(userId=u, lastReadSeq=seq)
+            for u, seq in x.get("reads", {}).items() if u in participants and u != user_id
+        ]
         return res
     if operation == 32:
         return message(

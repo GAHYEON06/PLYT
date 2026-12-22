@@ -28,7 +28,8 @@
     "exception": "이메일 중복 / 비밀번호 규칙 미충족",
     "contracts": [
       "HTTP-001",
-      "HTTP-082"
+      "HTTP-082",
+      "HTTP-090"
     ]
   },
   {

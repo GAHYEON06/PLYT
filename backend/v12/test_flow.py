@@ -61,7 +61,7 @@ async def run():
             if i == 52 and "offset" in params:
                 url += "?offsetMs=" + str(params["offset"])
             if i == 84:
-                url += "?type=friends&q=test"
+                url += "?type=" + params.get("kind","friends") + "&q=test"
             if i == 74:
                 url += "?direction=following"
             async with client.request(
@@ -181,6 +181,7 @@ async def run():
         await call(33, dict(lastReadSeq=1), **c)
         await ws.close()
         token = a["accessToken"]
+        assert (await call(31, **c))["readers"] == [dict(userId=B, lastReadSeq=1)]
         l = {"liveId": (await call(34, **r))["liveId"]}
         await call(35, **l)
         await call(36, **l)
@@ -333,6 +334,15 @@ async def run():
         assert {x["codec_type"] for x in media} == {"video", "audio"}
         await call(62, expected=403, **h)
         await call(59, dict(visibility="public"), **h)
+        original = token
+        token = a["accessToken"]
+        await call(84, kind="clips")
+        await call(84, kind="clips")
+        assert not (await call(8))["trendingClips"]
+        token = b["accessToken"]
+        await call(84, kind="clips")
+        assert (await call(8))["trendingClips"] == ["test"]
+        token = original
         await call(61, h, **r)
         link = await call(62, **h)
         await call(64, dict(token=link["url"].split("=")[-1]))
@@ -359,6 +369,7 @@ async def run():
         await call(71, commentId=k["commentId"])
         await call(79, userId=B)
         await call(60, **h)
+        assert not (await call(8))["trendingClips"]
         assert (await call(78, userId=author_id))["totalViews"] == 0
         async with client.get(path) as response:
             assert response.status == 404
@@ -388,8 +399,17 @@ async def run():
         await call(73, dict(blocked=True), userId=B)
         await call(6)
         await call(2, dict(email=reg("a")["email"], password=reg("a")["password"]))
-        assert seen == set(range(1, 90))
-        print("PASS", len(seen), "missing", set(range(1, 90)) - seen)
+        fresh = await call(1, reg("withdraw"))
+        token = fresh["accessToken"]
+        who = fresh["me"]["user"]["userId"]
+        await call(90, dict(confirmUserId=who), expected=403)
+        refresh = next(c.value for c in client.session.cookie_jar if c.key == "plyt")
+        client.session.headers["Cookie"] = "plyt=" + refresh
+        await call(90, dict(confirmUserId=A), expected=403)
+        await call(90, dict(confirmUserId=who))
+        await call(7, expected=401)
+        assert seen == set(range(1, 91))
+        print("PASS", len(seen), "missing", set(range(1, 91)) - seen)
 
 
 try:

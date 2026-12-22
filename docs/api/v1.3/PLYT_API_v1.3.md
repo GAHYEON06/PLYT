@@ -3,7 +3,7 @@
 ## 개정 요약
 
 
-와이어프레임 기반 구현 계약 개정안 · HTTP 89개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개
+와이어프레임 기반 구현 계약 개정안 · HTTP 90개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개
 
 [피그마 원본](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/?node-id=0-1) · [기획 원본](https://app.notion.com/p/42af1c90640a800c932be3a3d8c781d0)
 
@@ -88,6 +88,7 @@ HTTP-086 | 신규 | 추가 송출 등록 | 멤버 · 진행 중인 세션에 사
 HTTP-087 | 신규 | 내 송출 종료 | 해당 송출자 · 본인 스트림만 제거. 다른 송출·수신 유지. 마지막이면 세션 종료. 같은 키 재시도는 최초 응답 재사용. 세션 상태 검사와 변경은 동일 트랜잭션에서 수행.
 HTTP-088 | 신규 | 효과 개별 변경 | 회원 · cheer·win·lose 중 한 슬롯만 변경. 승인된 본인 이미지의 용도가 일치해야 함. reset=true로 기본값 복원. 나머지 두 슬롯 유지.
 HTTP-089 | 신규 | 계정 신고 접수 | 회원 · 본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.
+HTTP-090 | 신규 | 회원 탈퇴 | 회원 · 로그인 후 5분 내 본인 확인. 현재 세션 쿠키 필요. 방장 위임 및 송출 종료 후 계정 비활성화. 기존 대화 기록 유지.
 
 
 
@@ -296,7 +297,7 @@ QA-27 | stream.updated 누락 뒤 높은 revision 수신 | 035 재조회 후 중
 8 | 55 | 친구 목록 시청하기 | SOCIAL-01, LIVE-05 | HTTP-075, HTTP-035, HTTP-036, HTTP-038, HTTP-081
 9 | 56 | 내 프로필 → 프로필 수정 | SOCIAL-04, CLIP-04 | HTTP-007, HTTP-047, HTTP-048, HTTP-080, HTTP-058, HTTP-082
 9 | 57 | 설정 → 커스텀 이미지 | INTER-04 | HTTP-047, HTTP-048, HTTP-049, HTTP-050, HTTP-088
-9 | 공통 | 계정·알림 설정 메뉴 | LOGIN-01, HOME-04 | HTTP-006, HTTP-007, HTTP-012, HTTP-013
+9 | 공통 | 계정·알림 설정 메뉴 | LOGIN-01, HOME-04 | HTTP-006, HTTP-007, HTTP-012, HTTP-013, HTTP-090
 4 | 보류 | 미션 중 방해 | INTER-06 | 없음
 
 
@@ -307,7 +308,7 @@ QA-27 | stream.updated 누락 뒤 높은 revision 수신 | 035 재조회 후 중
 기능 | 이름 | 동작 | 연동 ID
 ---|---|---|---
 LOGIN-01 | 일반 로그인 | 이메일 사용자 조회 → 비밀번호 → 토큰발급 → 로그인 | HTTP-002, HTTP-005, HTTP-006, HTTP-007
-LOGIN-02 | 일반 회원가입 | 프로필 설정 후 최종 가입 요청. 이름 중복 검사 후 저장 | HTTP-001, HTTP-082
+LOGIN-02 | 일반 회원가입 | 프로필 설정 후 최종 가입 요청. 이름 중복 검사 후 저장 | HTTP-001, HTTP-082, HTTP-090
 LOGIN-03 | 카카오 로그인 | 카카오 인증 → 사용자 정보 조회 → 기존 회원이면 로그인, 없으면 회원가입 후 로그인 → 토큰 발급 | HTTP-003, HTTP-004, HTTP-005
 LOGIN-04 | 구글 로그인 | 구글 인증 → 사용자 정보 조회 → 기존 회원이면 로그인, 없으면 회원가입 후 로그인 → 토큰발급 | HTTP-003, HTTP-004, HTTP-005
 HOME-01 | 현재 라이브 중인 친구 | 홈에서 방 멤버인 맞팔 친구의 진행 중 송출 표시 | HTTP-008, HTTP-009, HTTP-084
@@ -688,7 +689,12 @@ path | provider | 필수 | string kakao/google
 관련 기능　HOME-01, HOME-02, HOME-03, HOME-04
 
 
-**성공 200**　`{ liveFriends Live[], recentRooms Room[], followingClips Clip[], unreadCount integer minimum=0 }`
+위치 | 이름 | 필수 | 형식
+---|---|---|---
+query | layout | 선택 | string desktop
+
+
+**성공 200**　`{ liveFriends Live[], recentRooms Room[], followingClips Clip[], unreadCount integer minimum=0, trendingClips? string[], creatorLinks? Record<string, string>, liveRooms? Record<string, string> }`
 
 ~~~json
 {
@@ -1904,7 +1910,7 @@ query | files | 선택 | string 0/1
 query | fileId | 선택 | string uuid
 
 
-**성공 200**　`{ items Message[], nextCursor string } 또는 { content string byte }`
+**성공 200**　`{ items Message[], nextCursor string, readers? { userId string uuid, lastReadSeq integer minimum=0 }[] } 또는 { content string byte }`
 
 ~~~json
 {
@@ -4855,6 +4861,51 @@ path | userId | 필수 | string uuid
 503 | UNAVAILABLE
 401 | UNAUTHORIZED
 404 | NOT_FOUND
+
+
+
+## HTTP-090 · 회원 탈퇴
+
+**신규**　`DELETE /api/v1/auth/account`
+
+회원 · 로그인 후 5분 내 본인 확인. 현재 세션 쿠키 필요. 방장 위임 및 송출 종료 후 계정 비활성화. 기존 대화 기록 유지.
+
+관련 기능　LOGIN-02
+
+
+**요청 본문**　application/json 필수
+
+필드명 뒤 ?는 선택 입력이다.
+
+`{ confirmUserId string uuid }`
+
+~~~json
+{
+  "confirmUserId": "00000000-0000-4000-8000-000000000913"
+}
+~~~
+
+**성공 200**　`Ack`
+
+~~~json
+{
+  "requestId": "00000000-0000-4000-8000-000000000913",
+  "ok": true,
+  "data": {
+    "done": true
+  }
+}
+~~~
+
+오류 | 코드
+---|---
+400 | INVALID_INPUT
+429 | RATE_LIMITED
+500 | INTERNAL_ERROR
+503 | UNAVAILABLE
+401 | UNAUTHORIZED
+403 | REAUTH_REQUIRED
+409 | TRANSFER_ROOMS / LIVE_EXISTS
 
 
 

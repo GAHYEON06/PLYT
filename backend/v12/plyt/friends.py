@@ -23,6 +23,8 @@ async def dispatch(ctx: RequestContext):
         reports = D["users"][user_id].setdefault("_reports", {})
         reports[target_id] = dict(reason=body["reason"], detail=body["detail"], submittedAt=at())
         return dict(received=True)
+    if operation == 72:
+        check(not get("users", target_id).get("_closed"), 404, "NOT_FOUND")
     if operation in (72, 73, 78):
         person(target_id)
         if operation == 78:

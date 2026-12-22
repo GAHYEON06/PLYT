@@ -5,7 +5,12 @@ import contextlib, importlib.metadata, json, os, shutil, socket, subprocess, sys
 import msvcrt
 
 HERE = Path(__file__).resolve().parent
-FRONT = HERE.parents[2] / "PLYT-front" / "frontend"
+# Support a sibling front checkout or a backend worktree inside the web repository.
+default_front = HERE.parents[2] / "PLYT-front" / "frontend"
+nested_front = HERE.parents[2] / "frontend"
+if not default_front.is_dir() and (nested_front / "src/routes.json").is_file():
+    default_front = nested_front
+FRONT = Path(os.environ.get("PLYT_FRONTEND", default_front)).resolve()
 HOME = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PLYT"
 ROOT = Path(os.environ.get("PLYT_DATA", HOME / "v12")).resolve()
 CONTROL = ROOT / ".runtime"

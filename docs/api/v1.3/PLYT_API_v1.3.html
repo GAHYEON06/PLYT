@@ -1,4 +1,4 @@
-<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PLYT API v1.3</title><style>*{box-sizing:border-box}body{font:15px/1.72 system-ui,sans-serif;color:#202944;background:#f1f4f8;margin:0}header{background:#141828;color:white;padding:26px 5%}header b{font-size:27px;color:#efff76}main,nav{max-width:1150px;margin:auto;padding:12px}nav{position:sticky;top:0;background:#f1f4f8;display:flex;gap:8px;flex-wrap:wrap}input,select,button{padding:10px;border:1px solid #ccd3df;border-radius:8px;background:white;font:inherit}input{flex:1}details{background:white;margin:8px 0;padding:12px 18px;border-radius:10px;scroll-margin-top:135px}summary,button{cursor:pointer;font-weight:bold}summary span{font:13px monospace;color:#385ea0;margin-right:12px}section{overflow:auto}pre{padding:16px;background:#171f33;color:#bbf0e0;border-radius:8px;overflow:auto}code{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top;text-align:left}th{background:#eef2fb}td:first-child{white-space:nowrap;color:#355aac}h2{font-size:20px}a{color:#315ca8} @media print{nav{display:none}}</style><header><b>PLYT　/　API v1.3</b>　구현 계약 개정안<br>HTTP 89　·　WebSocket 30　·　기능 41　·　화면 전환 57</header><nav><input id=q placeholder="번호, 경로, 이벤트, 필드 검색"><select id=g><option value="">전체</option><option>안내</option><option>HTTP</option><option>WS</option><option>모델</option></select><button id=expand>결과 펼치기</button><button id=fold>접기</button></nav><main><details id="start" data-g="안내" open><summary><span>안내</span>개정 요약</summary><section><p>와이어프레임 기반 구현 계약 개정안 · HTTP 89개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개</p>
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PLYT API v1.3</title><style>*{box-sizing:border-box}body{font:15px/1.72 system-ui,sans-serif;color:#202944;background:#f1f4f8;margin:0}header{background:#141828;color:white;padding:26px 5%}header b{font-size:27px;color:#efff76}main,nav{max-width:1150px;margin:auto;padding:12px}nav{position:sticky;top:0;background:#f1f4f8;display:flex;gap:8px;flex-wrap:wrap}input,select,button{padding:10px;border:1px solid #ccd3df;border-radius:8px;background:white;font:inherit}input{flex:1}details{background:white;margin:8px 0;padding:12px 18px;border-radius:10px;scroll-margin-top:135px}summary,button{cursor:pointer;font-weight:bold}summary span{font:13px monospace;color:#385ea0;margin-right:12px}section{overflow:auto}pre{padding:16px;background:#171f33;color:#bbf0e0;border-radius:8px;overflow:auto}code{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top;text-align:left}th{background:#eef2fb}td:first-child{white-space:nowrap;color:#355aac}h2{font-size:20px}a{color:#315ca8} @media print{nav{display:none}}</style><header><b>PLYT　/　API v1.3</b>　구현 계약 개정안<br>HTTP 90　·　WebSocket 30　·　기능 41　·　화면 전환 57</header><nav><input id=q placeholder="번호, 경로, 이벤트, 필드 검색"><select id=g><option value="">전체</option><option>안내</option><option>HTTP</option><option>WS</option><option>모델</option></select><button id=expand>결과 펼치기</button><button id=fold>접기</button></nav><main><details id="start" data-g="안내" open><summary><span>안내</span>개정 요약</summary><section><p>와이어프레임 기반 구현 계약 개정안 · HTTP 90개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개</p>
 <p><a href="https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/?node-id=0-1">피그마 원본</a> · <a href="https://app.notion.com/p/42af1c90640a800c932be3a3d8c781d0">기획 원본</a></p>
 <p>서버 적용 전 검토본이다. 경로는 /api/v1과 /ws/v1을 유지한다. 기능 ID는 기존 41개를 사용하며 신규 경로는 082~089이다. 이전 문서의 화면 설명과 충돌할 때는 이 문서의 v1.3 변경 규칙을 적용한다. 각 예시는 독립적인 형식 예시다.</p>
 <h2>핵심 변경과 호환성</h2>
@@ -297,6 +297,12 @@
   <td>신규</td>
   <td>계정 신고 접수</td>
   <td>회원 · 본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.</td>
+</tr>
+<tr>
+  <td>HTTP-090</td>
+  <td>신규</td>
+  <td>회원 탈퇴</td>
+  <td>회원 · 로그인 후 5분 내 본인 확인. 현재 세션 쿠키 필요. 방장 위임 및 송출 종료 후 계정 비활성화. 기존 대화 기록 유지.</td>
 </tr>
 </tbody>
 </table>
@@ -1137,7 +1143,7 @@
   <td>공통</td>
   <td>계정·알림 설정 메뉴</td>
   <td>LOGIN-01, HOME-04</td>
-  <td>HTTP-006, HTTP-007, HTTP-012, HTTP-013</td>
+  <td>HTTP-006, HTTP-007, HTTP-012, HTTP-013, HTTP-090</td>
 </tr>
 <tr>
   <td>4</td>
@@ -1168,7 +1174,7 @@
   <td>LOGIN-02</td>
   <td>일반 회원가입</td>
   <td>프로필 설정 후 최종 가입 요청. 이름 중복 검사 후 저장</td>
-  <td>HTTP-001, HTTP-082</td>
+  <td>HTTP-001, HTTP-082, HTTP-090</td>
 </tr>
 <tr>
   <td>LOGIN-03</td>
@@ -1827,7 +1833,25 @@
 </section></details><details id="HTTP-008" data-g="HTTP"><summary><span>HTTP</span>HTTP-008 · 홈요약</summary><section><p><strong>변경</strong>　<code>GET /api/v1/home</code></p>
 <p>회원 · 각 목록 최대 5개. recentRooms는 대화 바로가기, followingClips는 공개 클립 미리보기, unreadCount는 알림 수. liveFriends가 비면 숨김. 방송 시작은 그룹 방에서만 노출 홈의 기본 화면은 친구 라이브·최근 방·새 클립. 066은 커뮤니티 탭. 최근 대화방에 lastMessage와 unreadCount 포함.</p>
 <p>관련 기능　HOME-01, HOME-02, HOME-03, HOME-04</p>
-<p><strong>성공 200</strong>　<code>{ liveFriends Live[], recentRooms Room[], followingClips Clip[], unreadCount integer minimum=0 }</code></p>
+<table>
+<thead>
+<tr>
+  <th>위치</th>
+  <th>이름</th>
+  <th>필수</th>
+  <th>형식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>query</td>
+  <td>layout</td>
+  <td>선택</td>
+  <td>string desktop</td>
+</tr>
+</tbody>
+</table>
+<p><strong>성공 200</strong>　<code>{ liveFriends Live[], recentRooms Room[], followingClips Clip[], unreadCount integer minimum=0, trendingClips? string[], creatorLinks? Record&lt;string, string&gt;, liveRooms? Record&lt;string, string&gt; }</code></p>
 <pre><code class="language-json">{
   &quot;requestId&quot;: &quot;00000000-0000-4000-8000-000000000950&quot;,
   &quot;data&quot;: {
@@ -3803,7 +3827,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>성공 200</strong>　<code>{ items Message[], nextCursor string } 또는 { content string byte }</code></p>
+<p><strong>성공 200</strong>　<code>{ items Message[], nextCursor string, readers? { userId string uuid, lastReadSeq integer minimum=0 }[] } 또는 { content string byte }</code></p>
 <pre><code class="language-json">{
   &quot;requestId&quot;: &quot;00000000-0000-4000-8000-000000000950&quot;,
   &quot;data&quot;: {
@@ -8493,6 +8517,63 @@
 <tr>
   <td>404</td>
   <td>NOT_FOUND</td>
+</tr>
+</tbody>
+</table>
+</section></details><details id="HTTP-090" data-g="HTTP"><summary><span>HTTP</span>HTTP-090 · 회원 탈퇴</summary><section><p><strong>신규</strong>　<code>DELETE /api/v1/auth/account</code></p>
+<p>회원 · 로그인 후 5분 내 본인 확인. 현재 세션 쿠키 필요. 방장 위임 및 송출 종료 후 계정 비활성화. 기존 대화 기록 유지.</p>
+<p>관련 기능　LOGIN-02</p>
+<p><strong>요청 본문</strong>　application/json 필수</p>
+<p>필드명 뒤 ?는 선택 입력이다.</p>
+<p><code>{ confirmUserId string uuid }</code></p>
+<pre><code class="language-json">{
+  &quot;confirmUserId&quot;: &quot;00000000-0000-4000-8000-000000000913&quot;
+}
+</code></pre>
+<p><strong>성공 200</strong>　<code>Ack</code></p>
+<pre><code class="language-json">{
+  &quot;requestId&quot;: &quot;00000000-0000-4000-8000-000000000913&quot;,
+  &quot;ok&quot;: true,
+  &quot;data&quot;: {
+    &quot;done&quot;: true
+  }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+  <th>오류</th>
+  <th>코드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>400</td>
+  <td>INVALID_INPUT</td>
+</tr>
+<tr>
+  <td>429</td>
+  <td>RATE_LIMITED</td>
+</tr>
+<tr>
+  <td>500</td>
+  <td>INTERNAL_ERROR</td>
+</tr>
+<tr>
+  <td>503</td>
+  <td>UNAVAILABLE</td>
+</tr>
+<tr>
+  <td>401</td>
+  <td>UNAUTHORIZED</td>
+</tr>
+<tr>
+  <td>403</td>
+  <td>REAUTH_REQUIRED</td>
+</tr>
+<tr>
+  <td>409</td>
+  <td>TRANSFER_ROOMS / LIVE_EXISTS</td>
 </tr>
 </tbody>
 </table>

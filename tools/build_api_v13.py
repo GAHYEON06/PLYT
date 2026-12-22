@@ -119,6 +119,7 @@ create(86,'POST','/lives/{liveId}/streams','추가 송출 등록','멤버','진�
 create(87,'DELETE','/lives/{liveId}/streams/{streamId}','내 송출 종료','해당 송출자','본인 스트림만 제거. 다른 송출·수신 유지. 마지막이면 세션 종료. 같은 키 재시도는 최초 응답 재사용.','LIVE-09 LIVE-05',obj(streamId=uid,liveEnded=dict(type='boolean',example=False),revision=num(2)),errors={403:'FORBIDDEN',404:'STREAM_NOT_FOUND',409:'KEY_REUSED'})
 create(88,'PATCH','/me/effects/{slot}','효과 개별 변경','회원','cheer·win·lose 중 한 슬롯만 변경. 승인된 본인 이미지의 용도가 일치해야 함. reset=true로 기본값 복원. 나머지 두 슬롯 유지.','INTER-04',ref('Effects'),req={'oneOf':[obj(assetId=uid),obj(reset=dict(type='boolean',enum=[True],example=True))]},errors={403:'FORBIDDEN',404:'NOT_FOUND',409:'KEY_REUSED / ASSET_NOT_READY'})
 create(89,'PUT','/users/{userId}/report','계정 신고 접수','회원','본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.','SOCIAL-01',obj(received=dict(type='boolean',example=True)),req=obj(reason=enum('abuse','image','content','impersonation','other'),detail=string('신고 내용',maxLength=500)),errors={404:'NOT_FOUND'})
+create(90,'DELETE','/auth/account','회원 탈퇴','회원','로그인 후 5분 내 본인 확인. 현재 세션 쿠키 필요. 방장 위임 및 송출 종료 후 계정 비활성화. 기존 대화 기록 유지.','LOGIN-02',ref('Ack'),req=obj(confirmUserId=uid),errors={403:'REAUTH_REQUIRED',409:'TRANSFER_ROOMS / LIVE_EXISTS'})
 err(ops[19],409,'LIVE_EXISTS')
 err(ops[82],401,'UNAUTHORIZED')
 F['LIVE-01']['exception']='비멤버 거절. 세션이 이미 있으면 035 확인 후 086으로 참여. 동일 사용자 중복 송출 거절.'
@@ -162,6 +163,10 @@ S['Message']['properties'].update(fileId=uid,size=num(123))
 D['Message']=ws(S['Message'])
 ops[31]['parameters'] += [param('search',string('대화',maxLength=100)),param('author',uid),param('files',enum('0','1')),param('fileId',uid)]
 data=ops[31]['responses']['200']['content']['application/json']['schema']['properties']
+extend(data['data'],False,readers=arr(obj(userId=uid,lastReadSeq=num())))
+home=ops[8]['responses']['200']['content']['application/json']['schema']['properties']['data']
+ops[8].setdefault('parameters',[]).append(param('layout',enum('desktop')))
+extend(home,False,trendingClips=arr(string('인기 클립')),creatorLinks=dict(type='object',additionalProperties=dict(type='string')),liveRooms=dict(type='object',additionalProperties=dict(type='string')))
 data['data']={'oneOf':[data['data'],obj(content=dict(type='string',format='byte'))]}
 ops[32]['requestBody']['content']['multipart/form-data']=dict(schema=obj(clientEventId=uid,file=dict(type='string',format='binary')))
 app(31,'search 지정 시 메시지와 파일명 검색. author는 보낸 사람, files=1은 첨부 및 링크 필터. fileId 지정 시 대화 참여 권한을 재검사하고 해당 대화의 파일만 Base64 content로 반환.')
@@ -196,7 +201,7 @@ for k in F:
    op=ops[int(c[-3:])]
    if k not in op['x-feature-ids']:op['x-feature-ids'].append(k)
   else:assert c in D
-assert len(F)==41 and len(E)==30 and set(ops)==set(range(1,90))
+assert len(F)==41 and len(E)==30 and set(ops)==set(range(1,91))
 print('schema validation',flush=True)
 validate(spec)
 Draft7Validator.check_schema(W)
@@ -222,7 +227,7 @@ def table(cols,rows):return '\n'+cols+'\n'+'|'.join(['---']*(cols.count('|')+1))
 def code(a):return '\n~~~json\n'+js(a)+'\n~~~\n'
 intro="""# PLYT API v1.3
 
-와이어프레임 기반 구현 계약 개정안 · HTTP 89개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개
+와이어프레임 기반 구현 계약 개정안 · HTTP 90개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개
 
 [피그마 원본](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/?node-id=0-1) · [기획 원본](https://app.notion.com/p/42af1c90640a800c932be3a3d8c781d0)
 
@@ -286,6 +291,7 @@ def fmt(t):
  if '$ref' in t:return t['$ref'].split('/')[-1]
  if 'oneOf' in t:return ' 또는 '.join(fmt(x) for x in t['oneOf'])
  if t.get('type')=='array':return fmt(t['items'])+'[]'
+ if isinstance(t.get('additionalProperties'),dict):return 'Record<string, '+fmt(t['additionalProperties'])+'>'
  if t.get('type')=='object':return '{ '+', '.join(k+('' if k in t.get('required',[]) else '?')+' '+fmt(v) for k,v in t['properties'].items())+' }'
  return ' '.join(str(y) for y in [t.get('type',''),t.get('format',''),'/'.join(map(str,t.get('enum',[]))) if 'enum' in t else '',*(str(k)+'='+str(t[k]) for k in ('minimum','maximum','minLength','maxLength','default','pattern') if k in t)] if y)
 add('start','개정 요약',intro.split('\n',1)[1])
@@ -323,7 +329,7 @@ for k,t in S.items():
 blocks.insert(1,('diff','변경 목록','직접 변경한 경로 기준이다. 유지로 표시된 경로도 Live·Stream·Connection·Mission·Friend·Window·Edit·Clip 등 참조 모델이 변경될 수 있다.\n'+table('번호 | 구분 | 기능 | 적용 규칙',changes),'안내'))
 prefix='PLYT_API_v1.3'
 doc='# PLYT API v1.3\n\n'+'\n\n'.join('## '+title+'\n\n'+text for key,title,text,g in blocks)
-page="""<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PLYT API v1.3</title><style>*{box-sizing:border-box}body{font:15px/1.72 system-ui,sans-serif;color:#202944;background:#f1f4f8;margin:0}header{background:#141828;color:white;padding:26px 5%}header b{font-size:27px;color:#efff76}main,nav{max-width:1150px;margin:auto;padding:12px}nav{position:sticky;top:0;background:#f1f4f8;display:flex;gap:8px;flex-wrap:wrap}input,select,button{padding:10px;border:1px solid #ccd3df;border-radius:8px;background:white;font:inherit}input{flex:1}details{background:white;margin:8px 0;padding:12px 18px;border-radius:10px;scroll-margin-top:135px}summary,button{cursor:pointer;font-weight:bold}summary span{font:13px monospace;color:#385ea0;margin-right:12px}section{overflow:auto}pre{padding:16px;background:#171f33;color:#bbf0e0;border-radius:8px;overflow:auto}code{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top;text-align:left}th{background:#eef2fb}td:first-child{white-space:nowrap;color:#355aac}h2{font-size:20px}a{color:#315ca8} @media print{nav{display:none}}</style><header><b>PLYT　/　API v1.3</b>　구현 계약 개정안<br>HTTP 89　·　WebSocket 30　·　기능 41　·　화면 전환 57</header><nav><input id=q placeholder="번호, 경로, 이벤트, 필드 검색"><select id=g><option value="">전체</option><option>안내</option><option>HTTP</option><option>WS</option><option>모델</option></select><button id=expand>결과 펼치기</button><button id=fold>접기</button></nav><main>"""
+page="""<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PLYT API v1.3</title><style>*{box-sizing:border-box}body{font:15px/1.72 system-ui,sans-serif;color:#202944;background:#f1f4f8;margin:0}header{background:#141828;color:white;padding:26px 5%}header b{font-size:27px;color:#efff76}main,nav{max-width:1150px;margin:auto;padding:12px}nav{position:sticky;top:0;background:#f1f4f8;display:flex;gap:8px;flex-wrap:wrap}input,select,button{padding:10px;border:1px solid #ccd3df;border-radius:8px;background:white;font:inherit}input{flex:1}details{background:white;margin:8px 0;padding:12px 18px;border-radius:10px;scroll-margin-top:135px}summary,button{cursor:pointer;font-weight:bold}summary span{font:13px monospace;color:#385ea0;margin-right:12px}section{overflow:auto}pre{padding:16px;background:#171f33;color:#bbf0e0;border-radius:8px;overflow:auto}code{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top;text-align:left}th{background:#eef2fb}td:first-child{white-space:nowrap;color:#355aac}h2{font-size:20px}a{color:#315ca8} @media print{nav{display:none}}</style><header><b>PLYT　/　API v1.3</b>　구현 계약 개정안<br>HTTP 90　·　WebSocket 30　·　기능 41　·　화면 전환 57</header><nav><input id=q placeholder="번호, 경로, 이벤트, 필드 검색"><select id=g><option value="">전체</option><option>안내</option><option>HTTP</option><option>WS</option><option>모델</option></select><button id=expand>결과 펼치기</button><button id=fold>접기</button></nav><main>"""
 for key,title,text,g in blocks:
  page+=f'<details id="{key}" data-g="{g}"'+(' open' if key=='start' else '')+'><summary><span>'+g+'</span>'+html.escape(title)+'</summary><section>'+md(text)+'</section></details>'
 page+="""</main><script>const rows=[...document.querySelectorAll('details')],q=document.querySelector('#q'),g=document.querySelector('#g');function filter(){for(const r of rows)r.hidden=(g.value&&r.dataset.g!==g.value)||!r.textContent.toLowerCase().includes(q.value.toLowerCase().trim())}q.oninput=g.onchange=filter;document.querySelector('#expand').onclick=()=>rows.filter(r=>!r.hidden).forEach(r=>r.open=true);document.querySelector('#fold').onclick=()=>rows.forEach(r=>r.open=false);function jump(){const r=document.getElementById(location.hash.slice(1));if(r&&r.tagName==='DETAILS'){r.open=true;r.scrollIntoView()}}window.onhashchange=jump;jump()</script></html>"""

@@ -2174,6 +2174,19 @@ paths:
                         type: integer
                         example: 1
                         minimum: 0
+                      trendingClips:
+                        type: array
+                        items:
+                          type: string
+                          example: 인기 클립
+                      creatorLinks:
+                        type: object
+                        additionalProperties:
+                          type: string
+                      liveRooms:
+                        type: object
+                        additionalProperties:
+                          type: string
                     required:
                     - liveFriends
                     - recentRooms
@@ -2315,6 +2328,15 @@ paths:
       - HOME-03
       - HOME-04
       x-role: 회원
+      parameters:
+      - name: layout
+        schema:
+          type: string
+          example: desktop
+          enum:
+          - desktop
+        in: query
+        required: false
   /home/lives:
     get:
       operationId: HTTP-009
@@ -6179,6 +6201,23 @@ paths:
                           type: string
                           example: null
                           nullable: true
+                        readers:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              userId:
+                                type: string
+                                example: 00000000-0000-4000-8000-000000000913
+                                format: uuid
+                              lastReadSeq:
+                                type: integer
+                                minimum: 0
+                                example: 1
+                            required:
+                            - userId
+                            - lastReadSeq
+                            additionalProperties: false
                       required:
                       - items
                       - nextCursor
@@ -15715,3 +15754,144 @@ paths:
             example:
               reason: abuse
               detail: 신고 내용
+  /auth/account:
+    delete:
+      operationId: HTTP-090
+      tags:
+      - 회원 탈퇴
+      summary: 회원 탈퇴
+      security:
+      - access: []
+      x-feature-ids:
+      - LOGIN-02
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestId:
+                    type: string
+                    example: 00000000-0000-4000-8000-000000000913
+                    format: uuid
+                  ok:
+                    type: boolean
+                    enum:
+                    - true
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Ack'
+                required:
+                - requestId
+                - ok
+                - data
+                additionalProperties: false
+              example:
+                requestId: 00000000-0000-4000-8000-000000000913
+                ok: true
+                data:
+                  done: true
+        '400':
+          description: INVALID_INPUT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: INVALID_INPUT
+                  message: 요청 내용을 확인해 주세요.
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: RATE_LIMITED
+                  message: 요청 내용을 확인해 주세요.
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: INTERNAL_ERROR
+                  message: 요청 내용을 확인해 주세요.
+        '503':
+          description: UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: UNAVAILABLE
+                  message: 요청 내용을 확인해 주세요.
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: UNAUTHORIZED
+                  message: 요청 내용을 확인해 주세요.
+        '403':
+          description: REAUTH_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: REAUTH_REQUIRED
+                  message: 요청 내용을 확인해 주세요.
+        '409':
+          description: TRANSFER_ROOMS / LIVE_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: TRANSFER_ROOMS / LIVE_EXISTS
+                  message: 요청 내용을 확인해 주세요.
+      description: 회원 · 로그인 후 5분 내 본인 확인. 현재 세션 쿠키 필요. 방장 위임 및 송출 종료 후 계정 비활성화. 기존 대화 기록 유지.
+      x-role: 회원
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                confirmUserId:
+                  type: string
+                  example: 00000000-0000-4000-8000-000000000913
+                  format: uuid
+              required:
+              - confirmUserId
+              additionalProperties: false
+            example:
+              confirmUserId: 00000000-0000-4000-8000-000000000913

@@ -532,5 +532,11 @@
   "/users/{userId}/report",
   false,
   "200"
+ ],
+ "90": [
+  "DELETE",
+  "/auth/account",
+  false,
+  "200"
  ]
 }

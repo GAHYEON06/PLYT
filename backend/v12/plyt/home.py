@@ -1,15 +1,56 @@
 """Home, room and clip feeds, with visibility filtering before pagination."""
 
 from .access import follows, member, mutual, person
-from .common import check
-from .streams import snapshot
-import unicodedata
-from .common import at, public, subset
+from .common import at, public, subset, check
 from .community import clip
 from .context import RequestContext
 from .database import D
 from .media_files import canclip
+from .streams import snapshot
+import unicodedata
+import os, json, time
+from collections import deque, Counter
+from urllib.parse import urlsplit
 
+# Keep only public titles, never raw search text or private contact queries.
+_hits = deque(maxlen=4096)
+
+
+def trends(viewer):
+    counts = Counter()
+    seen = set()
+    for timestamp, user, cid in reversed(_hits):
+        if timestamp < time.monotonic() - 3600:
+            break
+        item = D["clips"].get(cid)
+        if not item or item["visibility"] != "public" or not canclip(viewer, item):
+            continue
+        pair = (user, item["title"])
+        if pair not in seen:
+            counts[item["title"]] += 1
+            seen.add(pair)
+    return [name for name, count in counts.most_common(5) if count >= 2]
+
+
+def support_links(lives):
+    links = {}
+    try:
+        config = json.loads(os.getenv("PLYT_CREATOR_LINKS", "{}"))
+    except ValueError:
+        return links
+    if isinstance(config, dict):
+        for live in lives:
+            for stream in live["streams"]:
+                user = stream["publisher"]["userId"]
+                url = config.get(user)
+                if isinstance(url, str) and url.startswith("https://"):
+                    try:
+                        parsed = urlsplit(url)
+                        if parsed.hostname and not parsed.username and not parsed.password:
+                            links[user] = url
+                    except ValueError:
+                        continue
+    return links
 
 async def dispatch(ctx: RequestContext):
     operation = ctx.operation
@@ -42,6 +83,8 @@ async def dispatch(ctx: RequestContext):
             ]
             rows.sort(key=lambda a: a["clipId"])
             rows.sort(key=lambda a: a["createdAt"], reverse=True)
+        if kind == "clips" and rows and "cursor" not in query:
+            _hits.append((time.monotonic(), user_id, rows[0]["clipId"]))
         result = page(rows)
         return dict(type=kind, **{k: v for k, v in result.items() if v is not None})
     rooms = sorted(
@@ -49,11 +92,10 @@ async def dispatch(ctx: RequestContext):
         key=lambda x: x["lastActivityAt"],
         reverse=True,
     )
+    visible = [snapshot(x["liveId"]) for x in rooms if x.get("liveId")]
     lives = [
         item
-        for x in rooms
-        if x.get("liveId")
-        for item in [snapshot(x["liveId"])]
+        for item in visible
         if any(
             s["state"] == "live" and mutual(user_id, s["publisher"]["userId"])
             for s in item["streams"]
@@ -88,7 +130,10 @@ async def dispatch(ctx: RequestContext):
         rows.sort(key=lambda x: len(x["_likes"]), reverse=True)
     if operation == 8:
         return dict(
-            liveFriends=lives[:5],
+            liveFriends=lives if query.get("layout") == "desktop" else lives[:5],
+            trendingClips=trends(user_id),
+            creatorLinks=support_links(visible),
+            liveRooms={x["roomId"]: x["title"] for x in rooms if x.get("liveId")},
             recentRooms=[
                 dict(
                     z,
@@ -110,7 +155,7 @@ async def dispatch(ctx: RequestContext):
                         "",
                     ),
                 )
-                for z in rooms[:5]
+                for z in (rooms if query.get("layout") == "desktop" else rooms[:5])
             ],
             followingClips=[clip(user_id, x) for x in rows[:5]],
             unreadCount=sum("readAt" not in x for x in notes),
