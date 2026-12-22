@@ -1,0 +1,680 @@
+body:has(.v12) {
+  background: #0f1114;
+}
+.v12 {
+  --yellow: #ffff68;
+  --panel: #17191e;
+  --raised: #22252c;
+  --line: #343944;
+  --muted: #a9afbc;
+  max-width: none;
+  padding: 0;
+  background: #0f1114;
+  color: #f2f3f5;
+  font:
+    14px/1.5 Pretendard,
+    "Malgun Gothic",
+    sans-serif;
+  color-scheme: dark;
+}
+.v12 * {
+  box-sizing: border-box;
+  letter-spacing: normal;
+}
+.v12 a,
+.v12 strong,
+.v12 [role="status"] {
+  color: var(--yellow);
+}
+.v12 [role="status"]:empty {
+  display: none;
+}
+.v12 [role="status"] {
+  text-align: center;
+}
+.v12 p,
+.v12 small {
+  color: var(--muted);
+}
+.v12 small {
+  display: block;
+  font-size: 12px;
+}
+.v12 h2 {
+  font-size: 20px;
+  margin: 0 0 16px;
+  line-height: 1.4;
+}
+.v12 section {
+  background: var(--panel);
+  margin: 0;
+  border-radius: 22px;
+  padding: 20px;
+}
+.v12 > section {
+  max-width: 960px;
+  margin: 16px auto;
+}
+.v12 button,
+.v12 input,
+.v12 select,
+.v12 summary {
+  margin: 0;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 14px;
+  color: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+.v12 input {
+  cursor: text;
+  min-width: 0;
+}
+.v12 form input:not([type="checkbox"]) {
+  flex: 1;
+}
+.v12 form button,
+.v12 button:hover,
+.v12 button[aria-pressed="true"] {
+  background: var(--yellow);
+  color: #0f1114;
+}
+.v12 img.glyph {
+  background: none;
+  aspect-ratio: auto;
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+  object-fit: contain;
+}
+.v12 .auth {
+  min-height: calc(100dvh - 52px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 24px 16px;
+}
+.auth h1,
+.v12 .top .brand {
+  color: var(--yellow);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.auth h1 {
+  margin: 0 0 28px;
+}
+.v12 .auth section {
+  width: min(420px, 100%);
+  padding: 32px;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+}
+.v12 .auth form {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+.v12 .auth input {
+  height: 44px;
+}
+.v12 .auth button {
+  width: 100%;
+  height: 40px;
+  padding: 0;
+}
+.v12 .auth p {
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.v12 .auth p button {
+  color: var(--yellow);
+  width: auto;
+  background: none;
+  border: 0;
+  height: auto;
+}
+.auth section > button + button {
+  margin-top: 14px;
+}
+.coffee {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--yellow);
+  color: #17130a;
+  min-height: 52px;
+  padding: 8px 44px;
+  position: relative;
+}
+.v12 .coffee a {
+  border-radius: 20px;
+  padding: 5px 14px;
+  color: var(--yellow);
+  background: #17130a;
+}
+.v12 .coffee button {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+}
+.v12 .top {
+  display: flex;
+  flex-wrap: nowrap;
+  height: 56px;
+  padding: 0 20px;
+  margin: 0;
+  gap: 18px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 400;
+}
+.v12
+  :is(.top, .tile, .metrics, aside, .mobileTabs, .sectionTitle, .row, .history)
+  button,
+.v12 button.tile,
+.v12 .top summary {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+.v12 .top .brand {
+  font-size: 20px;
+}
+.desktopTabs,
+.subnav,
+.sectionTitle,
+.metrics,
+.publisher,
+.roomTag,
+.v12 button.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.desktopTabs {
+  gap: 28px;
+  margin-left: 10px;
+}
+.v12
+  :is(.desktopTabs, .mobileTabs, aside, .sectionTitle)
+  button:is(:hover, [aria-pressed="true"]),
+.v12 .sectionTitle > button:last-child {
+  color: var(--yellow);
+}
+.v12 .top input {
+  width: min(25vw, 360px);
+  margin: 0 auto;
+  border-radius: 8px;
+  height: 36px;
+}
+.v12 .top details {
+  position: relative;
+}
+.top summary {
+  list-style: none;
+}
+.top details > div {
+  position: absolute;
+  right: 0;
+  top: 36px;
+  padding: 18px;
+  background: var(--raised);
+  width: 150px;
+  display: grid;
+  gap: 14px;
+  z-index: 5;
+  text-align: center;
+  border-radius: 12px;
+}
+.v12 .layout {
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  padding: 12px;
+  gap: 12px;
+}
+.v12 aside section {
+  margin-bottom: 12px;
+}
+.sectionTitle {
+  justify-content: space-between;
+}
+.v12 .row {
+  width: 100%;
+  text-align: left;
+  padding: 8px 0;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.v12 .row:hover {
+  background: var(--raised);
+}
+.avatar,
+.roomIcon {
+  display: grid;
+  place-items: center;
+  background: var(--line);
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  overflow: hidden;
+  flex: none;
+  color: white;
+}
+.v12 .avatar img {
+  height: 100%;
+  object-fit: cover;
+}
+.roomIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+.v12 small.online {
+  color: #3ddc84;
+}
+.v12 .browse {
+  padding: 10px 28px;
+}
+.subnav:not(:empty) {
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+.clips,
+.lives {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+.lives {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.v12 button.tile {
+  display: block;
+  text-align: left;
+  width: 100%;
+  overflow: hidden;
+}
+.tile b,
+.metrics button {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-weight: 500;
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 1.76;
+  background: #2b303a;
+  border-radius: 20px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.tile:hover .thumb {
+  outline: 2px solid var(--yellow);
+  outline-offset: -2px;
+}
+.lives .thumb {
+  aspect-ratio: 1.94;
+}
+.v12 .thumb > img:not(.glyph) {
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+}
+.v12 .thumb small,
+.thumb em {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  background: #000b;
+  color: white;
+  border-radius: 8px;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.thumb em {
+  top: 14px;
+  bottom: auto;
+  background: #f0414b;
+  font-style: normal;
+  font-size: 12px;
+}
+.metrics {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 6px;
+  margin-top: 4px;
+}
+.metrics button {
+  margin-right: auto !important;
+}
+.roomTag {
+  display: inline-flex;
+  margin-top: 12px;
+  background: var(--raised);
+  border-radius: 10px;
+  padding: 4px 10px;
+  font-size: 12px;
+  gap: 6px;
+}
+.v12 .mobileTabs,
+.mobileSwitch,
+.focused > .browse,
+.focused > .backRoom {
+  display: none;
+}
+.v12 #conversation {
+  min-height: calc(100dvh - 80px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.v12 .content:not(.focused) > #conversation {
+  display: none;
+}
+.roomBody details {
+  display: inline-block;
+  margin: 4px;
+  vertical-align: top;
+}
+.roomBody details[open] {
+  display: block;
+}
+.roomBody summary {
+  width: fit-content;
+}
+.roomBody fieldset {
+  border: 0;
+}
+.chatBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  min-width: 0;
+}
+.v12 .history {
+  max-height: 60vh;
+  overflow: auto;
+}
+.v12 .history > div {
+  border: 0;
+  padding: 7px 0;
+}
+.history button {
+  display: block;
+  font-size: 12px;
+  color: var(--muted) !important;
+}
+.history span {
+  display: inline-block;
+  background: var(--raised);
+  padding: 10px 16px;
+  border-radius: 20px;
+  max-width: 85%;
+}
+.history .mine {
+  text-align: right;
+}
+.history .mine > button:first-child {
+  display: none;
+}
+.history .mine span {
+  background: var(--yellow);
+  color: #101114;
+}
+.v12 .chatBody form {
+  flex-wrap: nowrap;
+  margin: 8px 0 0;
+}
+.v12 .chatBody form > * {
+  border-radius: 24px;
+  height: 44px;
+}
+.v12 #conversation.broadcast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 30%);
+}
+.broadcast .chatBody {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+}
+.v12 .broadcast .history {
+  max-height: 74vh;
+}
+@media (max-width: 1100px) {
+  .v12 .layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  .clips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .v12 .browse {
+    padding: 12px;
+  }
+  .v12 #conversation.broadcast {
+    display: flex;
+  }
+}
+@media (max-width: 800px) {
+  .v12 {
+    padding-bottom: 82px;
+  }
+  .v12 .top {
+    gap: 10px;
+    padding: 0 16px;
+    background: #0f1114;
+    border: 0;
+  }
+  .v12 .top input {
+    flex: 1;
+  }
+  .v12 .layout {
+    display: block;
+    padding: 10px;
+  }
+  .v12 aside,
+  .desktopTabs,
+  .coffee {
+    display: none;
+  }
+  .v12 .mobileTabs {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--panel);
+    display: flex;
+    justify-content: space-around;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+    margin: 0;
+    z-index: 10;
+  }
+  .v12 .mobileTabs button {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .mobileSwitch {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .mobileSwitch button {
+    padding: 6px 12px;
+    border-radius: 20px;
+  }
+  .v12 .auth {
+    min-height: 90dvh;
+  }
+  .v12 .auth section {
+    padding: 22px;
+  }
+  .v12 h2 {
+    font-size: 16px;
+  }
+  .clips {
+    gap: 12px;
+  }
+  .thumb {
+    aspect-ratio: 1.54;
+    border-radius: 16px;
+  }
+  .lives {
+    display: flex;
+    overflow-x: auto;
+  }
+  .lives .thumb,
+  .lives .roomTag {
+    display: none;
+  }
+  .lives button.tile {
+    width: 64px;
+    flex: none;
+  }
+  .publisher {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0;
+  }
+  .publisher .avatar {
+    width: 62px;
+    height: 62px;
+    font-size: 18px;
+    border: 3px solid #f0414b;
+  }
+  .v12 #conversation {
+    min-height: calc(100dvh - 160px);
+    padding: 12px;
+  }
+  .broadcast .chatBody {
+    border: 0;
+    padding: 0;
+  }
+}
+.v12 .profilePanel,
+.identity,
+.friendRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.v12 .profilePanel {
+  margin-bottom: 22px;
+  padding: 26px;
+}
+.profilePanel .identity,
+.friendRow > div {
+  margin-right: auto;
+}
+.identity .avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 26px;
+}
+.identity h2,
+.identity p {
+  margin: 0;
+}
+.profilePanel details[open] {
+  width: 100%;
+}
+.v12 .content:has(.profilePanel) :is(.browse, #conversation, .backRoom) {
+  display: none;
+}
+.v12 .browse article {
+  background: var(--panel);
+  border-radius: 20px;
+  border: none;
+  padding: 14px 18px;
+  margin: 10px 0;
+}
+.friendRow .avatar {
+  width: 46px;
+  height: 46px;
+}
+.v12 .friendRow div button {
+  background: none;
+  padding: 0;
+  border: none;
+  color: inherit;
+}
+.roomBody .sectionTitle {
+  flex-wrap: wrap;
+}
+.roomBody .sectionTitle input {
+  width: 150px;
+  margin-left: auto;
+}
+.v12 .subnav button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+@media (max-width: 800px) {
+  .subnav {
+    gap: 6px;
+  }
+  .roomBody .sectionTitle input {
+    margin: 0;
+  }
+  .v12 .auth {
+    padding-top: 70px;
+  }
+}
+.v12 dialog {
+  width: min(480px, 94vw);
+  background: var(--panel);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 24px;
+}
+.v12 dialog::backdrop {
+  background: #000a;
+}
+.v12 dialog form {
+  display: grid;
+  gap: 14px;
+}
+.v12 dialog label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+}
+.v12 dialog input[type="checkbox"] {
+  margin-left: auto;
+  accent-color: var(--yellow);
+}
+.v12 .shortViewer {
+  max-width: 520px;
+}
+.v12 .shortViewer video {
+  height: min(62dvh, 610px);
+  aspect-ratio: auto;
+  border-radius: 18px;
+  background: #2b303a;
+}
+.v12 .subnav h2 {
+  margin: 0 auto 0 0;
+}
+.v12 .shortViewer h2 {
+  margin: 16px 0;
+}
