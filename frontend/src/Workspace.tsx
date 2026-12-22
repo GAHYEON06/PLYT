@@ -1,3 +1,4 @@
+import { ranked, mergeReads, type Prefs } from "./discovery";
 import { DesktopPanel } from "./DesktopPanel";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { request as api, realtime, rtc, type Data } from "./v12";
@@ -19,6 +20,8 @@ import {
 import "./details.css";
 import "./frames.css";
 const problem: Record<string, string> = {
+  REAUTH_REQUIRED: "다시 로그인하고 5분 안에 탈퇴를 진행해 주세요.",
+  TRANSFER_ROOMS: "방장인 대화방의 소유권을 이전하거나 방을 삭제해 주세요.",
   OAUTH_NOT_CONFIGURED:
     "이 로그인 서비스의 앱 키가 아직 등록되지 않았어요. 이메일 로그인은 이용할 수 있어요.",
   OAUTH_USE_PRIMARY: "소셜 로그인은 서버 PC의 기본 주소에서 이용해 주세요.",
@@ -342,9 +345,7 @@ export function Workspace() {
     left: number;
     top: number;
   }>();
-  const [prefs, savePrefs] = useState<
-    Record<string, { pin?: boolean; mute?: boolean }>
-  >({});
+  const [prefs, savePrefs] = useState<Prefs>({});
   useEffect(() => {
     menu(undefined);
     if (!uid) return;
@@ -375,6 +376,9 @@ export function Workspace() {
     streamId = primary?.streamId,
     host = !!mine || (!streams.length && live?.publisher.userId === uid),
     owner = room?.ownerId === uid;
+  const [reads, setReads] = useState<Record<string, number>>({});
+  const creatorUrl = home.creatorLinks?.[primary?.publisher.userId];
+  const wheelAt = useRef(0);
   const editRequest = useRef(0);
   useEffect(() => {
     return () => {
@@ -518,6 +522,7 @@ export function Workspace() {
   const [short, setShort] = useState(false);
   const [shortComments, discuss] = useState(false);
   const [popularClips, setPopularClips] = useState<Data[]>([]);
+  const shortPage = useRef({ cursor: "", sort: "popular", loading: false });
   const [suggested, suggestions] = useState<Data[]>([]);
   const [authorInfo, about] = useState<Data>();
   const [selectedFriends, chooseFriends] = useState<string[]>([]);
@@ -580,6 +585,11 @@ export function Workspace() {
       api(66, {}, undefined, { sort: "popular" })
         .then((x) => {
           setPopularClips(x.items);
+          shortPage.current = {
+            cursor: x.nextCursor,
+            sort: "popular",
+            loading: false,
+          };
           suggestions(x.items);
         })
         .catch(fail);
@@ -612,7 +622,7 @@ export function Workspace() {
         ),
       }));
     const last = chat[chat.length - 1];
-    if (last.conversationId === c && last.author.userId !== uid)
+    if (last.conversationId === c)
       void api(33, C, { lastReadSeq: last.seq }).catch(fail);
   }, [chat, c, view]);
   useEffect(() => {
@@ -641,7 +651,7 @@ export function Workspace() {
     const friendsPage = api(75);
     const [f, a, b] = await Promise.all([
       friendsPage,
-      api(8),
+      api(8, {}, undefined, { layout: "desktop" }),
       view === "홈"
         ? friendsPage
         : api(tabs[view], {}, undefined, {
@@ -651,8 +661,16 @@ export function Workspace() {
     ]);
     if (seq !== requestNo.current) return;
     setFriends(f.items);
-    setHome(a);
-    if (view === "최신" && !cursor) suggestions(b.items);
+    setHome({
+      ...a,
+      recentRooms: a.recentRooms?.filter(
+        (x: Data, i: number) => i < 5 || prefs[x.roomId]?.pin,
+      ),
+    });
+    if (view === "최신" && !cursor) {
+      shortPage.current = { cursor: b.nextCursor, sort, loading: false };
+      suggestions(b.items);
+    }
     list((old) => (cursor ? [...old, ...b.items] : b.items));
     more(b.nextCursor);
   }
@@ -670,6 +688,7 @@ export function Workspace() {
     setLive(undefined);
     setEdit(undefined);
     setChat([]);
+    setReads({});
     setMembers([]);
     setMissions([]);
     setRoom(undefined);
@@ -709,7 +728,18 @@ export function Workspace() {
       const a = await api(15, x);
       if (a.liveId) setLive(await api(35, a));
     }
-    setChat((await api(31, x)).items);
+    const page = await api(31, x);
+    setChat(page.items);
+    setReads((old) => mergeReads(old, page.readers ?? []));
+    if (x.roomId) {
+      const id = x.roomId;
+      const next = {
+        ...prefs,
+        [id]: { ...prefs[id], visits: (prefs[id]?.visits ?? 0) + 1 },
+      };
+      savePrefs(next);
+      localStorage.setItem("roomPrefs." + uid, JSON.stringify(next));
+    }
   }
   async function open(x: Data) {
     setProfile(undefined);
@@ -865,7 +895,10 @@ export function Workspace() {
           run(async () => {
             if (r) await sync();
             if (disposed) return;
-            const rows = (await api(31, C)).items;
+            const page = await api(31, C);
+            if (disposed) return;
+            setReads((old) => mergeReads(old, page.readers ?? []));
+            const rows = page.items;
             setChat((old) =>
               [
                 ...new Map(
@@ -874,6 +907,14 @@ export function Workspace() {
               ].sort((a, b) => a.seq - b.seq),
             );
           });
+        if (
+          type === "conversation.read" &&
+          p.conversationId === c &&
+          p.userId !== uid
+        )
+          setReads((old) =>
+            mergeReads(old, [{ userId: p.userId, lastReadSeq: p.lastReadSeq }]),
+          );
         if (type === "message.created")
           setChat((old) =>
             old.some((m) => m.messageId === p.messageId) ? old : [...old, p],
@@ -1196,11 +1237,37 @@ export function Workspace() {
   const recs = suggested.filter((x) => x.clipId !== clip?.clip.clipId);
   const shortIndex = suggested.findIndex((x) => x.clipId === clip?.clip.clipId);
   const stepClip = (delta: number) => {
+    const page = shortPage.current;
+    if (page.loading) return;
+    if (delta > 0 && shortIndex === suggested.length - 1 && page.cursor) {
+      page.loading = true;
+      run(async () => {
+        try {
+          const batch = await api(66, {}, undefined, {
+            sort: page.sort,
+            cursor: page.cursor,
+          });
+          if (page !== shortPage.current) return;
+          page.cursor = batch.nextCursor;
+          const extra = batch.items.filter(
+            (x: Data) => !suggested.some((s) => s.clipId === x.clipId),
+          );
+          suggestions([...suggested, ...extra]);
+          if (extra.length) visit(extra[0], true);
+        } finally {
+          page.loading = false;
+        }
+      });
+      return;
+    }
     if (suggested.length)
       visit(
         suggested[
-          (Math.max(0, shortIndex) + delta + suggested.length) %
-            suggested.length
+          (shortIndex < 0
+            ? delta > 0
+              ? 0
+              : suggested.length - 1
+            : shortIndex + delta + suggested.length) % suggested.length
         ],
         true,
       );
@@ -1371,7 +1438,8 @@ export function Workspace() {
                       }}
                     >
                       {x.live
-                        ? x.live.title + " · 게임 중"
+                        ? (home.liveRooms?.[x.live.roomId] || x.live.title) +
+                          " · 게임 중"
                         : x.online
                           ? "접속 중"
                           : "오프라인"}
@@ -1772,6 +1840,16 @@ export function Workspace() {
               controls
               autoPlay
               playsInline
+              onWheel={(e) => {
+                if (
+                  short &&
+                  Math.abs(e.deltaY) > 15 &&
+                  Date.now() - wheelAt.current > 650
+                ) {
+                  wheelAt.current = Date.now();
+                  stepClip(e.deltaY > 0 ? 1 : -1);
+                }
+              }}
               onTouchStart={(e) => {
                 touchY.current = e.touches[0].clientY;
               }}
@@ -1816,6 +1894,7 @@ export function Workspace() {
                       following(clip.clip.author, !authorInfo?.following),
                     )}
                   <div className="socialRail">
+                    <span>조회 {clip.clip.viewCount ?? 0}</span>
                     {short && (
                       <>
                         <button onClick={() => stepClip(-1)}>↑</button>
@@ -2092,6 +2171,17 @@ export function Workspace() {
                           <button onClick={() => jump("삭제한 방")}>
                             삭제한 방
                           </button>
+                          {btn("회원 탈퇴", async () => {
+                            if (
+                              prompt(
+                                "탈퇴하면 로그인이 중단되고 클립이 비공개로 바뀝니다. 기존 메시지와 댓글은 남습니다. 계속하려면 닉네임을 입력하세요.",
+                              ) !== me!.user.name
+                            )
+                              return;
+                            await api(90, {}, { confirmUserId: uid });
+                            localStorage.removeItem("roomPrefs." + uid);
+                            location.replace("/v1");
+                          })}
                           {btn("로그아웃", async () => {
                             await api(6);
                             location.reload();
@@ -2631,13 +2721,25 @@ export function Workspace() {
                     )}
                   </div>
                   <WireHome
-                    home={home}
+                    home={{
+                      ...home,
+                      liveFriends: ranked(home.liveFriends ?? [], prefs),
+                    }}
+                    search={(q) =>
+                      run(async () => {
+                        const result = await api(84, {}, undefined, {
+                          type: "clips",
+                          q,
+                        });
+                        searchResults(result.items);
+                      })
+                    }
                     watch={watch}
                     popular={
                       popularClips.length ? (
                         <Cards
                           items={popularClips.slice(0, 4)}
-                          open={(x) => visit(x)}
+                          open={(x) => visit(x, true)}
                         />
                       ) : (
                         <button
@@ -2648,7 +2750,7 @@ export function Workspace() {
                         </button>
                       )
                     }
-                    open={(x) => run(() => open(x))}
+                    open={(x) => visit(x, true)}
 
                     go={jump}
                   />
@@ -3073,19 +3175,25 @@ export function Workspace() {
                                     </button>
                                     <button aria-pressed>실제 후원</button>
                                   </div>
-                                  <p>
-                                    방송인 인증과 결제 연동을 준비 중이에요.
-                                  </p>
-                                  <div className="giveTabs">
-                                    {["금액 1", "금액 2", "금액 3"].map((t) => (
-                                      <button disabled key={t}>
-                                        {t}
-                                      </button>
-                                    ))}
-                                  </div>
-                                  <input disabled placeholder="직접 입력" />
-                                  <input disabled placeholder="후원 메시지" />
-                                  <button disabled>결제하고 후원하기</button>
+                                  {creatorUrl ? (
+                                    <>
+                                      <p>
+                                        인증된 방송인의 외부 후원 페이지에서
+                                        금액과 메시지를 입력해 주세요.
+                                      </p>
+                                      <a
+                                        href={creatorUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                      >
+                                        후원 페이지 열기 ↗
+                                      </a>
+                                    </>
+                                  ) : (
+                                    <p>
+                                      이 방송인은 등록된 후원 페이지가 없어요.
+                                    </p>
+                                  )}
                                 </Sheet>
                               )}
                               {!edit && !replay && interaction === "응원" && (
@@ -3445,6 +3553,23 @@ export function Workspace() {
                                 )}
                               </time>
                             )}
+                            {m.author.userId === uid &&
+                              (r ? members.map((a) => a.user) : [room.peer])
+                                .filter(
+                                  (u) =>
+                                    u &&
+                                    reads[u.userId] >= m.seq &&
+                                    (chat.find(
+                                      (n) =>
+                                        n.seq > m.seq &&
+                                        n.author.userId === uid,
+                                    )?.seq ?? Infinity) > reads[u.userId],
+                                )
+                                .map((u) => (
+                                  <small key={u.userId}>
+                                    {u.name}님이 읽었습니다
+                                  </small>
+                                ))}
                             {m.clipId && btn("클립 열기", () => open(m))}
                           </div>
                         ))}

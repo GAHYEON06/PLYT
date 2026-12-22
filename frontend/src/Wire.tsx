@@ -68,6 +68,7 @@ export function CoffeeStrip() {
     </div>
   );
 }
+import { nickname } from "./discovery";
 export function NickField({ initial = "" }: { initial?: string }) {
   const [name, setName] = useState(initial);
   const [hint, setHint] = useState("");
@@ -101,6 +102,17 @@ export function NickField({ initial = "" }: { initial?: string }) {
             setHint("");
           }}
         />
+        <button
+          type="button"
+          aria-label="랜덤 닉네임"
+          title="랜덤 닉네임"
+          onClick={() => {
+            setName(nickname());
+            setHint("");
+          }}
+        >
+          ⚄
+        </button>
         <button type="button" disabled={name.trim().length < 2} onClick={check}>
           중복 확인
         </button>
@@ -297,6 +309,7 @@ export function WireHome({
   home,
   watch,
   popular,
+  search,
   open,
 
   go,
@@ -304,6 +317,7 @@ export function WireHome({
   home: Data;
   watch: (x: Data, s: string) => void;
   popular: ReactNode;
+  search: (q: string) => void;
   open: (x: Data) => void;
 
   go: (s: string) => void;
@@ -316,6 +330,16 @@ export function WireHome({
   );
   return (
     <div className="wirehome">
+      {!!home.trendingClips?.length && (
+        <nav className="clipTrends" aria-label="실시간 인기 검색">
+          <strong>실시간 인기 검색</strong>
+          {home.trendingClips.map((title: string, i: number) => (
+            <button key={title} onClick={() => search(title)}>
+              {i + 1} {title}
+            </button>
+          ))}
+        </nav>
+      )}
       <h2>지금 라이브 중인 친구</h2>
       <div className="cardswire livewire">
         {lives.map((x) => (
@@ -329,7 +353,7 @@ export function WireHome({
               <div>
                 <b>{x.title}</b>
                 <small>
-                  {x.publisher.name} · {x.gameName}
+                  {x.publisher.name} · {x.gameName} {home.liveRooms?.[x.roomId]}
                 </small>
               </div>
             </div>
@@ -361,8 +385,8 @@ export function WireHome({
             </div>
             <b>{x.title}</b>
             <small>
-              {x.author?.name} ·{" "}
-              {new Date(x.createdAt).toLocaleDateString("ko-KR")}
+              {x.author?.name} · 조회 {x.viewCount ?? 0} · 좋아요{" "}
+              {x.likeCount ?? 0}
             </small>
           </button>
         ))}

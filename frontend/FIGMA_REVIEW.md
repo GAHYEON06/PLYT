@@ -28,7 +28,7 @@
 |4|[클립 구간 선택](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/PLYT?node-id=44-23668)|1440×900|이미지·레이어|구간 편집 대화상자와 효과 포함 클립 생성|
 |4|[그리기 모드](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/PLYT?node-id=44-23738)|1440×900|이미지·레이어|그리기 도구. 아이콘과 배치 추가 차이|
 |4|[가상 후원](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/PLYT?node-id=44-23794)|1440×900|이미지·레이어|가상 응원 전송과 후원 전환|
-|4|[실제 후원 (방송인 전용)](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/PLYT?node-id=44-23852)|1440×900|이미지·레이어|원본 구조의 비활성 양식. 인증 및 실결제 미연동|
+|4|[실제 후원 (방송인 전용)](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/PLYT?node-id=44-23852)|1440×900|이미지·레이어|운영자가 등록한 방송인 외부 후원 페이지 연결. 자체 결제 미연동|
 |4|[미션 보내기](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/PLYT?node-id=44-23926)|1440×900|이미지·레이어|미션 제안 팝업|
 |5|[송출할 화면 선택](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/PLYT?node-id=44-24045)|1440×900|이미지·레이어|공유 유형 안내 후 브라우저가 실제 창 선택 처리|
 |5|[스트리머 화면](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/PLYT?node-id=44-24151)|1440×900|이미지·레이어|송출 제어|

@@ -124,8 +124,27 @@ try {
     await p.screenshot({ path: "test-results/app-" + id + ".png" });
     console.log("frame", id);
   };
+  await p.addInitScript(() =>
+    localStorage.setItem(
+      "roomPrefs.u",
+      JSON.stringify({ r1: { pin: true }, r0: { visits: 10 } }),
+    ),
+  );
   await p.goto("http://127.0.0.1:15337/v1");
   await p.locator(".sideItem").first().waitFor();
+  const liveCards = p.locator(".wirehome .livewire button");
+  await liveCards.first().getByText(/도윤/).waitFor();
+  if (
+    (await liveCards.first().boundingBox()).width <=
+    (await liveCards.nth(1).boundingBox()).width
+  )
+    throw Error("featured live layout");
+  const portrait = await p
+    .locator(".wirehome .clipswire .coverwire")
+    .first()
+    .boundingBox();
+  if (!portrait || portrait.height <= portrait.width)
+    throw Error("portrait clip");
   await snap(13);
   await btn("내 프로필");
   await snap(76);

@@ -1,3 +1,4 @@
+import { nickname } from "./discovery";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Face, Icon } from "./Wire";
 import { request as api, type Data } from "./v12";
@@ -199,12 +200,7 @@ export function ChatTools({
     change(files ? "사진 · 영상" : "메시지 내용");
   }, [panel]);
   function pick() {
-    const any = (a: string[]) => a[Math.floor(Math.random() * a.length)];
-    suggest(
-      any(["졸린", "빠른", "든든한", "용감한", "신나는", "수줍은"]) +
-        " " +
-        any(["너구리", "다람쥐", "고래", "여우", "토끼", "수달"]),
-    );
+    suggest(nickname());
     setPanel("랜덤 닉네임");
   }
   async function upload(f: File) {
