@@ -115,7 +115,17 @@ function ClipEditor({
     v.currentTime = (ms - origin) / 1000;
   }
   return (
-    <section className="clipEditor12">
+    <section className="clipEditor12" role="dialog" aria-label="클립 구간 선택">
+      <button
+        type="button"
+        className="exitWire"
+        aria-label="편집 닫기"
+        onClick={close}
+        disabled={busy}
+      >
+        ×
+      </button>
+      <h2>클립 구간 선택</h2>
       <video
         ref={ref}
         controls
@@ -275,6 +285,9 @@ export function Workspace() {
   const [invite, issued] = useState<Data>();
   const [people, showPeople] = useState<Data[]>([]);
   const [profileClips, showClips] = useState<Data[]>([]);
+  const [renameClip, renameTarget] = useState<Data>();
+  const [friendInvite, inviteFriend] = useState("");
+  const [reportUser, report] = useState<Data>();
   const [missionMark, markMission] = useState("");
   const [authorCard, toggleAuthor] = useState(false);
   const [roomFilter, filterRooms] = useState("");
@@ -614,6 +627,11 @@ export function Workspace() {
     pop("");
     setProfile(undefined);
     searchResults([]);
+    if (view !== t) {
+      requestNo.current++;
+      list([]);
+      more("");
+    }
     go(t);
     if (t === view) run(() => refresh());
   }
@@ -984,6 +1002,7 @@ export function Workspace() {
     if (!job) return;
     if (job.status === "ready") {
       say("내 클립에 저장했어요");
+      list([]);
       go("내 클립");
       run(() => refresh());
       return;
@@ -1463,6 +1482,9 @@ export function Workspace() {
                     >
                       차단하기
                     </button>
+                    <button onClick={() => report(context.item.user)}>
+                      신고하기
+                    </button>
                   </>
                 )}
               </div>
@@ -1540,6 +1562,88 @@ export function Workspace() {
           )}
         </>
       )}
+      {renameClip && (
+        <Sheet title="제목 수정" close={() => renameTarget(undefined)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const title = String(
+                new FormData(e.currentTarget).get("title"),
+              ).trim();
+              run(async () => {
+                await api(59, renameClip, { title });
+                renameTarget(undefined);
+                await refresh();
+              });
+            }}
+          >
+            <input
+              name="title"
+              required
+              maxLength={80}
+              defaultValue={renameClip.title}
+            />
+            <button>저장</button>
+          </form>
+        </Sheet>
+      )}
+      {friendInvite && (
+        <Sheet title="PLYT로 친구 초대" close={() => inviteFriend("")}>
+          <p>링크를 공유해 친구를 초대해 보세요.</p>
+          <div className="friendInviteLink">
+            <input
+              readOnly
+              value={friendInvite}
+              onFocus={(e) => e.target.select()}
+            />
+            {btn("복사", async () => {
+              await navigator.clipboard.writeText(friendInvite);
+              say("초대 링크를 복사했어요.");
+            })}
+          </div>
+          {btn("새 초대 링크 만들기", async () =>
+            inviteFriend((await api(76)).url),
+          )}
+        </Sheet>
+      )}
+      {reportUser && (
+        <Sheet
+          title={reportUser.name + "님 계정 신고하기"}
+          close={() => report(undefined)}
+        >
+          <form
+            className="reportForm"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const data = Object.fromEntries(new FormData(e.currentTarget));
+              run(async () => {
+                await api(89, reportUser, data);
+                report(undefined);
+                say("신고가 접수됐어요.");
+              });
+            }}
+          >
+            {Object.entries({
+              abuse: "욕설이나 괴롭힘",
+              image: "부적절한 커스텀 이미지 사용",
+              content: "부적절한 방송이나 클립",
+              impersonation: "다른 사람 사칭",
+              other: "기타",
+            }).map(([reason, label]) => (
+              <label key={reason}>
+                <input type="radio" name="reason" value={reason} required />
+                {label}
+              </label>
+            ))}
+            <textarea
+              placeholder="자세한 내용 (선택)"
+              name="detail"
+              maxLength={500}
+            />
+            <button>신고하기</button>
+          </form>
+        </Sheet>
+      )}
       {endDialog && (
         <Sheet
           title={
@@ -1600,7 +1704,11 @@ export function Workspace() {
         <div
           className={
             "popoverwire linkWire" +
-            (link.includes("#profile=") ? " shareProfile" : "")
+            (link.includes("#profile=")
+              ? " shareProfile"
+              : clip
+                ? " shareClip"
+                : "")
           }
           role="dialog"
         >
@@ -1611,7 +1719,20 @@ export function Workspace() {
             </div>
           )}
           <button onClick={() => setLink("")}>닫기</button>
-          공유 링크{" "}
+          {clip ? (
+            <>
+              <h2>클립 공유</h2>
+              <div className="shareCover">
+                {clip.clip.thumbnailUrl && (
+                  <img alt="" src={clip.clip.thumbnailUrl} />
+                )}
+                <Icon name="play" />
+              </div>
+              <h3>{clip.clip.title}</h3>
+            </>
+          ) : (
+            "공유 링크 "
+          )}
           <input readOnly value={link} onFocus={(e) => e.target.select()} />
           {btn("복사", async () => {
             await navigator.clipboard.writeText(link);
@@ -1778,6 +1899,15 @@ export function Workspace() {
                 </div>
                 {(!short || shortComments) && (
                   <section className="commentBox">
+                    {short && (
+                      <button
+                        className="exitWire"
+                        aria-label="댓글 닫기"
+                        onClick={() => discuss(false)}
+                      >
+                        ×
+                      </button>
+                    )}
                     <h3>댓글 {clip.clip.commentCount}</h3>
                     {comments.map((x) => (
                       <p key={x.commentId}>
@@ -1893,8 +2023,9 @@ export function Workspace() {
                     ) : (
                       <>
                         <h2>계정</h2>
+                        <h3>로그인 정보</h3>
                         <fieldset>
-                          <legend>로그인 정보 · 소셜 계정 연동</legend>{" "}
+                          <legend>계정</legend>
                           <p>
                             {me?.email} ·{" "}
                             {me?.providers
@@ -1907,45 +2038,65 @@ export function Workspace() {
                               )
                               .join(" / ")}
                           </p>
-                          {["google", "kakao"].map((p) =>
-                            me?.providers?.includes(p)
-                              ? me.providers.length > 1
-                                ? oauthButton(p, "unlink")
-                                : null
-                              : oauthButton(p, "link"),
-                          )}
                         </fieldset>
-                        <p>이용권 · {plan}</p>
-                        {["following", "followers"].map((direction) => (
-                          <span key={direction}>
-                            {btn(
-                              direction === "following"
-                                ? "팔로잉 목록"
-                                : "팔로워 목록",
-                              async () =>
-                                showPeople(
-                                  (await api(74, {}, undefined, { direction }))
-                                    .items,
-                                ),
-                            )}
-                          </span>
-                        ))}
+                        <h3>소셜 계정 연동</h3>
+                        <fieldset className="providers">
+                          {["kakao", "google"].map((p) => (
+                            <div key={p}>
+                              <span>
+                                {p === "google" ? "Google" : "카카오"}
+                                <small>
+                                  {me?.providers?.includes(p)
+                                    ? "연결됨"
+                                    : "연결되지 않음"}
+                                </small>
+                              </span>
+                              {me?.providers?.includes(p)
+                                ? me.providers.length > 1
+                                  ? oauthButton(p, "unlink")
+                                  : null
+                                : oauthButton(p, "link")}
+                            </div>
+                          ))}
+                        </fieldset>
+                        <div className="planRow">
+                          <p>이용권 · {plan}</p>
+                          {["following", "followers"].map((direction) => (
+                            <span key={direction}>
+                              {btn(
+                                direction === "following"
+                                  ? "팔로잉 목록"
+                                  : "팔로워 목록",
+                                async () =>
+                                  showPeople(
+                                    (
+                                      await api(74, {}, undefined, {
+                                        direction,
+                                      })
+                                    ).items,
+                                  ),
+                              )}
+                            </span>
+                          ))}
+                        </div>
                         <h3>계정 관리</h3>
-                        <button
-                          onClick={() => {
-                            setProfile(undefined);
-                            showDevices(!devices);
-                          }}
-                        >
-                          Windows 기기
-                        </button>
-                        <button onClick={() => jump("삭제한 방")}>
-                          삭제한 방
-                        </button>
-                        {btn("로그아웃", async () => {
-                          await api(6);
-                          location.reload();
-                        })}
+                        <div className="accountActions">
+                          <button
+                            onClick={() => {
+                              setProfile(undefined);
+                              showDevices(!devices);
+                            }}
+                          >
+                            Windows 기기
+                          </button>
+                          <button onClick={() => jump("삭제한 방")}>
+                            삭제한 방
+                          </button>
+                          {btn("로그아웃", async () => {
+                            await api(6);
+                            location.reload();
+                          })}
+                        </div>
                       </>
                     )}
                   </div>
@@ -2020,6 +2171,12 @@ export function Workspace() {
                             await refresh();
                           },
                         )}
+                        <button
+                          aria-label="계정 신고하기"
+                          onClick={() => report(profile.user)}
+                        >
+                          •••
+                        </button>
                         {profile.mutual &&
                           btn("DM 보내기", async () =>
                             enter(
@@ -2186,7 +2343,9 @@ export function Workspace() {
                           : view}
                   </h2>
                   {view === "친구" &&
-                    btn("친구 초대", async () => setLink((await api(76)).url))}
+                    btn("친구 초대", async () =>
+                      inviteFriend((await api(76)).url),
+                    )}
                   {view === "최신" && (
                     <>
                       <button
@@ -2243,6 +2402,38 @@ export function Workspace() {
                 {viewingFeed ? (
                   <Cards
                     items={rows}
+                    manage={
+                      view === "내 클립"
+                        ? (x, action) =>
+                            run(async () => {
+                              if (action === "제목 수정") {
+                                renameTarget(x);
+                                return;
+                              }
+                              if (action === "삭제") {
+                                if (confirm("클립을 삭제할까요?")) {
+                                  await api(60, x);
+                                  await refresh();
+                                }
+                                return;
+                              }
+                              if (x.visibility !== "public") {
+                                say(
+                                  "공유하려면 클립을 열어 전체 공개를 선택해 주세요.",
+                                );
+                                visit(x);
+                                return;
+                              }
+                              const data = await api(62, x);
+                              setShort(false);
+                              await open(x);
+                              setLink(data.url);
+                              play((old) =>
+                                old ? { ...old, shareId: data.shareId } : old,
+                              );
+                            })
+                        : undefined
+                    }
                     open={(x) => visit(x)}
                     shorts={(x) => visit(x, true)}
                   />
@@ -2505,13 +2696,24 @@ export function Workspace() {
                     {r && !l && (
                       <button
                         className="accent"
-                        onClick={() => publishPanel(true)}
+                        onClick={() => {
+                          setLink("");
+                          document
+                            .querySelector<HTMLDetailsElement>(".roomTools")
+                            ?.removeAttribute("open");
+                          publishPanel(true);
+                        }}
                       >
                         라이브 시작하기
                       </button>
                     )}
                     {r && (
-                      <button onClick={() => setPanel("초대")}>초대</button>
+                      <button
+                        className="inviteMember"
+                        onClick={() => setPanel("초대")}
+                      >
+                        초대
+                      </button>
                     )}
                   </div>
                   {panel === "초대" && (
@@ -2526,6 +2728,10 @@ export function Workspace() {
                           setLink(a.url);
                           await navigator.clipboard.writeText(a.url);
                         })}
+                      {!friends.some(
+                        (x) =>
+                          !members.some((m) => m.user.userId === x.user.userId),
+                      ) && <p>초대할 수 있는 친구가 없어요.</p>}
                       {friends
                         .filter(
                           (x) =>
@@ -2637,11 +2843,12 @@ export function Workspace() {
                             className={
                               l &&
                               streams.length > 1 &&
-                              grid &&
                               connected &&
                               !edit &&
                               !replay
-                                ? "multiStage"
+                                ? grid
+                                  ? "multiStage"
+                                  : "multiStage focusStreams"
                                 : "singleStage"
                             }
                           >
@@ -2700,7 +2907,7 @@ export function Workspace() {
                               !replay && (
                                 <section
                                   className={
-                                    grid && connected
+                                    connected
                                       ? "otherStreams grouped"
                                       : "otherStreams"
                                   }
@@ -2732,16 +2939,17 @@ export function Workspace() {
                                                 streamId: s.streamId,
                                               }),
                                           )}
-                                        {grid && connected && (
-                                          <SideStream item={s} />
-                                        )}
+                                        {connected && <SideStream item={s} />}
                                       </div>
                                     ))}
                                 </section>
                               )}
                           </div>
                           {l && connected && (
-                            <div className="actionsWire">
+                            <div
+                              className="actionsWire"
+                              data-interaction={interaction}
+                            >
                               {!edit && !replay && (
                                 <>
                                   {!host && (
@@ -2809,6 +3017,12 @@ export function Workspace() {
                                 interaction === "미션" &&
                                 !host && (
                                   <div className="missionSheet">
+                                    <button
+                                      className="exitWire"
+                                      onClick={() => setInteraction("")}
+                                    >
+                                      ×
+                                    </button>
                                     <h3>미션 보내기</h3>
                                     {streams.length > 1 && (
                                       <label>
@@ -2843,17 +3057,64 @@ export function Workspace() {
                                     )}
                                   </div>
                                 )}
-                              {!edit &&
-                                !replay &&
-                                interaction === "응원" &&
-                                form(
-                                  "응원",
-                                  ["message|응원 메시지"],
-                                  async (b) => {
-                                    await api(46, L, { ...b, streamId });
-                                    setInteraction("");
-                                  },
-                                )}
+                              {!edit && !replay && interaction === "실제" && (
+                                <Sheet
+                                  title={
+                                    (primary?.publisher.name ?? "방송인") +
+                                    "님에게 후원하기"
+                                  }
+                                  close={() => setInteraction("")}
+                                >
+                                  <div className="giveTabs">
+                                    <button
+                                      onClick={() => setInteraction("응원")}
+                                    >
+                                      가상 후원
+                                    </button>
+                                    <button aria-pressed>실제 후원</button>
+                                  </div>
+                                  <p>
+                                    방송인 인증과 결제 연동을 준비 중이에요.
+                                  </p>
+                                  <div className="giveTabs">
+                                    {["금액 1", "금액 2", "금액 3"].map((t) => (
+                                      <button disabled key={t}>
+                                        {t}
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <input disabled placeholder="직접 입력" />
+                                  <input disabled placeholder="후원 메시지" />
+                                  <button disabled>결제하고 후원하기</button>
+                                </Sheet>
+                              )}
+                              {!edit && !replay && interaction === "응원" && (
+                                <div className="missionSheet">
+                                  <button
+                                    className="exitWire"
+                                    onClick={() => setInteraction("")}
+                                  >
+                                    ×
+                                  </button>
+                                  <h3>가상 후원</h3>
+                                  <div className="giveTabs">
+                                    <button aria-pressed>가상 후원</button>
+                                    <button
+                                      onClick={() => setInteraction("실제")}
+                                    >
+                                      실제 후원
+                                    </button>
+                                  </div>
+                                  {form(
+                                    "응원",
+                                    ["message|응원 메시지"],
+                                    async (b) => {
+                                      await api(46, L, { ...b, streamId });
+                                      setInteraction("");
+                                    },
+                                  )}
+                                </div>
+                              )}
                             </div>
                           )}
                           {source && (
@@ -2891,6 +3152,20 @@ export function Workspace() {
                               {(!host || !connected) && (
                                 <fieldset>
                                   <legend>방송 설정</legend>
+                                  <div className="captureOptions">
+                                    <span>
+                                      <Icon name="game" />
+                                      게임 창
+                                    </span>
+                                    <span>
+                                      <Icon name="image" />
+                                      전체 화면
+                                    </span>
+                                    <span>
+                                      <Icon name="play" />
+                                      브라우저 탭
+                                    </span>
+                                  </div>
                                   <label>
                                     화질{" "}
                                     <select
@@ -2962,7 +3237,17 @@ export function Workspace() {
                             </Sheet>
                           )}
                           {l && !host && !edit && (
-                            <button onClick={() => publishPanel(true)}>
+                            <button
+                              onClick={() => {
+                                setLink("");
+                                document
+                                  .querySelector<HTMLDetailsElement>(
+                                    ".roomTools",
+                                  )
+                                  ?.removeAttribute("open");
+                                publishPanel(true);
+                              }}
+                            >
                               나도 송출하기
                             </button>
                           )}
@@ -3164,11 +3449,43 @@ export function Workspace() {
                           </div>
                         ))}
                       </div>
+                      {panel === "보내기" && (
+                        <div className="liveSend">
+                          {!host && (
+                            <button
+                              onClick={() => {
+                                setInteraction("미션");
+                                setPanel("");
+                              }}
+                            >
+                              미션 보내기
+                              <small>방송 중인 친구에게 미션을 제안해요</small>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => {
+                              setInteraction("응원");
+                              setPanel("");
+                            }}
+                          >
+                            가상 후원<small>응원 메시지를 보내요</small>
+                          </button>
+                          <button onClick={() => setPanel("첨부")}>
+                            파일 첨부
+                          </button>
+                        </div>
+                      )}
                       <div className="composer">
                         <button
                           aria-label="첨부"
                           onClick={() =>
-                            setPanel(panel === "첨부" ? "" : "첨부")
+                            setPanel(
+                              panel === "첨부" || panel === "보내기"
+                                ? ""
+                                : l && connected
+                                  ? "보내기"
+                                  : "첨부",
+                            )
                           }
                         >
                           <Icon name="plus" />

@@ -39,10 +39,12 @@ export function Cards({
   items,
   open,
   shorts,
+  manage,
 }: {
   items: Data[];
   open: Action;
   shorts?: Action;
+  manage?: (x: Data, action: string) => void;
 }) {
   return (
     <div className="tileList">
@@ -66,6 +68,30 @@ export function Cards({
               {x.likeCount}
             </span>
           </small>
+          {manage && (
+            <details
+              className="clipMenu"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  e.currentTarget.open = false;
+              }}
+            >
+              <summary aria-label="클립 메뉴">•••</summary>
+              <div>
+                {["공유", "제목 수정", "삭제"].map((action) => (
+                  <button
+                    key={action}
+                    onClick={(e) => {
+                      e.currentTarget.closest("details")!.open = false;
+                      manage(x, action);
+                    }}
+                  >
+                    {action}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
           {shorts && (
             <button className="shortBadge" onClick={() => shorts(x)}>
               쇼츠
@@ -236,7 +262,11 @@ export function ChatTools({
     );
   if (panel === "랜덤 닉네임")
     return (
-      <Sheet title="플리트 봇" close={close}>
+      <div className="botCard">
+        <button className="exitWire" aria-label="창 닫기" onClick={close}>
+          ×
+        </button>
+        <b>플리트 봇</b>
         <p>새 프로필 닉네임으로 어때요?</p>
         <h2>{nick}</h2>
         <button
@@ -256,7 +286,7 @@ export function ChatTools({
         </button>{" "}
         <button onClick={pick}>다시 뽑기</button>
         <small>{me.user.name}님의 모든 대화방에 적용돼요.</small>
-      </Sheet>
+      </div>
     );
   if (panel === "내 클립")
     return (
@@ -297,7 +327,7 @@ export function ChatTools({
             : media(m)),
   );
   return (
-    <div className="chatDrawer">
+    <div className={files ? "chatDrawer galleryPane" : "chatDrawer"}>
       <button className="exitWire" onClick={close}>
         ×
       </button>

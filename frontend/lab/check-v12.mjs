@@ -7,6 +7,10 @@ import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+const frame = async(p,id)=>{
+ if(!process.env.PLYT_FRAME_TEST)return
+ await p.screenshot({path:"test-results/app-"+id+".png",animations:"disabled"})
+}
 const port = process.env.PLYT_TAB_TEST === "1" ? 15224 : 15222;
 const root = mkdtempSync(join(tmpdir(), "plyt-test-"));
 const origin = "http://localhost:" + port;
@@ -119,15 +123,22 @@ try {
     await p.goto(url);
     await p.getByPlaceholder("이메일").waitFor();
     if(name==="alice")await p.screenshot({path:"test-results/auth-wire.png"});
-    await btn(p,"회원가입");
+    if(name==="alice"&&process.env.PLYT_FRAME_TEST){
+      await p.setViewportSize({width:390,height:844});await frame(p,83)
+      await p.setViewportSize({width:1440,height:900})
+    }
+    await btn(p,"회원가입");await frame(p,4)
     await p.getByPlaceholder("이메일").fill(name+"@example.org");
     await p.getByPlaceholder("비밀번호",{exact:true}).fill("testing-12345");
     await p.getByPlaceholder("비밀번호 확인").fill("testing-12345");
     await btn(p,"회원가입");
     await p.getByPlaceholder("닉네임").fill(name);
-    await btn(p,"시작하기");
+    if(name==="bob"&&process.env.PLYT_FRAME_TEST){
+ await p.getByPlaceholder("닉네임").fill("alice");await btn(p,"중복 확인");await p.getByText("이미 사용 중인 닉네임이에요.").waitFor();await frame(p,7);await p.getByPlaceholder("닉네임").fill(name)
+}
+await frame(p,6);await btn(p,"시작하기");
     await p.getByRole("button",{name:"내 프로필"}).waitFor();
-    if(url.includes("#invite="))await btn(p,"참여하기");
+    if(url.includes("#invite=")){await frame(p,5);await btn(p,"참여하기");}
     if(name==="alice")await p.screenshot({path:"test-results/home-wire.png"});
     return p;
   };
@@ -136,7 +147,16 @@ try {
   const a = await make("alice", origin + "/v1");
   if(process.env.PLYT_DETAIL_TEST){
     a.setDefaultTimeout(10000)
-    await btn(a,"내 프로필");await btn(a,"설정");await btn(a,"커스텀 이미지")
+    if(process.env.PLYT_FRAME_TEST){
+ await btn(a,"그룹 대화방 만들기");await frame(a,15);await btn(a,"취소")
+ await btn(a,"알림");await frame(a,14);await btn(a,"알림")
+ await btn(a,"내 프로필");await a.locator(".profileBanner").waitFor();await frame(a,76)
+ await a.setViewportSize({width:390,height:844});await frame(a,85);await a.setViewportSize({width:1440,height:900})
+ await btn(a,"프로필 수정");await frame(a,77);await btn(a,"창 닫기")
+ await btn(a,"공유");await frame(a,80);await btn(a,"닫기")
+ await btn(a,"설정");await frame(a,78)
+ }else{await btn(a,"내 프로필");await btn(a,"설정")}
+ await btn(a,"커스텀 이미지")
     await a.locator(".effectRow").last().waitFor()
     await a.screenshot({path:"test-results/effect-wire.png"})
     await a.locator(".profileDetail>.exitWire").click()
@@ -168,13 +188,13 @@ try {
     await btn(a,"내 프로필");await btn(a,"설정");await btn(a,"Windows 기기");
   }
   await a.locator("details:not([open]) summary").first().click();
-  await btn(a, "초대 링크");
+  await frame(a,23);await btn(a, "초대 링크");
   const url = await a.locator("input[readonly]").inputValue();
   const b = await make("bob", url);
   if(process.env.PLYT_DETAIL_TEST){
     const roomRow=b.locator(".sideDetail .sideItem").first()
     await roomRow.click({button:"right"})
-    await btn(b,"맨 위에 고정하기")
+    await frame(b,16);await btn(b,"맨 위에 고정하기")
     await roomRow.click({button:"right"})
     await btn(b,"고정 해제")
     await b.setViewportSize({width:390,height:844})
@@ -196,6 +216,11 @@ try {
     await a.locator("input[readonly]").inputValue(),
   );
   if(process.env.PLYT_DETAIL_TEST){
+    if(process.env.PLYT_FRAME_TEST){
+    await frame(b,22);await btn(b,"초대");await frame(b,24);await btn(b,"창 닫기")
+    await btn(b,"파일 모아보기");await frame(b,25);await btn(b,"파일 모아보기")
+    await btn(b,"첨부");await frame(b,27);await btn(b,"랜덤 닉네임");await frame(b,28);await btn(b,"창 닫기")
+    }
     await btn(b,"첨부")
     await b.locator(".attachmenu input").last().setInputFiles({name:"test.txt",mimeType:"text/plain",buffer:Buffer.from("PLYT file test")})
     const file=a.locator(".history").getByText(/test.txt/).first()
@@ -210,7 +235,7 @@ try {
     console.log("PASS mobile, settings, attachment roundtrip and search")
   }
   await btn(a,"라이브 시작하기");
-  if (!real) await a.getByLabel("마이크").check();
+  await frame(a,45);if (!real) await a.getByLabel("마이크").check();
   await btn(a, "화면 송출하기");
   const playing = async (page) => {
     await page.waitForFunction(
@@ -268,6 +293,22 @@ try {
   }
   await btn(c, "시청하기");
   await Promise.all([playing(b), playing(c)]);
+  if(process.env.PLYT_FRAME_TEST){
+    await frame(a,46);await frame(b,34)
+    if(process.env.PLYT_MULTI_TEST){
+      for(const [result,id] of [["실패",48],["성공",49]]){
+        await btn(b,"미션");await b.getByPlaceholder("미션",{exact:true}).fill("테스트 "+id)
+        await btn(b,"미션 제안");await btn(a,"수락");await btn(a,result)
+        await b.locator(".missionMark").waitFor({timeout:7000});await frame(b,id)
+        await b.locator(".missionMark").waitFor({state:"hidden"})
+      }
+    }
+    await btn(b,"첨부");await frame(b,36);await btn(b,"첨부")
+    await b.setViewportSize({width:390,height:844});await frame(b,87);await b.setViewportSize({width:1440,height:900})
+    await btn(b,"그리기");await frame(b,38);await btn(b,"그리기")
+    await btn(b,"미션");await frame(b,41);await btn(b,"미션")
+    await btn(b,"후원");await frame(b,39);await btn(b,"실제 후원");await frame(b,40);await btn(b,"창 닫기")
+  }
   if(process.env.PLYT_MULTI_TEST==="1"){
     for(const p of [a,b,c])p.on("response",r=>{if(/\/(view|streams|publish|connections)\b/.test(r.url()))console.log([a,b,c].indexOf(p),r.request().method(),r.url().split("/")[7],r.status())});
     const videos=async(p,n)=>p.waitForFunction(count=>{
@@ -277,19 +318,19 @@ try {
       console.log("playback",n,await p.evaluate(()=>[document.body.innerText.slice(-440),Array.from(document.querySelectorAll("video")).map(v=>[v.videoWidth,v.paused,v.currentTime,v.srcObject?.active])]));
       throw err;
     });
-    await btn(b,"나도 송출하기");await btn(b,"화면 송출하기");
+    await frame(b,53);await btn(b,"나도 송출하기");await btn(b,"화면 송출하기");
     await Promise.all([a,b,c].map(p=>videos(p,2)));
     await btn(c,"그리기");await c.getByRole("button",{name:"펜",exact:true}).waitFor();await btn(c,"그리기");
-    await btn(c,"미션");await c.getByPlaceholder("미션",{exact:true}).waitFor();await btn(c,"미션");
-    await c.screenshot({path:"test-results/live-wire.png"});console.log("PASS two publishers plus spectator");
+    await btn(c,"미션");await c.getByPlaceholder("미션",{exact:true}).waitFor();await frame(c,58);await btn(c,"미션");
+    await frame(a,54);await frame(c,55);await c.screenshot({path:"test-results/live-wire.png"});console.log("PASS two publishers plus spectator");
     await btn(c,"나도 송출하기");await btn(c,"화면 송출하기");
     await Promise.all([a,b,c].map(p=>videos(p,3)));
     await c.screenshot({path:"test-results/triple-wire.png"});console.log("PASS three concurrent publishers");
-    await btn(c,"크게 보기");await videos(c,1);
+    await btn(c,"크게 보기");await c.locator(".focusStreams").waitFor();await videos(c,3);await frame(c,57);
     await btn(c,"모아 보기");await videos(c,3);
     a.once("dialog",d=>d.accept());
     const firstEnd=a.waitForResponse(r=>r.request().method()==="DELETE"&&r.url().includes("/streams/"));
-    await btn(a,"내 송출 끄기");await btn(a,"종료하기");await firstEnd;
+    await btn(a,"내 송출 끄기");await frame(a,47);await btn(a,"종료하기");await firstEnd;
     await Promise.all([b,c].map(p=>videos(p,2)));
     console.log("PASS initial publisher left, two remain");
     await btn(a,"시청하기");await videos(a,2);
@@ -414,7 +455,8 @@ try {
     await btn(b,"실시간 복귀");
     console.log("PASS reconnected replay, old grant rejected");
   }
-  await btn(b, "클립 만들기");
+  if(process.env.PLYT_FRAME_TEST){await btn(b,"다시보기");await b.locator(".replay12").waitFor();await frame(b,35);await btn(b,"실시간 복귀")}
+  await btn(b, "클립 만들기");await b.locator(".clipEditor12").waitFor();await frame(b,37);
   if(process.env.PLYT_CLIP_TEST){
     const effects=b.getByLabel("미션 효과 · 응원 · 그림 포함");
     await expect(effects).toBeChecked();
@@ -480,6 +522,7 @@ try {
   await btn(b,"쇼츠로 보기")
   await b.locator(".verticalViewer video").waitFor()
   await b.screenshot({path:"test-results/shorts-wire.png"})
+  if(process.env.PLYT_FRAME_TEST){await b.locator(".viewerActions>button").first().click();await frame(b,66);await b.locator(".authorMini button").first().click()}
   await b.setViewportSize({width:390,height:844})
   await b.screenshot({path:"test-results/mobile-shorts-wire.png"})
   await btn(b,"댓글 0")
@@ -491,7 +534,7 @@ try {
   console.log("PASS viewer playback, shorts, comment and like")
   await btn(b, "전체 공개");
   await btn(b, "외부 공유");
-  await b.locator("input[readonly]").waitFor();
+  await b.locator("input[readonly]").waitFor();await frame(b,63);
   a.once("dialog",d=>d.accept());
   await btn(a, "방송 종료");await btn(a,"종료하기");
   console.log("PASS Chrome recording -> clip -> share");
