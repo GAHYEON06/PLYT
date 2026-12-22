@@ -25,7 +25,7 @@ for path, methods in spec["paths"].items():
             any(x["name"] == "Idempotency-Key" for x in op.get("parameters", [])),
             next(iter(op["responses"])),
         ]
-assert len(routes) == 88
+assert len(routes) == 89
 (here / "spec.json").write_text(json.dumps(spec), encoding="utf8")
 for folder in [here, *map(Path, sys.argv[1:])]:
     (folder / "routes.json").write_text(json.dumps(routes, indent=1), encoding="utf8")

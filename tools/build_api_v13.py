@@ -118,6 +118,7 @@ create(85,'GET','/rooms/{roomId}/invitations','보낸 초대 조회','방장','�
 create(86,'POST','/lives/{liveId}/streams','추가 송출 등록','멤버','진행 중인 세션에 사용자당 하나. preparing 반환 후 036·037 호출. 제목 생략 시 방 이름, 게임명 생략 시 기타. 60초 내 미송출 시 개별 종료.','LIVE-01 LIVE-04 LIVE-05',ref('Stream'),req=metadata,errors={403:'FORBIDDEN',404:'NOT_FOUND',409:'STREAM_EXISTS / LIVE_ENDED / KEY_REUSED'})
 create(87,'DELETE','/lives/{liveId}/streams/{streamId}','내 송출 종료','해당 송출자','본인 스트림만 제거. 다른 송출·수신 유지. 마지막이면 세션 종료. 같은 키 재시도는 최초 응답 재사용.','LIVE-09 LIVE-05',obj(streamId=uid,liveEnded=dict(type='boolean',example=False),revision=num(2)),errors={403:'FORBIDDEN',404:'STREAM_NOT_FOUND',409:'KEY_REUSED'})
 create(88,'PATCH','/me/effects/{slot}','효과 개별 변경','회원','cheer·win·lose 중 한 슬롯만 변경. 승인된 본인 이미지의 용도가 일치해야 함. reset=true로 기본값 복원. 나머지 두 슬롯 유지.','INTER-04',ref('Effects'),req={'oneOf':[obj(assetId=uid),obj(reset=dict(type='boolean',enum=[True],example=True))]},errors={403:'FORBIDDEN',404:'NOT_FOUND',409:'KEY_REUSED / ASSET_NOT_READY'})
+create(89,'PUT','/users/{userId}/report','계정 신고 접수','회원','본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.','SOCIAL-01',obj(received=dict(type='boolean',example=True)),req=obj(reason=enum('abuse','image','content','impersonation','other'),detail=string('신고 내용',maxLength=500)),errors={404:'NOT_FOUND'})
 err(ops[19],409,'LIVE_EXISTS')
 err(ops[82],401,'UNAUTHORIZED')
 F['LIVE-01']['exception']='비멤버 거절. 세션이 이미 있으면 035 확인 후 086으로 참여. 동일 사용자 중복 송출 거절.'
@@ -195,7 +196,7 @@ for k in F:
    op=ops[int(c[-3:])]
    if k not in op['x-feature-ids']:op['x-feature-ids'].append(k)
   else:assert c in D
-assert len(F)==41 and len(E)==30 and set(ops)==set(range(1,89))
+assert len(F)==41 and len(E)==30 and set(ops)==set(range(1,90))
 print('schema validation',flush=True)
 validate(spec)
 Draft7Validator.check_schema(W)
@@ -221,11 +222,11 @@ def table(cols,rows):return '\n'+cols+'\n'+'|'.join(['---']*(cols.count('|')+1))
 def code(a):return '\n~~~json\n'+js(a)+'\n~~~\n'
 intro="""# PLYT API v1.3
 
-와이어프레임 기반 구현 계약 개정안 · HTTP 88개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개
+와이어프레임 기반 구현 계약 개정안 · HTTP 89개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개
 
 [피그마 원본](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/?node-id=0-1) · [기획 원본](https://app.notion.com/p/42af1c90640a800c932be3a3d8c781d0)
 
-서버 적용 전 검토본이다. 경로는 /api/v1과 /ws/v1을 유지한다. 기능 ID는 기존 41개를 사용하며 신규 경로는 082~088이다. 이전 문서의 화면 설명과 충돌할 때는 이 문서의 v1.3 변경 규칙을 적용한다. 각 예시는 독립적인 형식 예시다.
+서버 적용 전 검토본이다. 경로는 /api/v1과 /ws/v1을 유지한다. 기능 ID는 기존 41개를 사용하며 신규 경로는 082~089이다. 이전 문서의 화면 설명과 충돌할 때는 이 문서의 v1.3 변경 규칙을 적용한다. 각 예시는 독립적인 형식 예시다.
 
 ## 핵심 변경과 호환성
 
@@ -322,7 +323,7 @@ for k,t in S.items():
 blocks.insert(1,('diff','변경 목록','직접 변경한 경로 기준이다. 유지로 표시된 경로도 Live·Stream·Connection·Mission·Friend·Window·Edit·Clip 등 참조 모델이 변경될 수 있다.\n'+table('번호 | 구분 | 기능 | 적용 규칙',changes),'안내'))
 prefix='PLYT_API_v1.3'
 doc='# PLYT API v1.3\n\n'+'\n\n'.join('## '+title+'\n\n'+text for key,title,text,g in blocks)
-page="""<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PLYT API v1.3</title><style>*{box-sizing:border-box}body{font:15px/1.72 system-ui,sans-serif;color:#202944;background:#f1f4f8;margin:0}header{background:#141828;color:white;padding:26px 5%}header b{font-size:27px;color:#efff76}main,nav{max-width:1150px;margin:auto;padding:12px}nav{position:sticky;top:0;background:#f1f4f8;display:flex;gap:8px;flex-wrap:wrap}input,select,button{padding:10px;border:1px solid #ccd3df;border-radius:8px;background:white;font:inherit}input{flex:1}details{background:white;margin:8px 0;padding:12px 18px;border-radius:10px;scroll-margin-top:135px}summary,button{cursor:pointer;font-weight:bold}summary span{font:13px monospace;color:#385ea0;margin-right:12px}section{overflow:auto}pre{padding:16px;background:#171f33;color:#bbf0e0;border-radius:8px;overflow:auto}code{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top;text-align:left}th{background:#eef2fb}td:first-child{white-space:nowrap;color:#355aac}h2{font-size:20px}a{color:#315ca8} @media print{nav{display:none}}</style><header><b>PLYT　/　API v1.3</b>　구현 계약 개정안<br>HTTP 88　·　WebSocket 30　·　기능 41　·　화면 전환 57</header><nav><input id=q placeholder="번호, 경로, 이벤트, 필드 검색"><select id=g><option value="">전체</option><option>안내</option><option>HTTP</option><option>WS</option><option>모델</option></select><button id=expand>결과 펼치기</button><button id=fold>접기</button></nav><main>"""
+page="""<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PLYT API v1.3</title><style>*{box-sizing:border-box}body{font:15px/1.72 system-ui,sans-serif;color:#202944;background:#f1f4f8;margin:0}header{background:#141828;color:white;padding:26px 5%}header b{font-size:27px;color:#efff76}main,nav{max-width:1150px;margin:auto;padding:12px}nav{position:sticky;top:0;background:#f1f4f8;display:flex;gap:8px;flex-wrap:wrap}input,select,button{padding:10px;border:1px solid #ccd3df;border-radius:8px;background:white;font:inherit}input{flex:1}details{background:white;margin:8px 0;padding:12px 18px;border-radius:10px;scroll-margin-top:135px}summary,button{cursor:pointer;font-weight:bold}summary span{font:13px monospace;color:#385ea0;margin-right:12px}section{overflow:auto}pre{padding:16px;background:#171f33;color:#bbf0e0;border-radius:8px;overflow:auto}code{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top;text-align:left}th{background:#eef2fb}td:first-child{white-space:nowrap;color:#355aac}h2{font-size:20px}a{color:#315ca8} @media print{nav{display:none}}</style><header><b>PLYT　/　API v1.3</b>　구현 계약 개정안<br>HTTP 89　·　WebSocket 30　·　기능 41　·　화면 전환 57</header><nav><input id=q placeholder="번호, 경로, 이벤트, 필드 검색"><select id=g><option value="">전체</option><option>안내</option><option>HTTP</option><option>WS</option><option>모델</option></select><button id=expand>결과 펼치기</button><button id=fold>접기</button></nav><main>"""
 for key,title,text,g in blocks:
  page+=f'<details id="{key}" data-g="{g}"'+(' open' if key=='start' else '')+'><summary><span>'+g+'</span>'+html.escape(title)+'</summary><section>'+md(text)+'</section></details>'
 page+="""</main><script>const rows=[...document.querySelectorAll('details')],q=document.querySelector('#q'),g=document.querySelector('#g');function filter(){for(const r of rows)r.hidden=(g.value&&r.dataset.g!==g.value)||!r.textContent.toLowerCase().includes(q.value.toLowerCase().trim())}q.oninput=g.onchange=filter;document.querySelector('#expand').onclick=()=>rows.filter(r=>!r.hidden).forEach(r=>r.open=true);document.querySelector('#fold').onclick=()=>rows.forEach(r=>r.open=false);function jump(){const r=document.getElementById(location.hash.slice(1));if(r&&r.tagName==='DETAILS'){r.open=true;r.scrollIntoView()}}window.onhashchange=jump;jump()</script></html>"""

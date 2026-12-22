@@ -1,6 +1,6 @@
-<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PLYT API v1.3</title><style>*{box-sizing:border-box}body{font:15px/1.72 system-ui,sans-serif;color:#202944;background:#f1f4f8;margin:0}header{background:#141828;color:white;padding:26px 5%}header b{font-size:27px;color:#efff76}main,nav{max-width:1150px;margin:auto;padding:12px}nav{position:sticky;top:0;background:#f1f4f8;display:flex;gap:8px;flex-wrap:wrap}input,select,button{padding:10px;border:1px solid #ccd3df;border-radius:8px;background:white;font:inherit}input{flex:1}details{background:white;margin:8px 0;padding:12px 18px;border-radius:10px;scroll-margin-top:135px}summary,button{cursor:pointer;font-weight:bold}summary span{font:13px monospace;color:#385ea0;margin-right:12px}section{overflow:auto}pre{padding:16px;background:#171f33;color:#bbf0e0;border-radius:8px;overflow:auto}code{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top;text-align:left}th{background:#eef2fb}td:first-child{white-space:nowrap;color:#355aac}h2{font-size:20px}a{color:#315ca8} @media print{nav{display:none}}</style><header><b>PLYT　/　API v1.3</b>　구현 계약 개정안<br>HTTP 88　·　WebSocket 30　·　기능 41　·　화면 전환 57</header><nav><input id=q placeholder="번호, 경로, 이벤트, 필드 검색"><select id=g><option value="">전체</option><option>안내</option><option>HTTP</option><option>WS</option><option>모델</option></select><button id=expand>결과 펼치기</button><button id=fold>접기</button></nav><main><details id="start" data-g="안내" open><summary><span>안내</span>개정 요약</summary><section><p>와이어프레임 기반 구현 계약 개정안 · HTTP 88개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개</p>
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PLYT API v1.3</title><style>*{box-sizing:border-box}body{font:15px/1.72 system-ui,sans-serif;color:#202944;background:#f1f4f8;margin:0}header{background:#141828;color:white;padding:26px 5%}header b{font-size:27px;color:#efff76}main,nav{max-width:1150px;margin:auto;padding:12px}nav{position:sticky;top:0;background:#f1f4f8;display:flex;gap:8px;flex-wrap:wrap}input,select,button{padding:10px;border:1px solid #ccd3df;border-radius:8px;background:white;font:inherit}input{flex:1}details{background:white;margin:8px 0;padding:12px 18px;border-radius:10px;scroll-margin-top:135px}summary,button{cursor:pointer;font-weight:bold}summary span{font:13px monospace;color:#385ea0;margin-right:12px}section{overflow:auto}pre{padding:16px;background:#171f33;color:#bbf0e0;border-radius:8px;overflow:auto}code{overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px;border-bottom:1px solid #ddd;vertical-align:top;text-align:left}th{background:#eef2fb}td:first-child{white-space:nowrap;color:#355aac}h2{font-size:20px}a{color:#315ca8} @media print{nav{display:none}}</style><header><b>PLYT　/　API v1.3</b>　구현 계약 개정안<br>HTTP 89　·　WebSocket 30　·　기능 41　·　화면 전환 57</header><nav><input id=q placeholder="번호, 경로, 이벤트, 필드 검색"><select id=g><option value="">전체</option><option>안내</option><option>HTTP</option><option>WS</option><option>모델</option></select><button id=expand>결과 펼치기</button><button id=fold>접기</button></nav><main><details id="start" data-g="안내" open><summary><span>안내</span>개정 요약</summary><section><p>와이어프레임 기반 구현 계약 개정안 · HTTP 89개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개</p>
 <p><a href="https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/?node-id=0-1">피그마 원본</a> · <a href="https://app.notion.com/p/42af1c90640a800c932be3a3d8c781d0">기획 원본</a></p>
-<p>서버 적용 전 검토본이다. 경로는 /api/v1과 /ws/v1을 유지한다. 기능 ID는 기존 41개를 사용하며 신규 경로는 082~088이다. 이전 문서의 화면 설명과 충돌할 때는 이 문서의 v1.3 변경 규칙을 적용한다. 각 예시는 독립적인 형식 예시다.</p>
+<p>서버 적용 전 검토본이다. 경로는 /api/v1과 /ws/v1을 유지한다. 기능 ID는 기존 41개를 사용하며 신규 경로는 082~089이다. 이전 문서의 화면 설명과 충돌할 때는 이 문서의 v1.3 변경 규칙을 적용한다. 각 예시는 독립적인 형식 예시다.</p>
 <h2>핵심 변경과 호환성</h2>
 <ul>
 <li>로그인 화면 1~9. 닉네임 가용 여부는 082에서 표시하고 최종 시작 시 001에서 유일성을 다시 보장한다. 소셜 최초 설정은 004 이후 이름·사진 설정에 080을 쓴다. 이메일 가입 폼의 비밀번호 확인은 클라이언트가 검사한다.</li>
@@ -291,6 +291,12 @@
   <td>신규</td>
   <td>효과 개별 변경</td>
   <td>회원 · cheer·win·lose 중 한 슬롯만 변경. 승인된 본인 이미지의 용도가 일치해야 함. reset=true로 기본값 복원. 나머지 두 슬롯 유지.</td>
+</tr>
+<tr>
+  <td>HTTP-089</td>
+  <td>신규</td>
+  <td>계정 신고 접수</td>
+  <td>회원 · 본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.</td>
 </tr>
 </tbody>
 </table>
@@ -793,9 +799,9 @@
 <tr>
   <td>2</td>
   <td>16</td>
-  <td>친구 탭</td>
+  <td>친구 탭 · 계정 신고</td>
   <td>SOCIAL-01</td>
-  <td>HTTP-075, HTTP-081</td>
+  <td>HTTP-075, HTTP-081, HTTP-089</td>
 </tr>
 <tr>
   <td>2</td>
@@ -1378,7 +1384,7 @@
   <td>SOCIAL-01</td>
   <td>친구 목록</td>
   <td>서로 팔로우한 사용자 조회 → 온라인·라이브 중 상태 표시 → 누르면 프로필이나 DM으로 이동</td>
-  <td>HTTP-075, presence.changed, HTTP-084</td>
+  <td>HTTP-075, presence.changed, HTTP-084, HTTP-089</td>
 </tr>
 <tr>
   <td>SOCIAL-02</td>
@@ -8415,6 +8421,78 @@
 <tr>
   <td>409</td>
   <td>KEY_REUSED / ASSET_NOT_READY</td>
+</tr>
+</tbody>
+</table>
+</section></details><details id="HTTP-089" data-g="HTTP"><summary><span>HTTP</span>HTTP-089 · 계정 신고 접수</summary><section><p><strong>신규</strong>　<code>PUT /api/v1/users/{userId}/report</code></p>
+<p>회원 · 본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.</p>
+<p>관련 기능　SOCIAL-01</p>
+<table>
+<thead>
+<tr>
+  <th>위치</th>
+  <th>이름</th>
+  <th>필수</th>
+  <th>형식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>path</td>
+  <td>userId</td>
+  <td>필수</td>
+  <td>string uuid</td>
+</tr>
+</tbody>
+</table>
+<p><strong>요청 본문</strong>　application/json 필수</p>
+<p>필드명 뒤 ?는 선택 입력이다.</p>
+<p><code>{ reason string abuse/image/content/impersonation/other, detail string maxLength=500 }</code></p>
+<pre><code class="language-json">{
+  &quot;reason&quot;: &quot;abuse&quot;,
+  &quot;detail&quot;: &quot;신고 내용&quot;
+}
+</code></pre>
+<p><strong>성공 200</strong>　<code>{ received boolean }</code></p>
+<pre><code class="language-json">{
+  &quot;requestId&quot;: &quot;00000000-0000-4000-8000-000000000913&quot;,
+  &quot;ok&quot;: true,
+  &quot;data&quot;: {
+    &quot;received&quot;: true
+  }
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+  <th>오류</th>
+  <th>코드</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>400</td>
+  <td>INVALID_INPUT</td>
+</tr>
+<tr>
+  <td>429</td>
+  <td>RATE_LIMITED</td>
+</tr>
+<tr>
+  <td>500</td>
+  <td>INTERNAL_ERROR</td>
+</tr>
+<tr>
+  <td>503</td>
+  <td>UNAVAILABLE</td>
+</tr>
+<tr>
+  <td>401</td>
+  <td>UNAUTHORIZED</td>
+</tr>
+<tr>
+  <td>404</td>
+  <td>NOT_FOUND</td>
 </tr>
 </tbody>
 </table>

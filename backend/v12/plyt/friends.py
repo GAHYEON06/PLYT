@@ -17,6 +17,12 @@ async def dispatch(ctx: RequestContext):
     query = ctx.request.query
     page = ctx.page
     target_id = ctx.request.match_info.get("userId")
+    if operation == 89:
+        check(user_id != target_id)
+        person(target_id)
+        reports = D["users"][user_id].setdefault("_reports", {})
+        reports[target_id] = dict(reason=body["reason"], detail=body["detail"], submittedAt=at())
+        return dict(received=True)
     if operation in (72, 73, 78):
         person(target_id)
         if operation == 78:

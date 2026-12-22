@@ -526,5 +526,11 @@
   "/me/effects/{slot}",
   true,
   "200"
+ ],
+ "89": [
+  "PUT",
+  "/users/{userId}/report",
+  false,
+  "200"
  ]
 }

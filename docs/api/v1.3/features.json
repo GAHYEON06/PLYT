@@ -634,7 +634,8 @@
     "contracts": [
       "HTTP-075",
       "presence.changed",
-      "HTTP-084"
+      "HTTP-084",
+      "HTTP-089"
     ]
   },
   {

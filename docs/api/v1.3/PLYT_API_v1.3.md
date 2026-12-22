@@ -3,11 +3,11 @@
 ## 개정 요약
 
 
-와이어프레임 기반 구현 계약 개정안 · HTTP 88개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개
+와이어프레임 기반 구현 계약 개정안 · HTTP 89개 · 실시간 메시지 30개 · 기능 41개 · 화면 전환 57개와 공통 항목 8개
 
 [피그마 원본](https://www.figma.com/design/7E7bkMh0LtwVJaVkSPp8em/?node-id=0-1) · [기획 원본](https://app.notion.com/p/42af1c90640a800c932be3a3d8c781d0)
 
-서버 적용 전 검토본이다. 경로는 /api/v1과 /ws/v1을 유지한다. 기능 ID는 기존 41개를 사용하며 신규 경로는 082~088이다. 이전 문서의 화면 설명과 충돌할 때는 이 문서의 v1.3 변경 규칙을 적용한다. 각 예시는 독립적인 형식 예시다.
+서버 적용 전 검토본이다. 경로는 /api/v1과 /ws/v1을 유지한다. 기능 ID는 기존 41개를 사용하며 신규 경로는 082~089이다. 이전 문서의 화면 설명과 충돌할 때는 이 문서의 v1.3 변경 규칙을 적용한다. 각 예시는 독립적인 형식 예시다.
 
 ## 핵심 변경과 호환성
 
@@ -87,6 +87,7 @@ HTTP-085 | 신규 | 보낸 초대 조회 | 방장 · 만료 전 pending 직접 �
 HTTP-086 | 신규 | 추가 송출 등록 | 멤버 · 진행 중인 세션에 사용자당 하나. preparing 반환 후 036·037 호출. 제목 생략 시 방 이름, 게임명 생략 시 기타. 60초 내 미송출 시 개별 종료. 세션 상태 검사와 변경은 동일 트랜잭션에서 수행.
 HTTP-087 | 신규 | 내 송출 종료 | 해당 송출자 · 본인 스트림만 제거. 다른 송출·수신 유지. 마지막이면 세션 종료. 같은 키 재시도는 최초 응답 재사용. 세션 상태 검사와 변경은 동일 트랜잭션에서 수행.
 HTTP-088 | 신규 | 효과 개별 변경 | 회원 · cheer·win·lose 중 한 슬롯만 변경. 승인된 본인 이미지의 용도가 일치해야 함. reset=true로 기본값 복원. 나머지 두 슬롯 유지.
+HTTP-089 | 신규 | 계정 신고 접수 | 회원 · 본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.
 
 
 
@@ -247,7 +248,7 @@ QA-27 | stream.updated 누락 뒤 높은 revision 수신 | 035 재조회 후 중
 2 | 13 | 최근 참여한 방 → 그룹 대화방 | HOME-02 | HTTP-008, HTTP-010, HTTP-015, HTTP-022, HTTP-031
 2 | 14 | 친구의 새 클립 → 뷰어 | HOME-03, COMM-02 | HTTP-008, HTTP-011, HTTP-067
 2 | 15 | 커뮤니티 탭 | COMM-01 | HTTP-066
-2 | 16 | 친구 탭 | SOCIAL-01 | HTTP-075, HTTP-081
+2 | 16 | 친구 탭 · 계정 신고 | SOCIAL-01 | HTTP-075, HTTP-081, HTTP-089
 2 | 17 | 내 클립 탭 | CLIP-04 | HTTP-058
 2 | 18 | 내 프로필 아이콘 | SOCIAL-04 | HTTP-007, HTTP-058
 2 | 19 | 초대 알림 참여 | HOME-04, LIVE-03 | HTTP-012, HTTP-026, HTTP-013, HTTP-015
@@ -342,7 +343,7 @@ COMM-02 | 클립 뷰어 | 클립 재생 → 좋아요·댓글·공유 버튼 표
 COMM-03 | 좋아요 | 좋아요 여부 확인 → 추가 또는 취소 → 좋아요 수 갱신 | HTTP-068
 COMM-04 | 댓글 | 댓글 저장 → 클립 댓글 목록 갱신 → 클립 작성자에게 알림 | HTTP-069, HTTP-070, HTTP-071
 COMM-05 | 팔로우 | 팔로우 관계 저장 → 상대에게 알림 → 팔로우 목록 갱신 → 맞팔이면 친구 목록(SOCIAL-01)에 추가 | HTTP-072, HTTP-073, HTTP-074
-SOCIAL-01 | 친구 목록 | 서로 팔로우한 사용자 조회 → 온라인·라이브 중 상태 표시 → 누르면 프로필이나 DM으로 이동 | HTTP-075, presence.changed, HTTP-084
+SOCIAL-01 | 친구 목록 | 서로 팔로우한 사용자 조회 → 온라인·라이브 중 상태 표시 → 누르면 프로필이나 DM으로 이동 | HTTP-075, presence.changed, HTTP-084, HTTP-089
 SOCIAL-02 | 친구 초대 | 개인 초대 링크 생성 → 외부 공유 → 친구 가입 시 자동 팔로우 연결 | HTTP-076, HTTP-077
 SOCIAL-03 | DM | 기존 DM방이 있으면 이동, 없으면 생성 → 메시지 전송 → DB 저장 → 웹소켓으로 실시간 전달 → 미접속 시 안 읽음 표시 | HTTP-029, HTTP-030, HTTP-031, HTTP-032, HTTP-033, HTTP-073, HTTP-081, subscription.add, subscription.ready, subscription.remove, message.send, message.created, conversation.read
 SOCIAL-04 | 프로필 | 닉네임·프로필 이미지·소개, 팔로워·팔로잉 수, 공개 클립 표시 → 내 프로필이면 수정 가능 | HTTP-007, HTTP-047, HTTP-078, HTTP-079, HTTP-080, HTTP-082
@@ -4804,6 +4805,56 @@ header | Idempotency-Key | 필수 | string uuid
 403 | FORBIDDEN
 404 | NOT_FOUND
 409 | KEY_REUSED / ASSET_NOT_READY
+
+
+
+## HTTP-089 · 계정 신고 접수
+
+**신규**　`PUT /api/v1/users/{userId}/report`
+
+회원 · 본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.
+
+관련 기능　SOCIAL-01
+
+
+위치 | 이름 | 필수 | 형식
+---|---|---|---
+path | userId | 필수 | string uuid
+
+
+**요청 본문**　application/json 필수
+
+필드명 뒤 ?는 선택 입력이다.
+
+`{ reason string abuse/image/content/impersonation/other, detail string maxLength=500 }`
+
+~~~json
+{
+  "reason": "abuse",
+  "detail": "신고 내용"
+}
+~~~
+
+**성공 200**　`{ received boolean }`
+
+~~~json
+{
+  "requestId": "00000000-0000-4000-8000-000000000913",
+  "ok": true,
+  "data": {
+    "received": true
+  }
+}
+~~~
+
+오류 | 코드
+---|---
+400 | INVALID_INPUT
+429 | RATE_LIMITED
+500 | INTERNAL_ERROR
+503 | UNAVAILABLE
+401 | UNAUTHORIZED
+404 | NOT_FOUND
 
 
 

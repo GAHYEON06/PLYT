@@ -342,6 +342,11 @@ async def run():
         path = playback["playbackUrl"].removeprefix(s.BASE)
         async with client.get(path) as response:
             assert response.status == 200 and b"ftyp" in (await response.read())[:32]
+        async with client.get(path, headers={"Range": "bytes=0-15"}) as response:
+            assert response.status == 206 and len(await response.read()) == 16
+        author_id = playback["clip"]["author"]["userId"]
+        assert (await call(78, userId=author_id))["totalViews"] == 1
+        assert (await call(67, **h))["clip"]["viewCount"] == 1
         await call(68, dict(liked=True), **h)
         k = await call(70, dict(text="hi"), **h)
         await call(69, **h)
@@ -354,6 +359,7 @@ async def run():
         await call(71, commentId=k["commentId"])
         await call(79, userId=B)
         await call(60, **h)
+        assert (await call(78, userId=author_id))["totalViews"] == 0
         async with client.get(path) as response:
             assert response.status == 404
         await call(40, connectionId=conn)
@@ -375,11 +381,15 @@ async def run():
         await call(20)
         await call(21, **r)
         await call(18, {}, **r)
+        report = dict(reason="content", detail="test")
+        assert (await call(89, report, userId=B))["received"]
+        await call(89, report, userId=A, expected=400)
+        await call(89, dict(reason="invalid", detail=""), userId=B, expected=400)
         await call(73, dict(blocked=True), userId=B)
         await call(6)
         await call(2, dict(email=reg("a")["email"], password=reg("a")["password"]))
-        assert seen == set(range(1, 89))
-        print("PASS", len(seen), "missing", set(range(1, 89)) - seen)
+        assert seen == set(range(1, 90))
+        print("PASS", len(seen), "missing", set(range(1, 90)) - seen)
 
 
 try:

@@ -15560,3 +15560,158 @@ paths:
                 additionalProperties: false
             example:
               assetId: 00000000-0000-4000-8000-000000000913
+  /users/{userId}/report:
+    put:
+      operationId: HTTP-089
+      tags:
+      - 계정 신고 접수
+      summary: 계정 신고 접수
+      security:
+      - access: []
+      x-feature-ids:
+      - SOCIAL-01
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requestId:
+                    type: string
+                    example: 00000000-0000-4000-8000-000000000913
+                    format: uuid
+                  ok:
+                    type: boolean
+                    enum:
+                    - true
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      received:
+                        type: boolean
+                        example: true
+                    required:
+                    - received
+                    additionalProperties: false
+                required:
+                - requestId
+                - ok
+                - data
+                additionalProperties: false
+              example:
+                requestId: 00000000-0000-4000-8000-000000000913
+                ok: true
+                data:
+                  received: true
+        '400':
+          description: INVALID_INPUT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: INVALID_INPUT
+                  message: 요청 내용을 확인해 주세요.
+        '429':
+          description: RATE_LIMITED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: RATE_LIMITED
+                  message: 요청 내용을 확인해 주세요.
+        '500':
+          description: INTERNAL_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: INTERNAL_ERROR
+                  message: 요청 내용을 확인해 주세요.
+        '503':
+          description: UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: UNAVAILABLE
+                  message: 요청 내용을 확인해 주세요.
+        '401':
+          description: UNAUTHORIZED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: UNAUTHORIZED
+                  message: 요청 내용을 확인해 주세요.
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Failure'
+              example:
+                requestId: 00000000-0000-4000-8000-000000000950
+                ok: false
+                error:
+                  code: NOT_FOUND
+                  message: 요청 내용을 확인해 주세요.
+      description: 회원 · 본인 외의 계정을 신고. 동일 대상 재접수 시 본인의 직전 신고를 갱신한다. 신고 사유나 상세 내용은 공개되지 않는다.
+      x-role: 회원
+      parameters:
+      - name: userId
+        schema:
+          type: string
+          example: 00000000-0000-4000-8000-000000000913
+          format: uuid
+        in: path
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  example: abuse
+                  enum:
+                  - abuse
+                  - image
+                  - content
+                  - impersonation
+                  - other
+                detail:
+                  type: string
+                  example: 신고 내용
+                  maxLength: 500
+              required:
+              - reason
+              - detail
+              additionalProperties: false
+            example:
+              reason: abuse
+              detail: 신고 내용

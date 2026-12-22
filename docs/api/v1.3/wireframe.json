@@ -205,13 +205,14 @@
   {
     "section": 2,
     "step": "16",
-    "screen": "친구 탭",
+    "screen": "친구 탭 · 계정 신고",
     "features": [
       "SOCIAL-01"
     ],
     "http": [
       "HTTP-075",
-      "HTTP-081"
+      "HTTP-081",
+      "HTTP-089"
     ]
   },
   {

@@ -68,6 +68,7 @@ HANDLERS = {
     32: chat.dispatch,  # POST /conversations/{conversationId}/messages
     33: chat.dispatch,  # PUT /conversations/{conversationId}/read
     72: friends.dispatch,  # PUT /users/{userId}/follow
+    89: friends.dispatch,  # PUT /users/{userId}/report
     73: friends.dispatch,  # PUT /users/{userId}/block
     74: friends.dispatch,  # GET /me/follows
     75: friends.dispatch,  # GET /friends
