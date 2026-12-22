@@ -4,7 +4,7 @@ test("서버 계정·세션 복구·미로그인 초대 및 로그아웃", async
   browser,
 }) => {
   test.skip(!process.env.TEST_ROOM_KEY && !process.env.PLYT_WIN_TEST);
-  await page.goto("/");
+  await page.goto("/lab");
   await expect(page.getByText("HTTP · 연결됨")).toBeVisible();
   await page.getByText("회원가입", { exact: true }).click();
   await page.getByPlaceholder("이름", { exact: true }).fill("가현테스트");
@@ -22,7 +22,7 @@ test("서버 계정·세션 복구·미로그인 초대 및 로그아웃", async
   await page.getByText("로그인", { exact: true }).click();
   await expect(page.getByText("가현테스트")).toBeVisible();
   const q = await browser.newPage();
-  await q.goto("/");
+  await q.goto("/lab");
   await page.getByText("방 만들기").click();
   await expect(page.getByText("보내기", { exact: true })).toBeVisible();
   await q.goto(page.url());

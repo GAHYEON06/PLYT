@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-async function login(p: Page, name: string, url = "/") {
+async function login(p: Page, name: string, url = "/lab") {
   await p.goto(url);
   await p.getByText("회원가입", { exact: true }).click();
   await p.getByPlaceholder("이름", { exact: true }).fill(name);
@@ -64,7 +64,7 @@ async function fake(p: Page, audio = false) {
   await btn(p, "화면 공유 미리보기").click();
 }
 test("빈 화면과 미리보기에서 선·점 그리기, 취소, 삭제", async ({ page: p }) => {
-  await p.goto("/");
+  await p.goto("/lab");
   await draw(p);
   expect(await painted(p)).toBeTruthy();
   await btn(p, "한 획 취소").click();
@@ -138,7 +138,7 @@ test("두 브라우저 방, 채팅, 드로잉, WebRTC, 미션, 연결 종료", a
   }
 });
 test("실시간 버퍼, 과거 영상, 클립 저장과 새로고침", async ({ page: p }) => {
-  await p.goto("/");
+  await p.goto("/lab");
   await fake(p);
   await btn(p, "로컬 되감기 시작").click();
   await expect(btn(p, "35초 뒤로")).toBeEnabled({ timeout: 15000 });
@@ -196,7 +196,7 @@ test("원본 표시용 그림 레이어는 검은 여백과 공유 영상 자체
           .catch(() => {});
     });
   });
-  await page.goto("/");
+  await page.goto("/lab");
   await fake(page);
   await expect(page.getByText(/원본 표시 중/)).toBeVisible();
   await draw(page);

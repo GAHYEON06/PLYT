@@ -311,7 +311,7 @@ export function RoomPanel({ room: r }: { room: ReturnType<typeof useRoom> }) {
           const value = String(new FormData(event.currentTarget).get("invite")).trim();
           try {
             const url = new URL(value);
-            if (url.origin === location.origin && url.pathname === location.pathname &&
+            if (url.origin === location.origin && ["/", "/lab", "/lab/"].includes(url.pathname) &&
                 !url.username && !url.password && !url.search &&
                 /^#invite_[A-Za-z0-9_-]{32,56}$/.test(url.hash)) {
               location.hash = url.hash;

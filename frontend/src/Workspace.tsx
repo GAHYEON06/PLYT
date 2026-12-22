@@ -843,7 +843,7 @@ export function Workspace() {
               <Icon name="Ellipsis" />
             </summary>
             <div>
-              <a href="/">기존 실험실</a>
+              <a href="/lab">기존 실험실</a>
               {btn("로그아웃", async () => {
                 await api(6);
                 location.reload();
