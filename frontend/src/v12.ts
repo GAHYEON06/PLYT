@@ -1,3 +1,4 @@
+import { cloud, cloudRequest, cloudUpdates } from "./supabase";
 import routes from "./routes.json";
 export type Data = Record<string, any>;
 let access = "";
@@ -11,6 +12,8 @@ export async function request(
   retry = true,
 ): Promise<any> {
   const [method, path, idem] = (routes as Record<string, any[]>)[id];
+  if (cloud)
+    return cloudRequest(id, params, body, query, idem ? key : undefined);
   const url =
     "/api/v1" +
     path.replace(/\{(\w+)\}/g, (_: string, k: string) =>
@@ -45,6 +48,7 @@ export async function request(
   return result.data;
 }
 export function realtime(topics: Data, onEvent: (event: Data) => void) {
+  if (cloud) return cloudUpdates(topics, onEvent);
   let closed = false,
     ws: WebSocket | undefined,
     attempt = 0,

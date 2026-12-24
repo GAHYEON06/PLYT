@@ -1,6 +1,7 @@
 import { ranked, mergeReads, type Prefs } from "./discovery";
 import { DesktopPanel } from "./DesktopPanel";
 import { useEffect, useState, useRef, useCallback } from "react";
+import { cloud } from "./supabase";
 import { request as api, realtime, rtc, type Data } from "./v12";
 import { broadcastModes, captureGame, type Capture } from "./capture12";
 import { Drawing, type InkEvent } from "./Drawing";
@@ -785,6 +786,14 @@ export function Workspace() {
     history.replaceState(null, "", "/v1");
     run(async () => {
       try {
+        if (cloud && oauth.has("code")) {
+          const result = await api(4, {}, { code: oauth.get("code") });
+          const flow = JSON.parse(sessionStorage.getItem("plyt.oauth") || "null");
+          sessionStorage.removeItem("plyt.oauth");
+          if (flow?.fragment) new URLSearchParams(flow.fragment).forEach((value,key)=>fragment.set(key,value));
+          await account(result.me);
+          return;
+        }
         if (callback) {
           const flow = JSON.parse(
             sessionStorage.getItem("plyt.oauth") || "null",

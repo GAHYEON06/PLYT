@@ -1,0 +1,93 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+
+test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async () => {
+  const original = globalThis.fetch;
+  const server = await createServer({
+    configFile: false,
+    envDir: false,
+    server: { middlewareMode: true, hmr: false },
+    appType: "custom",
+    define: {
+      "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(
+        "https://example.supabase.co",
+      ),
+      "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(
+        "sb_publishable_test",
+      ),
+    },
+  });
+  let profile, sent;
+  const user = { id: "me", user_metadata: { plyt_name: "Tester" } };
+  try {
+    globalThis.location = { origin: "http://localhost:5173" };
+    globalThis.fetch = async (input, init) => {
+      const url = String(input);
+      if (url.includes("/auth/v1/signup")) return Response.json(user);
+      if (url.includes("/auth/v1/token"))
+        return Response.json({
+          access_token: "mock",
+          refresh_token: "mock",
+          expires_in: 3600,
+          token_type: "bearer",
+          user,
+        });
+      if (url.includes("/auth/v1/user")) return Response.json(user);
+      assert.equal(url, "https://example.supabase.co/rest/v1/rpc/plyt_api");
+      const { op, p } = JSON.parse(init.body);
+      if (op === 7)
+        return profile
+          ? Response.json(profile)
+          : Response.json({ message: "PROFILE_REQUIRED" }, { status: 400 });
+      if (op === 80) {
+        profile = { id: "me", name: p.name };
+        return Response.json(profile);
+      }
+      if (op === 14)
+        return Response.json({
+          id: "room",
+          title: p.title,
+          owner: "me",
+          member_count: 1,
+        });
+      if (op === 32) {
+        sent = {
+          id: "msg",
+          room: p.conversationId,
+          body: p.text,
+          actor: "me",
+          seq: 1,
+        };
+        return Response.json(sent);
+      }
+      if (op === 31) return Response.json([sent]);
+      throw Error("unexpected RPC " + op);
+    };
+    const { request } = await server.ssrLoadModule("/src/v12.ts");
+    const credentials = {
+      email: "test@example.org",
+      password: "mock-only",
+      name: "Tester",
+    };
+    await assert.rejects(request(1, {}, credentials), /이메일 인증/);
+    assert.equal((await request(2, {}, credentials)).me.user.name, "Tester");
+    const { room } = await request(14, {}, { title: "방" });
+    assert.equal(room.conversationId, "room");
+    assert.equal(
+      (
+        await request(32, room, {
+          text: "hello",
+          clientEventId: crypto.randomUUID(),
+        })
+      ).author.name,
+      "Tester",
+    );
+    assert.equal((await request(31, room)).items[0].text, "hello");
+    await assert.rejects(request(34, room), /별도 서버/);
+  } finally {
+    globalThis.fetch = original;
+    delete globalThis.location;
+    await server.close();
+  }
+});
