@@ -1,3 +1,47 @@
+# PLYT Cloud · Supabase v1.3
+
+이 브랜치는 Supabase 프로젝트에 연결하는 웹, Android 네이티브 앱, Windows 로컬 미디어 서버를 포함합니다. Supabase는 로그인, 데이터베이스와 비공개 파일 저장을 담당합니다. 라이브 중계와 클립 인코딩은 이 PC에서 실행하며 Android 앱은 USB로 PC에 연결합니다. 공개 인터넷 서비스로 배포한 구성은 아닙니다.
+
+## 기존 작업 PC에서 다시 실행하기
+
+USB 디버깅이 허용된 Android 폰 한 대를 연결하고 이 폴더에서 PowerShell로 다음을 실행합니다. PC 재부팅이나 USB 재연결 후에도 같은 명령을 사용합니다.
+
+```powershell
+.\Start-Cloud.ps1
+```
+
+- 웹은 [PLYT 로그인](http://127.0.0.1:5193/v1)을 엽니다. 폰에서는 **PLYT Cloud**를 실행합니다. 앱이 실행 중이었다면 서버 재시작 후 앱을 다시 엽니다.
+- 스크립트는 실행 중인 포트를 그대로 둡니다. 5193은 웹, 18413은 미디어, 18414는 Android 연결에 사용합니다. 공유 링크는 이 PC의 로컬 웹 주소입니다. 앱에서는 설정의 초대 링크 입력을 사용할 수 있습니다.
+- 최초 로그인 시 프로필 사진을 선택하고 닉네임을 저장합니다. 사진은 선택 사항입니다. 이후에는 저장된 프로필로 입장합니다.
+- 왼쪽의 방을 선택하면 채팅, 방송과 멤버 상태가 표시됩니다. 휴대폰은 상단 메뉴에서 열 수 있습니다. 커피 후원은 개발팀 계좌번호를 복사합니다. Android에서 지원하는 은행 앱이 설치되어 있으면 열 수 있습니다. 송금은 은행 앱에서 직접 확인하고 승인해야 합니다.
+
+## 새 PC 설정
+
+1. Node.js 24, Python 3.11 또는 3.12, FFmpeg와 Android Studio 및 Android SDK 37을 준비합니다. FFmpeg는 PATH에 등록합니다.
+2. 처음 구성하는 DB에서만 `supabase/PLYT_v1.3.sql` 다음에 `supabase/cloud.sql`을 실행합니다. 기존 프로젝트에는 두 파일을 다시 실행할 필요가 없습니다. 서버는 이 프로젝트 URL과 비공개 버킷 `plyt13-private`을 사용합니다.
+3. `frontend/.env.example`을 `frontend/.env.local`로 복사하고 공개 키와 서버 전용 키를 채웁니다. 서버 키에는 VITE_ 접두사를 붙이지 않습니다. `VITE_TOSS_ACCOUNT`와 `android/local.properties`의 `plyt.account`에는 표시할 토스뱅크 계좌번호를 입력합니다. 두 값은 사용자 화면 및 빌드 결과에 포함됩니다. Android SDK 위치는 같은 파일의 `sdk.dir`에 설정합니다.
+4. 웹 콜백은 `http://127.0.0.1:5193/v1`, 앱 소셜 로그인 콜백은 `plyt-cloud://oauth/**`입니다. 사용하려는 로그인 제공자와 허용 주소를 Supabase에 설정합니다.
+
+```powershell
+npm.cmd ci --prefix frontend
+py -3.12 -m venv server/.venv
+.\server\.venv\Scripts\python.exe -m pip install -r server/requirements.txt
+.\Start-Cloud.ps1
+```
+
+Android Studio로 `android` 폴더를 열고 debug 빌드를 실행합니다. debug는 USB 개발용입니다. 외부 배포 시에는 공개 HTTPS 서버와 미디어 연결, 인증 주소를 별도로 구성해야 합니다.
+
+## 검증
+
+- `frontend`에서 `npm.cmd test`와 `npm.cmd run build`를 실행합니다.
+- 실제 클라우드 테스트는 승인된 프로젝트에서만 수행하세요. 아래 스크립트는 실행마다 임시 계정 두 개를 만들고 생성한 테스트 방, 파일과 계정을 정리합니다. 웹 테스트는 두 번째 임시 계정의 탈퇴 차단도 검사합니다. Chrome과 위의 로컬 서버가 필요합니다.
+- `frontend`에서 `node --env-file=.env.local lab/cloud-e2e.mjs`를 실행합니다.
+- 폰 테스트는 `android`에서 `.\gradlew.bat installQa installQaAndroidTest`로 별도 앱을 설치하고 `frontend`에서 `node --env-file=.env.local lab/android-e2e.mjs`를 실행합니다. adb는 PATH 또는 ADB 환경 변수로 지정합니다. 테스트 영상은 움직이는 색상 화면입니다.
+
+---
+
+아래는 이전 개발 환경을 사용하는 경우의 참고 자료입니다.
+
 # PLYT 프론트엔드 · Play Lab
 
 Windows와 Linux에서 같은 웹 코드를 사용합니다. UI 디자인 전 기능 확인용입니다. Node.js 24와 최신 Chrome을 권장합니다.

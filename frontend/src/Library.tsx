@@ -1,3 +1,4 @@
+import {ask} from "./Dialog";
 import { WorkerExport } from "./WorkerExport";
 import { useEffect, useState } from "react";
 import { uid } from "./room";
@@ -74,8 +75,8 @@ function Card({
           {c.liked ? "♥ 좋아요 취소" : "♡ 좋아요"}
         </button>
         <button
-          onClick={() => {
-            if (confirm("이 기기에서 클립을 삭제할까요?")) change(c, true);
+          onClick={async () => {
+            if (await ask("이 기기에서 클립을 삭제할까요?")) change(c, true);
           }}
         >
           삭제

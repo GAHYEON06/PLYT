@@ -1,3 +1,4 @@
+import {ask} from "./Dialog";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { desktop, type Data } from "./v12";
 
@@ -41,7 +42,7 @@ export function DesktopPanel() {
   async function act(action: "code" | "stop" | "revoke", handle?: string) {
     if (
       action === "revoke" &&
-      !confirm("해당 기기의 방송과 로그인을 종료할까요?")
+      !await ask("해당 기기의 방송과 로그인을 종료할까요?")
     )
       return;
     working(true);

@@ -1,0 +1,480 @@
+.v12.wire .channels {
+  position: fixed;
+  left: 0;
+  top: var(--top);
+  bottom: 0;
+  display: flex;
+  width: 260px;
+  z-index: 18;
+  background: #17191e;
+  color: #f2f3f5;
+  border-right: 1px solid #2b303a;
+  text-align: left;
+}
+.v12.wire .channels .sideDetail {
+  display: block;
+  position: static;
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.v12.wire .channels .sideDetail section {
+  border: 0;
+  background: none;
+  margin: 0;
+  padding: 10px 6px;
+}
+.v12.wire .channels .sideDetail .sideItem {
+  padding: 7px;
+  gap: 7px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.v12.wire .channels .sideDetail .sideItem strong {
+  font-size: 13px;
+}
+.v12.wire .channels .sideItem :is(i, .facewire) {
+  height: 30px;
+  width: 30px;
+  font-size: 11px;
+}
+.v12.wire .channels .sideItem > small {
+  font-size: 10px;
+}
+.v12.wire .channels .sideItem span small {
+  font-size: 11px;
+}
+.v12.wire .channels .sideDetail .rowTitle button:first-child {
+  font-size: 14px;
+}
+.v12.wire .channels .sideDetail .rowTitle small {
+  font-size: 11px;
+}
+.channels .channelRail {
+  position: static;
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 59px;
+  gap: 10px;
+  background: #0f1114;
+  border-right: 1px solid #2b303a;
+  padding: 12px 0;
+  margin: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  height: 100%;
+}
+.v12.wire .channelRail button {
+  flex: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #f2f3f5;
+  background: #22252c;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0;
+  border: 0;
+  transition:
+    border-radius 0.15s,
+    background 0.15s;
+}
+.v12.wire .channelRail button img {
+  height: 100%;
+  width: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.v12.wire .channelRail button i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff606a;
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+.v12.wire .channelRail hr {
+  flex: none;
+  margin: 0;
+  border: none;
+  width: 26px;
+  height: 2px;
+  border-radius: 2px;
+  background: #343944;
+}
+.v12.wire .channelRail .wi {
+  width: 19px;
+  height: 19px;
+}
+.v12.wire .channelRail .channelAdd {
+  background: transparent;
+  border: 1px solid #343944;
+  color: #ffff68;
+}
+.v12.wire .channelRail button:hover {
+  border-radius: 12px;
+  background: #343944;
+}
+.v12.wire .channelRail button[aria-current] {
+  border-radius: 12px;
+  color: #17130a;
+  background: #ffff68;
+}
+.v12.wire .channelRail button[aria-current] img {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+}
+.channelInfo {
+  flex: 1;
+  min-width: 0;
+  padding: 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #343944 transparent;
+}
+.v12.wire .channelInfo button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: none;
+  border: 0;
+  min-height: 32px;
+  padding: 6px 7px;
+  color: #f2f3f5;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  border-radius: 7px;
+}
+.v12.wire .channelInfo button:hover,
+.v12.wire .channelInfo button[aria-current] {
+  background: #22252c;
+}
+.v12.wire .channelInfo .channelTitle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+}
+.v12.wire .channelTitle button:first-child,
+.v12.wire .channelInfo button > span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.v12.wire .channelTitle button:first-child {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+.v12.wire .channelTitle button:last-child {
+  width: 32px;
+  color: #a9afbc;
+}
+.v12.wire .channelInfo h3 {
+  margin: 15px 0 5px;
+  padding: 0;
+  color: #a9afbc;
+  font-size: 11px;
+  letter-spacing: 0;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: left;
+}
+.v12.wire .channelLink :is(b, .wi, img) {
+  width: 15px;
+  height: 16px;
+  color: #a9afbc;
+  font-size: 16px;
+  line-height: 16px;
+  flex: none;
+}
+.v12.wire .channelInfo button.channelMember {
+  min-height: 47px;
+  gap: 9px;
+}
+.v12.wire .channelMember .facewire {
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  width: 30px;
+  height: 30px;
+  background: #343944;
+  border-radius: 50%;
+}
+.v12.wire .channelInfo small {
+  display: block;
+  color: #a9afbc;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 400;
+}
+.v12.wire .channelInfo small.online {
+  color: #53d38b;
+}
+.v12.wire .channelInfo small.onAir {
+  color: #ff7474;
+}
+.v12.wire .channelToggle,
+.v12.wire .channelCoffee,
+.channelMobile,
+.profileCoffee,
+.clipCoffee,
+.channelShade {
+  display: none;
+}
+.v12.wire .coffeeMini,
+.v12.wire .topwire .coffeeMini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 0 12px;
+  color: #ffff68;
+  background: #22252c;
+  border-radius: 18px;
+  font-size: 13px;
+  border: 1px solid #343944;
+  height: 36px;
+}
+.v12.wire button.coffeeMini:hover {
+  background: #ffff68;
+  color: #17130a;
+}
+.v12.wire .coffeeMini .wi {
+  width: 18px;
+  height: 18px;
+}
+.v12.wire:not(.signedwire) > .coffeeMini {
+  position: fixed;
+  right: 14px;
+  top: 12px;
+  z-index: 22;
+}
+.v12.wire .topwire {
+  gap: clamp(12px, 1.7vw, 24px);
+  padding: 0 16px;
+}
+.v12.wire .topwire .wordwire {
+  font-size: 18px;
+  letter-spacing: 0.02em;
+}
+.v12.wire .topwire .searchwire {
+  min-width: 0;
+}
+@media (min-width: 851px) {
+  .v12.wire.signedwire:has(.channels) {
+    --left: 260px;
+    --top: 60px;
+  }
+  .v12.wire .topwire > button {
+    font-size: 15px;
+  }
+  .v12.wire.signedwire:has(.manyLive:not([hidden])):not(
+      :has(.profileDetail, .detailViewer)
+    ) {
+    --left: 260px;
+  }
+}
+@media (max-width: 1050px) {
+  .v12.wire .coffeeMini span {
+    display: none;
+  }
+  .v12.wire .coffeeMini,
+  .v12.wire .topwire .coffeeMini {
+    padding: 0;
+    width: 36px;
+    flex: none;
+  }
+}
+@media (max-width: 850px) {
+  .v12.wire .channels {
+    top: 0;
+    z-index: 85;
+    display: none;
+    max-width: 90vw;
+    padding-top: env(safe-area-inset-top);
+  }
+  .v12.wire .channels[data-open="true"] {
+    display: flex;
+  }
+  .v12.wire .channelShade {
+    display: block;
+    position: fixed;
+    inset: 0;
+    border-radius: 0;
+    background: #0009;
+    z-index: 84;
+    border: none;
+  }
+  .v12.wire .channelToggle,
+  .v12.wire .channelCoffee {
+    display: block;
+  }
+  .v12.wire .channelMobile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px 0;
+  }
+  .v12.wire .topwire {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .v12.wire .topwire .mobileSwitch button {
+    padding: 5px 10px;
+  }
+  .v12.wire .profileCoffee,
+  .v12.wire .clipCoffee {
+    display: block;
+    position: absolute;
+    top: 10px;
+    right: 58px;
+    z-index: 5;
+  }
+  .v12.wire .roomwire:has(.idlewire) .roomheadwire {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 36px 32px 32px;
+    padding: 8px 12px;
+    gap: 4px;
+  }
+  .v12.wire .roomheadwire:has(.channelToggle) > button[aria-label="대화 닫기"],
+  .v12.wire .roomheadwire > i,
+  .v12.wire .roomheadwire > .facewire {
+    display: none;
+  }
+  .v12.wire .roomwire:has(.idlewire) .roomheadwire .accent {
+    grid-column: 1/5;
+  }
+  .v12.wire .roomwire:has(.idlewire) .roomheadwire .inviteMember {
+    grid-column: 5/6;
+  }
+  .v12.wire .roomwire .roomheadwire h2 {
+    min-width: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .v12.wire .channelInfo button {
+    min-height: 42px;
+    font-size: 14px;
+  }
+  .v12.wire .channelInfo small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .v12.wire .topwire .mobileSwitch button {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  .v12.wire .topwire .wordwire {
+    font-size: 16px;
+  }
+}
+
+.v12.wire .channelLink img {
+  background: transparent;
+  filter: brightness(0) saturate(100%) invert(60%) sepia(60%) saturate(1790%)
+    hue-rotate(310deg);
+  border-radius: 0;
+}
+.v12.wire .channelTitle button:last-child .wi {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.8;
+  color: #a9afbc;
+}
+.v12.wire .channelLink b {
+  font-weight: 500;
+}
+.v12.wire .channelInfo h3 {
+  margin-top: 13px;
+}
+.v12.wire .channelInfo button.channelLink {
+  min-height: 32px;
+}
+.v12.wire .channelRail button:not(.channelAdd) {
+  letter-spacing: 0;
+}
+@media (max-width: 850px) {
+  .v12.wire .channelInfo button.channelLink {
+    min-height: 42px;
+  }
+  .v12.wire .roomwire:has(.idlewire) .roomheadwire .accent {
+    grid-column: 1/4;
+    margin: 0;
+    width: 100%;
+    height: 38px;
+    min-width: 0;
+  }
+  .v12.wire .roomwire:has(.idlewire) .roomheadwire .inviteMember {
+    grid-column: 4/6;
+    margin: 0;
+    width: 100%;
+    height: 38px;
+    justify-self: stretch;
+  }
+  .v12.wire .roomwire .roomgridwire .roomTools:not([open]) {
+    display: none;
+  }
+  .v12.wire
+    .roomwire:has(.channelToggle)
+    .roomheadwire:has(.channelCoffee)
+    .channelToggle {
+    display: grid;
+    place-items: center;
+    padding: 3px;
+    background: transparent;
+  }
+  .v12.wire .roomwire:has(.channelToggle) .roomheadwire h2 {
+    font-size: 14px;
+    flex: 1;
+    min-width: 0;
+  }
+  .v12.wire .roomwire:not(:has(.idlewire)) .roomheadwire {
+    display: flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .v12.wire .roomwire:not(:has(.idlewire)) .roomheadwire > button {
+    padding: 5px;
+    flex: none;
+  }
+}
+.v12.wire:has(.authwire:not([data-step="0"]), .inviteWire) .coffeeStrip {
+  display: flex;
+  position: fixed;
+  right: 14px;
+  top: 12px;
+  left: auto;
+  width: auto;
+  background: none;
+  padding: 0;
+  z-index: 22;
+}
+.v12.wire:has(.authwire:not([data-step="0"]), .inviteWire)
+  .coffeeStrip
+  > :not(button:first-of-type) {
+  display: none;
+}
+.v12.wire:has(.authwire:not([data-step="0"]), .inviteWire)
+  .coffeeStrip
+  button:first-of-type {
+  border: 1px solid #343944;
+  background: #22252c;
+}

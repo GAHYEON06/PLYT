@@ -1,3 +1,8 @@
+import { ask, askName, NewRoom } from "./Dialog";
+import radioIcon from "./plyt-icons/22236-Radio.svg";
+import banIcon from "./plyt-icons/22236-Ban.svg";
+import flagIcon from "./plyt-icons/22236-Flag.svg";
+import dmIcon from "./plyt-icons/22236-MessageCircle1.svg";
 import { ranked, mergeReads, type Prefs } from "./discovery";
 import { DesktopPanel } from "./DesktopPanel";
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -20,7 +25,13 @@ import {
 } from "./Details";
 import "./details.css";
 import "./frames.css";
+import "./dialogs.css";
+import "./channels.css";
 const problem: Record<string, string> = {
+  RELOGIN_REQUIRED: "다시 로그인하고 5분 안에 탈퇴를 진행해 주세요.",
+  STOP_STREAM_FIRST: "진행 중인 방송을 먼저 종료해 주세요.",
+  TRANSFER_ROOMS_FIRST:
+    "방장인 대화방의 소유권을 이전하거나 방을 삭제해 주세요.",
   REAUTH_REQUIRED: "다시 로그인하고 5분 안에 탈퇴를 진행해 주세요.",
   TRANSFER_ROOMS: "방장인 대화방의 소유권을 이전하거나 방을 삭제해 주세요.",
   OAUTH_NOT_CONFIGURED:
@@ -421,10 +432,10 @@ export function Workspace() {
           run(async () => {
             if (
               intent === "unlink" &&
-              !confirm(
+              !(await ask(
                 name +
                   " 연결을 해제하면 다른 기기의 로그인도 종료돼요. 계속할까요?",
-              )
+              ))
             )
               return;
             authorize(true);
@@ -664,9 +675,7 @@ export function Workspace() {
     setFriends(f.items);
     setHome({
       ...a,
-      recentRooms: a.recentRooms?.filter(
-        (x: Data, i: number) => i < 5 || prefs[x.roomId]?.pin,
-      ),
+      recentRooms: a.recentRooms ?? [],
     });
     if (view === "최신" && !cursor) {
       shortPage.current = { cursor: b.nextCursor, sort, loading: false };
@@ -675,7 +684,9 @@ export function Workspace() {
     list((old) => (cursor ? [...old, ...b.items] : b.items));
     more(b.nextCursor);
   }
+  const roomAttempt = useRef(0);
   function leave() {
+    roomAttempt.current++;
     autoWatch.current = "";
     watching.current = "";
     selectStream("");
@@ -723,13 +734,21 @@ export function Workspace() {
     leave();
     setLink("");
     play(undefined);
+    const attempt = roomAttempt.current;
     setRoom(x);
     if (x.roomId) {
-      setMembers((await api(22, x)).items);
-      const a = await api(15, x);
-      if (a.liveId) setLive(await api(35, a));
+      const [people, a] = await Promise.all([api(22, x), api(15, x)]);
+      if (attempt !== roomAttempt.current) return;
+      setMembers(people.items);
+      setRoom(a);
+      if (a.liveId) {
+        const snapshot = await api(35, a);
+        if (attempt !== roomAttempt.current) return;
+        setLive(snapshot);
+      }
     }
     const page = await api(31, x);
+    if (attempt !== roomAttempt.current) return;
     setChat(page.items);
     setReads((old) => mergeReads(old, page.readers ?? []));
     if (x.roomId) {
@@ -753,7 +772,10 @@ export function Workspace() {
     );
     setComments((await api(69, x)).items);
   }
+  const [onboarding, setup] = useState(false);
   async function account(data: Data) {
+    setup(!!data.needsProfile);
+    if (data.needsProfile) return;
     setMe(data);
     if (fragment.has("clip")) {
       const k = fragment.get("clip");
@@ -773,12 +795,13 @@ export function Workspace() {
     }
     if (
       fragment.has("friend") &&
-      confirm(
+      (await ask(
         "초대자의 프로필을 볼까요? 초대 후 가입한 경우 초대자를 팔로우합니다.",
-      )
+      ))
     ) {
       const z = await api(77, {}, { token: fragment.get("friend") });
-      setProfile(await api(78, { userId: z.inviterId }));
+      if (z.inviterId) setProfile(await api(78, { userId: z.inviterId }));
+      else say("초대한 친구를 팔로우했어요.");
       fragment.delete("friend");
     }
   }
@@ -788,9 +811,14 @@ export function Workspace() {
       try {
         if (cloud && oauth.has("code")) {
           const result = await api(4, {}, { code: oauth.get("code") });
-          const flow = JSON.parse(sessionStorage.getItem("plyt.oauth") || "null");
+          const flow = JSON.parse(
+            sessionStorage.getItem("plyt.oauth") || "null",
+          );
           sessionStorage.removeItem("plyt.oauth");
-          if (flow?.fragment) new URLSearchParams(flow.fragment).forEach((value,key)=>fragment.set(key,value));
+          if (flow?.fragment)
+            new URLSearchParams(flow.fragment).forEach((value, key) =>
+              fragment.set(key, value),
+            );
           await account(result.me);
           return;
         }
@@ -1293,12 +1321,38 @@ export function Workspace() {
       });
     },
   });
-  const showRooms = () => jump("대화방");
+  const [drawer, setDrawer] = useState(false);
+  const activeRoom = r && view === "홈" && !profile && !clip;
+  const roomList: Data[] = [...(home.recentRooms ?? [])]
+    .filter((x) => x.roomId)
+    .sort(
+      (a, b) => Number(!!prefs[b.roomId]?.pin) - Number(!!prefs[a.roomId]?.pin),
+    );
+  if (r && !roomList.some((x) => x.roomId === r)) roomList.unshift(room!);
+  const liveNow = streams.filter((s) => s.state === "live");
+  const showRooms = () => {
+    setDrawer(false);
+    jump("대화방");
+  };
+  useEffect(() => {
+    setDrawer(false);
+  }, [r, view, profile, clip]);
+  useEffect(() => {
+    if (!drawer) return;
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawer(false);
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [drawer]);
+  const showRoom = (x: Data) => {
+    setDrawer(false);
+    if (r === x.roomId) jump("홈");
+    else run(() => enter(x));
+  };
   return (
     <main className={uid ? "v12 wire signedwire" : "v12 wire"}>
-      {(!uid || (view === "홈" && !room && !profile && !clip)) && (
-        <CoffeeStrip />
-      )}
+      {!uid && <CoffeeStrip compact={onboarding} />}
       {uid && (
         <>
           <header className={mobileQuery ? "topwire queryMode" : "topwire"}>
@@ -1350,6 +1404,9 @@ export function Workspace() {
                   say("검색 결과가 없어요.");
               })}
             </div>
+            <span className="topCoffee">
+              <CoffeeStrip compact />
+            </span>
             <button
               aria-label="알림"
               className="bellwire"
@@ -1362,104 +1419,287 @@ export function Workspace() {
               <Face x={me!.user} />
             </button>
           </header>
-          <aside className="sideDetail">
-            <section>
-              <div className="rowTitle">
-                <button onClick={showRooms}>대화방</button>
+          {drawer && (
+            <button
+              className="channelShade"
+              aria-label="사이드바 닫기"
+              onClick={() => setDrawer(false)}
+            />
+          )}
+          <aside
+            className="channels"
+            aria-label="대화방 사이드바"
+            data-open={drawer}
+          >
+            <nav className="channelRail" aria-label="내 대화방">
+              <button
+                title="홈"
+                aria-label="홈으로"
+                aria-current={!room && view === "홈" ? "page" : undefined}
+                onClick={() => {
+                  setDrawer(false);
+                  leave();
+                  jump("홈");
+                }}
+              >
+                <Icon name="home" />
+              </button>
+              <hr />
+              {roomList.map((x) => (
                 <button
-                  aria-label="그룹 대화방 만들기"
-                  onClick={() => pop("방")}
-                >
-                  <Icon name="plus" />
-                </button>
-              </div>
-              {[...(home.recentRooms ?? [])]
-                .sort(
-                  (a, b) =>
-                    Number(!!prefs[b.roomId]?.pin) -
-                    Number(!!prefs[a.roomId]?.pin),
-                )
-                .map((x: Data) => (
-                  <button
-                    key={x.roomId}
-                    {...contextProps("room", x)}
-                    className="sideItem"
-                    aria-current={r === x.roomId ? "page" : undefined}
-                    onClick={() =>
-                      r === x.roomId ? jump("홈") : run(() => enter(x))
-                    }
-                  >
-                    <i>
-                      <Icon name="game" />
-                    </i>
-                    <span>
-                      <strong>
-                        {x.title}
-                        {prefs[x.roomId]?.pin && <Icon name="pin" />}
-                      </strong>
-                      <small>{x.lastMessage || "대화를 시작해 보세요"}</small>
-                    </span>
-                    <small>
-                      {new Date(x.lastActivityAt).toLocaleTimeString("ko-KR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        hour12: false,
-                      })}
-                      {prefs[x.roomId]?.mute
-                        ? " · 무음"
-                        : x.unreadCount > 0 && <b>{x.unreadCount}</b>}
-                    </small>
-                  </button>
-                ))}
-              {!home.recentRooms?.length && (
-                <button className="muted" onClick={() => pop("방")}>
-                  그룹 대화방 만들기
-                </button>
-              )}
-            </section>
-            <section>
-              <div className="rowTitle">
-                <button onClick={() => jump("친구")}>친구</button>
-                <small>
-                  {friends.filter((x) => x.online || x.live).length}명 접속 중
-                </small>
-              </div>
-              {friends.map((x) => (
-                <button
-                  key={x.user.userId}
-                  {...contextProps("friend", x)}
-                  data-live={!!x.live}
-                  className="sideItem"
-                  onClick={() =>
-                    x.live
-                      ? watch(x.live, x.streamId)
-                      : run(async () =>
-                          enter(await api(30, {}, { userId: x.user.userId })),
-                        )
+                  key={x.roomId}
+                  title={x.title}
+                  aria-label={x.title}
+                  aria-current={
+                    activeRoom && r === x.roomId ? "page" : undefined
                   }
+                  {...contextProps("room", x)}
+                  onClick={() => showRoom(x)}
                 >
-                  <Face x={x.user} />
-                  <span>
-                    {x.user.name}
-                    <small
-                      style={{
-                        color: x.live ? "#ff767d" : x.online ? "#46dea1" : "",
-                      }}
-                    >
-                      {x.live
-                        ? (home.liveRooms?.[x.live.roomId] || x.live.title) +
-                          " · 게임 중"
-                        : x.online
-                          ? "접속 중"
-                          : "오프라인"}
-                    </small>
-                  </span>
+                  {x.imageUrl ? (
+                    <img src={x.imageUrl} alt="" />
+                  ) : (
+                    Array.from(String(x.title || "방").trim())
+                      .slice(0, 2)
+                      .join("")
+                  )}
+                  {x.unreadCount > 0 &&
+                    !prefs[x.roomId]?.mute &&
+                    r !== x.roomId && <i aria-label="새 메시지" />}
                 </button>
               ))}
-              {!friends.length && (
-                <button onClick={() => jump("친구")}>친구 초대하기</button>
-              )}
-            </section>
+              <button
+                className="channelAdd"
+                title="그룹 대화방 만들기"
+                aria-label="그룹 대화방 만들기"
+                onClick={() => {
+                  setDrawer(false);
+                  pop("방");
+                }}
+              >
+                <Icon name="plus" />
+              </button>
+            </nav>
+            {activeRoom ? (
+              <div className="channelInfo">
+                <div className="channelTitle">
+                  <button title={room!.title} onClick={showRooms}>
+                    {room!.title}
+                  </button>
+                  <button
+                    aria-label="대화방 설정"
+                    onClick={() => {
+                      setDrawer(false);
+                      const tools = document.querySelector<HTMLDetailsElement>(
+                        ".roomwire .roomTools",
+                      );
+                      if (tools) tools.open = !tools.open;
+                    }}
+                  >
+                    <Icon name="more" />
+                  </button>
+                </div>
+                <h3>채팅</h3>
+                <button
+                  className="channelLink"
+                  aria-current={!liveNow.length ? "page" : undefined}
+                  onClick={() => {
+                    setDrawer(false);
+                    setPanel("");
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector<HTMLInputElement>(
+                          ".chatwire .composer input",
+                        )
+                        ?.focus(),
+                    );
+                  }}
+                >
+                  <b>#</b>대화
+                </button>
+                <h3>라이브 방</h3>
+                {liveNow.map((s) => (
+                  <button
+                    key={s.streamId}
+                    className="channelLink"
+                    aria-current={s.streamId === streamId ? "page" : undefined}
+                    onClick={() => {
+                      setDrawer(false);
+                      if (host || (connected && s.streamId === streamId)) {
+                        document
+                          .querySelector(".streamwire")
+                          ?.scrollIntoView({ block: "nearest" });
+                        if (host && s.streamId !== streamId) setGrid(true);
+                      } else run(() => connect(live, false, s.streamId));
+                    }}
+                  >
+                    <img className="figGlyph" src={radioIcon} alt="" />
+                    <span>{s.publisher.name}의 라이브</span>
+                  </button>
+                ))}
+                {!liveNow.length &&
+                  (l ? (
+                    <small>방송 준비 중</small>
+                  ) : (
+                    <button
+                      className="channelLink"
+                      onClick={() => {
+                        setDrawer(false);
+                        setLink("");
+                        publishPanel(true);
+                      }}
+                    >
+                      <Icon name="plus" />
+                      라이브 시작하기
+                    </button>
+                  ))}
+                <h3>멤버 {members.length}</h3>
+                {members.map((m) => {
+                  const broadcasting = liveNow.some(
+                    (s) => s.publisher.userId === m.user.userId,
+                  );
+                  const online = m.user.userId === uid || m.online;
+                  return (
+                    <button
+                      className="channelMember"
+                      key={m.user.userId}
+                      onClick={() => {
+                        setDrawer(false);
+                        detail(m.user);
+                      }}
+                    >
+                      <Face x={m.user} />
+                      <span>
+                        {m.user.name}
+                        <small
+                          className={
+                            broadcasting ? "onAir" : online ? "online" : ""
+                          }
+                        >
+                          {broadcasting
+                            ? "라이브 중"
+                            : online
+                              ? "접속 중"
+                              : "오프라인"}
+                        </small>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="sideDetail">
+                <section>
+                  <div className="rowTitle">
+                    <button onClick={showRooms}>대화방</button>
+                    <button
+                      aria-label="그룹 대화방 만들기"
+                      onClick={() => pop("방")}
+                    >
+                      <Icon name="plus" />
+                    </button>
+                  </div>
+                  {[...(home.recentRooms ?? [])]
+                    .sort(
+                      (a, b) =>
+                        Number(!!prefs[b.roomId]?.pin) -
+                        Number(!!prefs[a.roomId]?.pin),
+                    )
+                    .map((x: Data) => (
+                      <button
+                        key={x.roomId}
+                        {...contextProps("room", x)}
+                        className="sideItem"
+                        aria-current={r === x.roomId ? "page" : undefined}
+                        onClick={() =>
+                          r === x.roomId ? jump("홈") : run(() => enter(x))
+                        }
+                      >
+                        <i>
+                          <Icon name="game" />
+                        </i>
+                        <span>
+                          <strong>
+                            {x.title}
+                            {prefs[x.roomId]?.pin && <Icon name="pin" />}
+                          </strong>
+                          <small>
+                            {x.lastMessage || "대화를 시작해 보세요"}
+                          </small>
+                        </span>
+                        <small>
+                          {new Date(x.lastActivityAt).toLocaleTimeString(
+                            "ko-KR",
+                            {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: false,
+                            },
+                          )}
+                          {prefs[x.roomId]?.mute
+                            ? " · 무음"
+                            : x.unreadCount > 0 && <b>{x.unreadCount}</b>}
+                        </small>
+                      </button>
+                    ))}
+                  {!home.recentRooms?.length && (
+                    <button className="muted" onClick={() => pop("방")}>
+                      그룹 대화방 만들기
+                    </button>
+                  )}
+                </section>
+                <section>
+                  <div className="rowTitle">
+                    <button onClick={() => jump("친구")}>친구</button>
+                    <small>
+                      {friends.filter((x) => x.online || x.live).length}명 접속
+                      중
+                    </small>
+                  </div>
+                  {friends.map((x) => (
+                    <button
+                      key={x.user.userId}
+                      {...contextProps("friend", x)}
+                      data-live={!!x.live}
+                      className="sideItem"
+                      onClick={() =>
+                        x.live
+                          ? watch(x.live, x.streamId)
+                          : run(async () =>
+                              enter(
+                                await api(30, {}, { userId: x.user.userId }),
+                              ),
+                            )
+                      }
+                    >
+                      <Face x={x.user} />
+                      <span>
+                        {x.user.name}
+                        <small
+                          style={{
+                            color: x.live
+                              ? "#ff767d"
+                              : x.online
+                                ? "#46dea1"
+                                : "",
+                          }}
+                        >
+                          {x.live
+                            ? (home.liveRooms?.[x.live.roomId] ||
+                                x.live.title) + " · 게임 중"
+                            : x.online
+                              ? "접속 중"
+                              : "오프라인"}
+                        </small>
+                      </span>
+                    </button>
+                  ))}
+                  {!friends.length && (
+                    <button onClick={() => jump("친구")}>친구 초대하기</button>
+                  )}
+                </section>
+              </div>
+            )}
           </aside>
           {context && (
             <div
@@ -1502,7 +1742,9 @@ export function Workspace() {
                         run(async () => {
                           const roomId = context.item.roomId;
                           if (
-                            !confirm(context.item.title + " 대화방을 나갈까요?")
+                            !(await ask(
+                              context.item.title + " 대화방을 나갈까요?",
+                            ))
                           )
                             return;
                           await api(18, { roomId }, {});
@@ -1518,7 +1760,16 @@ export function Workspace() {
                   <>
                     <button autoFocus onClick={() => detail(context.item.user)}>
                       <Face x={context.item.user} />
-                      {context.item.user.name}
+                      <span>
+                        {context.item.user.name}
+                        <small>
+                          {context.item.live
+                            ? context.item.live.title + " · 게임 중"
+                            : context.item.online
+                              ? "접속 중"
+                              : "오프라인"}
+                        </small>
+                      </span>
                     </button>
                     {context.item.live && (
                       <button
@@ -1526,6 +1777,7 @@ export function Workspace() {
                           watch(context.item.live, context.item.streamId)
                         }
                       >
+                        <img className="radioLabel" src={radioIcon} alt="" />
                         라이브 방송 바로가기
                       </button>
                     )}
@@ -1542,14 +1794,17 @@ export function Workspace() {
                         )
                       }
                     >
+                      <img src={dmIcon} alt="" />
                       메시지 보내기
                     </button>
                     <button
-                      className="danger"
+                      className="blockFriend"
                       onClick={() =>
                         run(async () => {
                           if (
-                            confirm(context.item.user.name + "님을 차단할까요?")
+                            await ask(
+                              context.item.user.name + "님을 차단할까요?",
+                            )
                           ) {
                             await api(73, context.item.user, { blocked: true });
                             await refresh();
@@ -1557,9 +1812,11 @@ export function Workspace() {
                         })
                       }
                     >
+                      <img src={banIcon} alt="" />
                       차단하기
                     </button>
                     <button onClick={() => report(context.item.user)}>
+                      <img src={flagIcon} alt="" />
                       신고하기
                     </button>
                   </>
@@ -1600,42 +1857,16 @@ export function Workspace() {
             </button>
           </nav>
           {popup === "방" && (
-            <div className="shadeWire">
-              <section>
-                <h2>그룹 대화방 만들기</h2>
-                <div className="newRoomIcon">
-                  <Icon name="game" />
-                </div>
-                <small>함께할 친구 선택 · {selectedFriends.length}/19</small>
-                {friends.map((x) => (
-                  <label className="checkFriend" key={x.user.userId}>
-                    <input
-                      type="checkbox"
-                      checked={selectedFriends.includes(x.user.userId)}
-                      onChange={(e) =>
-                        chooseFriends(
-                          e.target.checked
-                            ? [...selectedFriends, x.user.userId].slice(0, 19)
-                            : selectedFriends.filter(
-                                (v) => v !== x.user.userId,
-                              ),
-                        )
-                      }
-                    />
-                    <Face x={x.user} />
-                    {x.user.name}
-                  </label>
-                ))}
-                {form("방 만들기", ["title|대화방 이름"], async (b) => {
-                  await enter(
-                    (await api(14, {}, { ...b, inviteeIds: selectedFriends }))
-                      .room,
-                  );
-                  await refresh();
-                })}
-                <button onClick={() => pop("")}>취소</button>
-              </section>
-            </div>
+            <NewRoom
+              friends={friends}
+              selected={selectedFriends}
+              choose={chooseFriends}
+              close={() => pop("")}
+              enter={async (x) => {
+                await enter(x);
+                await refresh();
+              }}
+            />
           )}
         </>
       )}
@@ -1826,6 +2057,8 @@ export function Workspace() {
       )}
       {!uid && ready && !clip && (
         <Auth
+          key={onboarding ? "profile" : "login"}
+          profileOnly={onboarding}
           done={account}
           fail={fail}
           social={["kakao", "google"].map((p) => oauthButton(p))}
@@ -1836,6 +2069,9 @@ export function Workspace() {
           className={short ? "detailViewer verticalViewer" : "detailViewer"}
         >
           <div className="viewerContent">
+            <span className="clipCoffee">
+              <CoffeeStrip compact />
+            </span>
             <button
               className="exitWire"
               aria-label="클립 닫기"
@@ -1976,7 +2212,7 @@ export function Workspace() {
                         })}
                       {r && btn("방에 보내기", () => api(61, R, H))}
                       {btn("클립 삭제", async () => {
-                        if (confirm("클립을 삭제할까요?")) {
+                        if (await ask("클립을 삭제할까요?")) {
                           await api(60, H);
                           play(undefined);
                           await refresh();
@@ -2180,11 +2416,12 @@ export function Workspace() {
                           <button onClick={() => jump("삭제한 방")}>
                             삭제한 방
                           </button>
+                          <CoffeeStrip settings />
                           {btn("회원 탈퇴", async () => {
                             if (
-                              prompt(
+                              (await askName(
                                 "탈퇴하면 로그인이 중단되고 클립이 비공개로 바뀝니다. 기존 메시지와 댓글은 남습니다. 계속하려면 닉네임을 입력하세요.",
-                              ) !== me!.user.name
+                              )) !== me!.user.name
                             )
                               return;
                             await api(90, {}, { confirmUserId: uid });
@@ -2202,6 +2439,9 @@ export function Workspace() {
                 </div>
               ) : (
                 <>
+                  <span className="profileCoffee">
+                    <CoffeeStrip compact />
+                  </span>
                   <h2 className="mobileProfileLabel">
                     {profile.user.userId === uid
                       ? "내 정보"
@@ -2429,6 +2669,17 @@ export function Workspace() {
             </section>
           )}
           <div className={view === "알림" ? "wirebody alertsWire" : "wirebody"}>
+            {view === "대화방" && (
+              <div className="channelMobile">
+                <button
+                  aria-label="대화방 사이드바 열기"
+                  onClick={() => setDrawer(true)}
+                >
+                  ☰
+                </button>
+                <CoffeeStrip compact />
+              </div>
+            )}
             {view !== "홈" && (
               <section className="feedwire" data-view={view}>
                 <div className="rowTitle">
@@ -2510,7 +2761,7 @@ export function Workspace() {
                                 return;
                               }
                               if (action === "삭제") {
-                                if (confirm("클립을 삭제할까요?")) {
+                                if (await ask("클립을 삭제할까요?")) {
                                   await api(60, x);
                                   await refresh();
                                 }
@@ -2774,6 +3025,15 @@ export function Workspace() {
                     >
                       ‹
                     </button>
+                    {r && (
+                      <button
+                        className="channelToggle"
+                        aria-label="대화방 사이드바 열기"
+                        onClick={() => setDrawer(true)}
+                      >
+                        ☰
+                      </button>
+                    )}
                     {room.peer ? (
                       <Face x={room.peer} />
                     ) : (
@@ -2786,6 +3046,9 @@ export function Workspace() {
                       {room.title || room.peer.name}
                       {r && <small>멤버 {members.length}명</small>}
                     </h2>
+                    <span className="channelCoffee">
+                      <CoffeeStrip compact />
+                    </span>
                     <button
                       aria-label="대화 검색"
                       onClick={() =>
@@ -2901,7 +3164,7 @@ export function Workspace() {
                               )}
                               {btn("방 삭제", async () => {
                                 if (
-                                  confirm(
+                                  await ask(
                                     "방을 삭제할까요? 7일 동안 복구할 수 있어요.",
                                   )
                                 ) {
@@ -2914,7 +3177,7 @@ export function Workspace() {
                           )}
                           {r &&
                             btn("방 탈퇴", async () => {
-                              if (confirm("이 방에서 탈퇴할까요?")) {
+                              if (await ask("이 방에서 탈퇴할까요?")) {
                                 await api(18, R, {});
                                 leave();
                                 await refresh();
@@ -2926,7 +3189,7 @@ export function Workspace() {
                               {owner && a.user.userId !== uid && (
                                 <>
                                   {btn("양도", async () => {
-                                    if (confirm("방장을 양도할까요?"))
+                                    if (await ask("방장을 양도할까요?"))
                                       await enter(
                                         await api(17, R, {
                                           userId: a.user.userId,
@@ -2934,7 +3197,7 @@ export function Workspace() {
                                       );
                                   })}
                                   {btn("내보내기", async () => {
-                                    if (confirm("멤버를 내보낼까요?")) {
+                                    if (await ask("멤버를 내보낼까요?")) {
                                       await api(28, {
                                         ...R,
                                         userId: a.user.userId,

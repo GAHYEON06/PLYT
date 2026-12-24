@@ -70,8 +70,15 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
       password: "mock-only",
       name: "Tester",
     };
-    await assert.rejects(request(1, {}, credentials), /이메일 인증/);
-    assert.equal((await request(2, {}, credentials)).me.user.name, "Tester");
+    await assert.rejects(
+      request(1, {}, credentials),
+      /EMAIL_CONFIRMATION_REQUIRED/,
+    );
+    assert.equal((await request(2, {}, credentials)).me.needsProfile, true);
+    assert.equal(
+      (await request(80, {}, { name: "Tester" })).user.name,
+      "Tester",
+    );
     const { room } = await request(14, {}, { title: "방" });
     assert.equal(room.conversationId, "room");
     assert.equal(
@@ -84,7 +91,7 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
       "Tester",
     );
     assert.equal((await request(31, room)).items[0].text, "hello");
-    await assert.rejects(request(34, room), /별도 서버/);
+    await assert.rejects(request(34, {}), /대화방/);
   } finally {
     globalThis.fetch = original;
     delete globalThis.location;

@@ -1,3 +1,4 @@
+import {ask} from "./Dialog";
 import {
   useCallback,
   useEffect,
@@ -353,8 +354,8 @@ export function RoomPanel({ room: r }: { room: ReturnType<typeof useRoom> }) {
                 {u.name}
                 {u.id === me ? " (나)" : ""}
                 {u.id === s.host ? " LIVE" : ""}
-                {r.owner && u.id !== me && <button onClick={()=>{
-                  if(confirm(u.name+" 님을 퇴장시키고 재입장을 차단할까요?"))send({type:"kick",id:u.id});
+                {r.owner && u.id !== me && <button onClick={async ()=>{
+                  if(await ask(u.name+" 님을 퇴장시키고 재입장을 차단할까요?"))send({type:"kick",id:u.id});
                 }}>강제 퇴장</button>}
               </span>
             ))}

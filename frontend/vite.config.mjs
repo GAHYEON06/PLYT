@@ -13,6 +13,7 @@ export default ({ mode }) => {
     define: { "import.meta.env.PLYT_WINDOWS": JSON.stringify(native) },
     server: {
       proxy: {
+        "/cloud/": { target: "http://127.0.0.1:18413" },
         "/api/v1/": { target: env.PLYT_V12_TARGET || "http://127.0.0.1:18120" },
         "/ws/v1": { target: env.PLYT_V12_TARGET || "http://127.0.0.1:18120", ws: true },
         "/api/": {

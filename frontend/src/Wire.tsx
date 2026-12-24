@@ -1,3 +1,9 @@
+import { createPortal } from "react-dom";
+import imageProfile from "./plyt-icons/21269-Image.svg";
+import shuffle from "./plyt-icons/21269-Shuffle.svg";
+import { cloud } from "./supabase";
+import coffeeIcon from "./plyt-icons/21213-Coffee.svg";
+import closeIcon from "./plyt-icons/21213-X.svg";
 import { useEffect, useState, type ReactNode } from "react";
 import { request as api, type Data } from "./v12";
 const paths = {
@@ -36,65 +42,170 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     </svg>
   );
 }
-export function CoffeeStrip() {
+export function CoffeeStrip({
+  settings = false,
+  compact = false,
+}: { settings?: boolean; compact?: boolean } = {}) {
   const [closed, close] = useState(
     () => sessionStorage.getItem("coffee.closed") === "1",
   );
   const [info, show] = useState(false);
-  if (closed) return null;
+  const account = import.meta.env.VITE_TOSS_ACCOUNT?.trim() || "";
+  const ready = /^\d{10,14}$/.test(account.replace(/-/g, ""));
   const url = import.meta.env.VITE_COFFEE_URL;
+  if (!ready && !/^https:\/\//.test(url || "")) return null;
+  const mini = compact || (!settings && closed);
+  const button = (
+    <button
+      className={mini ? "coffeeMini" : undefined}
+      aria-label={mini ? "개발팀 커피 후원" : undefined}
+      title={mini ? "개발팀 커피 후원" : undefined}
+      type="button"
+      onClick={() =>
+        ready ? show(true) : window.open(url, "_blank", "noopener,noreferrer")
+      }
+    >
+      {mini ? (
+        <>
+          <Icon name="coffee" />
+          <span>커피 후원</span>
+        </>
+      ) : (
+        "커피 후원하기"
+      )}
+    </button>
+  );
   return (
-    <div className="coffeeStrip">
-      <Icon name="coffee" />
-      가난한 대학생 개발팀에게 커피 한 잔 후원해 주세요
+    <>
+      {settings || mini ? (
+        button
+      ) : (
+        <div className="coffeeStrip">
+          <img className="figGlyph" src={coffeeIcon} alt="" />
+          <span>
+            PLYT 개발팀에 커피 한 잔
+            <span className="coffeeLong">을 선물해 주세요</span>
+          </span>
+          {button}
+          <button
+            aria-label="배너 닫기"
+            onClick={() => {
+              close(true);
+              sessionStorage.setItem("coffee.closed", "1");
+            }}
+          >
+            <img className="figGlyph" src={closeIcon} alt="" />
+          </button>
+        </div>
+      )}
+      {info &&
+        createPortal(
+          <CoffeeDialog account={account} close={() => show(false)} />,
+          document.body,
+        )}
+    </>
+  );
+}
+function CoffeeDialog({
+  account,
+  close,
+}: {
+  account: string;
+  close: () => void;
+}) {
+  const [status, setStatus] = useState<"ready" | "copied" | "manual">("ready");
+  useEffect(() => {
+    if (status !== "copied") return;
+    const timer = setTimeout(() => setStatus("ready"), 2400);
+    return () => clearTimeout(timer);
+  }, [status]);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(account.replace(/-/g, ""));
+      setStatus("copied");
+    } catch {
+      const el = document.getElementById("coffee-account");
+      if (el) window.getSelection()?.selectAllChildren(el);
+      setStatus("manual");
+    }
+  }
+  return (
+    <dialog
+      className="coffeePay"
+      ref={(el) => {
+        if (el && !el.open) el.showModal();
+      }}
+      onClose={close}
+      aria-labelledby="coffee-heading"
+    >
+      <div className="coffeeHeading">
+        <img src={coffeeIcon} alt="" />
+        <h2 id="coffee-heading">개발팀 커피 후원</h2>
+        <button
+          type="button"
+          aria-label="후원창 닫기"
+          onClick={(e) => e.currentTarget.closest("dialog")?.close()}
+        >
+          <img src={closeIcon} alt="" />
+        </button>
+      </div>
+      <div className="coffeeBank">
+        토스뱅크<strong id="coffee-account">{account}</strong>
+      </div>
+      <p role="status">
+        {status === "manual"
+          ? "계좌번호를 직접 선택해 복사해 주세요."
+          : "은행 앱에서 받는 분과 금액을 확인해 주세요."}
+      </p>
       <button
-        onClick={() =>
-          url && /^https:\/\//.test(url)
-            ? window.open(url, "_blank", "noopener,noreferrer")
-            : show(!info)
-        }
+        className="transferCopy"
+        type="button"
+        onClick={copy}
+        aria-live="polite"
       >
-        {info ? "후원 준비 중" : "커피 후원하기"}
+        {status === "copied" ? "복사했어요" : "계좌번호 복사"}
       </button>
-      <button
-        aria-label="배너 닫기"
-        onClick={() => {
-          close(true);
-          sessionStorage.setItem("coffee.closed", "1");
-        }}
-      >
-        ×
-      </button>
-    </div>
+    </dialog>
   );
 }
 import { nickname } from "./discovery";
 export function NickField({ initial = "" }: { initial?: string }) {
   const [name, setName] = useState(initial);
   const [hint, setHint] = useState("");
-  const check = async () => {
-    try {
-      const result = await api(82, {}, { name: name.trim() });
-      setHint(
-        result.available
-          ? "사용 가능한 닉네임이에요."
-          : "이미 사용 중인 닉네임이에요.",
-      );
-    } catch {
-      setHint("닉네임을 다시 확인해 주세요.");
-    }
-  };
+  useEffect(() => {
+    const nick = name.trim();
+    if (nick.length < 2 || nick === initial) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      api(82, {}, { name: nick })
+        .then((r) => {
+          if (active)
+            setHint(
+              r.available
+                ? "사용할 수 있는 닉네임이에요."
+                : "이미 사용 중인 닉네임이에요.",
+            );
+        })
+        .catch(() => {
+          if (active) setHint("잠시 후 다시 확인해 주세요.");
+        });
+    }, 400);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [name, initial]);
   return (
     <div className="nickField">
       <small>
-        닉네임 <span>{name.length}/20</span>
+        닉네임 <span>{name.length}/12</span>
       </small>
       <div>
         <input
           name="name"
           required
           minLength={2}
-          maxLength={20}
+          maxLength={12}
           placeholder="닉네임"
           value={name}
           onChange={(e) => {
@@ -111,10 +222,7 @@ export function NickField({ initial = "" }: { initial?: string }) {
             setHint("");
           }}
         >
-          ⚄
-        </button>
-        <button type="button" disabled={name.trim().length < 2} onClick={check}>
-          중복 확인
+          <img className="figGlyph" src={shuffle} alt="" /> 랜덤 돌리기
         </button>
       </div>
       {hint && (
@@ -129,15 +237,17 @@ export function NickField({ initial = "" }: { initial?: string }) {
   );
 }
 export function Auth({
+  profileOnly = false,
   social,
   done,
   fail,
 }: {
+  profileOnly?: boolean;
   social: ReactNode;
   done: (x: Data) => Promise<void>;
   fail: (e: any) => void;
 }) {
-  const [step, set] = useState(0),
+  const [step, set] = useState(profileOnly ? 2 : 0),
     [busy, wait] = useState(false),
     [file, choose] = useState<File>(),
     [error, warn] = useState("");
@@ -156,6 +266,9 @@ export function Auth({
       <b>PLYT</b>
       <section>
         <h2>{["로그인", "회원가입", "프로필을 만들어주세요"][step]}</h2>
+        {step === 2 && (
+          <p className="nickHelp">친구들에게 보이는 이름과 사진이에요.</p>
+        )}
         <form
           onSubmit={async (e) => {
             e.preventDefault();
@@ -168,6 +281,21 @@ export function Auth({
             if (step === 1) {
               if (password !== form.get("confirm"))
                 return warn("비밀번호가 일치하지 않아요.");
+              if (cloud) {
+                wait(true);
+                try {
+                  const data = await api(1, {}, { email, password });
+                  await done(data.me);
+                } catch (e) {
+                  if ((e as Error).message === "EMAIL_CONFIRMATION_REQUIRED") {
+                    set(0);
+                    warn("가입한 이메일에서 인증 링크를 열고 로그인해 주세요.");
+                  } else fail(e);
+                } finally {
+                  wait(false);
+                }
+                return;
+              }
               set(2);
               return;
             }
@@ -177,11 +305,13 @@ export function Auth({
                 warn("이미 사용 중인 닉네임이에요.");
                 return;
               }
-              const data = await api(
-                step ? 1 : 2,
-                {},
-                step ? { name, email, password } : { email, password },
-              );
+              const data = profileOnly
+                ? { me: await api(80, {}, { name }) }
+                : await api(
+                    step ? 1 : 2,
+                    {},
+                    step ? { name, email, password } : { email, password },
+                  );
               if (step && file) {
                 try {
                   const fd = new FormData();
@@ -210,7 +340,16 @@ export function Auth({
             }
           }}
         >
-          <div hidden={step === 2}>
+          <fieldset
+            style={{
+              border: 0,
+              margin: 0,
+              padding: 0,
+              minWidth: 0,
+              display: step === 2 ? "none" : "block",
+            }}
+            disabled={step === 2}
+          >
             <input
               required
               name="email"
@@ -235,34 +374,36 @@ export function Auth({
                 placeholder="비밀번호 확인"
               />
             )}
-          </div>
+          </fieldset>
           {step === 2 && (
             <>
-              <label className="photoWire">
-                <i>
-                  {preview ? (
-                    <img alt="프로필 미리보기" src={preview} />
-                  ) : (
-                    <Icon name="image" />
-                  )}
-                </i>
-                <span>사진 올리기</span>
-                <input
-                  hidden
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => choose(e.target.files?.[0])}
-                />
-              </label>
-              {file && (
-                <button
-                  className="clearPhoto"
-                  type="button"
-                  onClick={() => choose(undefined)}
-                >
-                  사진 지우기
-                </button>
-              )}
+              <div className="profilePhotoArea">
+                <label className="photoWire">
+                  <i>
+                    {preview ? (
+                      <img alt="프로필 미리보기" src={preview} />
+                    ) : (
+                      <img className="figGlyph" src={imageProfile} alt="" />
+                    )}
+                  </i>
+                  <span>사진 올리기</span>
+                  <input
+                    hidden
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(e) => choose(e.target.files?.[0])}
+                  />
+                </label>
+                {
+                  <button
+                    className="clearPhoto"
+                    type="button"
+                    onClick={() => choose(undefined)}
+                  >
+                    기본 이미지
+                  </button>
+                }
+              </div>
               <NickField />
             </>
           )}
@@ -287,10 +428,22 @@ export function Auth({
             disabled={busy}
             onClick={() => {
               warn("");
+              if (profileOnly) {
+                void api(6)
+                  .then(() => location.reload())
+                  .catch(fail);
+                return;
+              }
               set(step === 1 ? 0 : 1);
             }}
           >
-            {step === 2 ? "이전" : step ? "로그인" : "회원가입"}
+            {profileOnly
+              ? "로그아웃"
+              : step === 2
+                ? "이전"
+                : step
+                  ? "로그인"
+                  : "회원가입"}
           </button>
         </footer>
         {!step && <div className="socialwire">{social}</div>}
