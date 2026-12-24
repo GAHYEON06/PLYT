@@ -146,6 +146,7 @@ export async function rtc(
   lost: () => void,
   streamId?: string,
   silent = false,
+  drawing?: boolean,
 ) {
   const params = {
     liveId,
@@ -219,6 +220,7 @@ export async function rtc(
     const answer = await request(publish ? 37 : 38, params, {
       streamId,
       sdp: pc.localDescription!.sdp,
+      ...(cloud && publish && drawing !== undefined ? { drawing } : {}),
     });
     connectionId = answer.connectionId;
     await pc.setRemoteDescription({ type: "answer", sdp: answer.sdp });

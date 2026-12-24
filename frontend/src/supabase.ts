@@ -347,7 +347,7 @@ export function makeAdapter(
       await auth.signOut({ scope: "local" });
       return result;
     }
-    if ([37, 38, 40, 52, 53, 60].includes(op) || (op === 31 && p.fileId))
+    if ([37, 38, 40, 52, 53, 60, 107].includes(op) || (op === 31 && p.fileId))
       return bridge(op, p);
     if (op === 64 || op === 67) {
       const result = await bridge(op, p);
@@ -519,7 +519,7 @@ export function makeAdapter(
                 ...d,
                 sender: await who(d.actor),
                 message: d.body,
-                assetUrl: await assetUrl(d.ref),
+                assetUrl: await assetUrl(d.ref).catch(() => null),
               };
               break;
             case "effect.play":
@@ -539,10 +539,10 @@ export function makeAdapter(
         if (!closed)
           timer = globalThis.setTimeout(
             tick,
-            globalThis.document?.hidden
-              ? 12000
-              : topics.live
-                ? 600
+            topics.live
+              ? 400
+              : globalThis.document?.hidden
+                ? 12000
                 : roomId
                   ? 1800
                   : 6500,

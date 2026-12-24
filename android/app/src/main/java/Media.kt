@@ -34,6 +34,7 @@ class Media(val a:MainActivity,val lid:String,val sid:String,val screen:Intent?,
  var local:VideoTrack?=null;var voice:AudioTrack?=null
  var label="";var tracks=0
  var usb:UsbMedia?=null
+ var frameWidth=0;var frameHeight=0
  @Volatile var frames=0
  var closed=false;var sent=false;var connection=""
  val factory:PeerConnectionFactory
@@ -73,7 +74,13 @@ class Media(val a:MainActivity,val lid:String,val sid:String,val screen:Intent?,
  override fun onRemoveStream(s:MediaStream){}
  override fun onDataChannel(d:DataChannel){}
  override fun onRenegotiationNeeded(){}
- override fun onAddTrack(r:RtpReceiver,s:Array<out MediaStream>){val t=r.track();if(t is VideoTrack)ui{tracks++;t.addSink(renderer);t.addSink{frames++}}}
+ override fun onAddTrack(r:RtpReceiver,s:Array<out MediaStream>){val t=r.track();if(t is VideoTrack)ui{tracks++;t.addSink(renderer);t.addSink{frame->
+ val w=frame.rotatedWidth;val h=frame.rotatedHeight
+ if(w>0 && h>0 && (w!=frameWidth||h!=frameHeight)){
+ frameWidth=w;frameHeight=h;ui{a.ink?.ratio=w.toFloat()/h}
+ }
+ frames++
+ }}}
  })?:error("WebRTC 초기화 실패")
  peer=p
  if(screen==null){
@@ -81,7 +88,11 @@ class Media(val a:MainActivity,val lid:String,val sid:String,val screen:Intent?,
  p.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO,init)
  p.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO,init)
  }else{
- val cap=ScreenCapturerAndroid(screen,object:MediaProjection.Callback(){override fun onStop(){ui{a.disconnect();a.show("방")}}})
+ val cap=ScreenCapturerAndroid(screen,object:MediaProjection.Callback(){override fun onStop(){ui{a.disconnect();a.show("방")}}
+ override fun onCapturedContentVisibilityChanged(isVisible:Boolean){ui{a.overlay.targetVisible(isVisible)}}
+ override fun onCapturedContentResize(width:Int,height:Int){
+ if(width>0&&height>0)ui{resize(width,height)}
+ }})
  capture=cap;val src=factory.createVideoSource(true);video=src
  helper=SurfaceTextureHelper.create("PLYT-Screen",egl.eglBaseContext)
  cap.initialize(helper,a.applicationContext,src.capturerObserver)
@@ -98,11 +109,23 @@ class Media(val a:MainActivity,val lid:String,val sid:String,val screen:Intent?,
  override fun onCreateFailure(error:String){ui{state("연결 요청 실패")}}
  },MediaConstraints())
  }
+ fun resize(w:Int,h:Int){
+ if(closed||screen==null||w<=0||h<=0)return
+ val factor=minOf(1f,1280f/maxOf(w,h))
+ val cw=maxOf(2,(w*factor).toInt()/2*2)
+ val ch=maxOf(2,(h*factor).toInt()/2*2)
+ a.ink?.ratio=cw.toFloat()/ch
+ a.ink?.mirror?.invalidate()
+ if(frameWidth!=cw || frameHeight!=ch){
+    frameWidth=cw;frameHeight=ch
+    capture?.changeCaptureFormat(cw,ch,30)
+ }
+ }
  fun signal(){
  val p=peer?:return;val offer=p.localDescription?:return
  if(sent||closed)return
  sent=true
- a.call(if(screen==null)38 else 37,lid,json("sdp" to offer.description,"streamId" to sid)){d->
+ a.call(if(screen==null)38 else 37,lid,json("sdp" to offer.description,"streamId" to sid,"drawing" to (screen!=null))){d->
  connection=d.s("connectionId")
  fun applyAnswer(){
  p.setRemoteDescription(object:Signal(){override fun onSetFailure(error:String){ui{state("서버 응답 처리 실패")}}},SessionDescription(SessionDescription.Type.ANSWER,usb?.answer(d.s("sdp"))?:d.s("sdp")))

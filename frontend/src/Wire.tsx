@@ -42,6 +42,7 @@ export function Icon({ name }: { name: keyof typeof paths }) {
     </svg>
   );
 }
+const coffeeMessage = "가난한 대학생 개발팀에게 커피 한 잔 후원해 주세요";
 export function CoffeeStrip({
   settings = false,
   compact = false,
@@ -59,7 +60,7 @@ export function CoffeeStrip({
     <button
       className={mini ? "coffeeMini" : undefined}
       aria-label={mini ? "개발팀 커피 후원" : undefined}
-      title={mini ? "개발팀 커피 후원" : undefined}
+      title={mini ? coffeeMessage : undefined}
       type="button"
       onClick={() =>
         ready ? show(true) : window.open(url, "_blank", "noopener,noreferrer")
@@ -82,10 +83,7 @@ export function CoffeeStrip({
       ) : (
         <div className="coffeeStrip">
           <img className="figGlyph" src={coffeeIcon} alt="" />
-          <span>
-            PLYT 개발팀에 커피 한 잔
-            <span className="coffeeLong">을 선물해 주세요</span>
-          </span>
+          <span>{coffeeMessage}</span>
           {button}
           <button
             aria-label="배너 닫기"
@@ -149,6 +147,7 @@ function CoffeeDialog({
           <img src={closeIcon} alt="" />
         </button>
       </div>
+      <p className="coffeeIntro">{coffeeMessage}</p>
       <div className="coffeeBank">
         토스뱅크<strong id="coffee-account">{account}</strong>
       </div>
@@ -203,6 +202,7 @@ export function NickField({ initial = "" }: { initial?: string }) {
       <div>
         <input
           name="name"
+          aria-label="닉네임"
           required
           minLength={2}
           maxLength={12}

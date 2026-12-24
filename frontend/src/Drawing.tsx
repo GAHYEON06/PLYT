@@ -69,7 +69,9 @@ export function Drawing({
     for (const line of lines.current) {
       ctx.beginPath();
       ctx.strokeStyle = line.color;
-      ctx.lineWidth = line.width;
+      ctx.lineWidth = network
+        ? Math.max(2, (line.width * b.width) / 1000)
+        : line.width;
       for (const [i, p] of line.points.entries()) {
         const x = b.left + p.x * b.width,
           y = b.top + p.y * b.height;
@@ -164,7 +166,9 @@ export function Drawing({
     }
     e.currentTarget.setPointerCapture(e.pointerId);
     const line = {
-      id: network ? crypto.randomUUID() : crypto.getRandomValues(new Uint32Array(4)).join("-"),
+      id: network
+        ? crypto.randomUUID()
+        : crypto.getRandomValues(new Uint32Array(4)).join("-"),
       points: [p],
       color,
       width,
@@ -175,8 +179,9 @@ export function Drawing({
   function move(e: PointerEvent<HTMLCanvasElement>) {
     const a = active.current,
       p = sample(e);
-    if (!a || a.pointer !== e.pointerId || !p || a.line.points.length >= 1500)
-      return;
+    if (!a || a.pointer !== e.pointerId || !p) return;
+    if (a.line.points.length >= 1500)
+      a.line.points = a.line.points.filter((_, i) => i % 2 === 0);
     a.line.points.push(p);
     paint();
   }
@@ -184,7 +189,16 @@ export function Drawing({
     const a = active.current;
     if (!a || a.pointer !== e.pointerId) return;
     active.current = null;
-    emit({ stroke: a.line });
+    const line = a.line;
+    const points =
+      line.points.length <= 256
+        ? line.points
+        : Array.from(
+            { length: 256 },
+            (_, i) =>
+              line.points[Math.round((i * (line.points.length - 1)) / 255)],
+          );
+    emit({ stroke: { ...line, points } });
   }
   const b = canvas.current ? box() : null;
   return (
@@ -203,7 +217,10 @@ export function Drawing({
         onPointerCancel={end}
       />
       <div className="tools">
-        {(network ? ["펜", "지우개", "재생 조작"] : ["펜", "지우개", "먹물", "돌", "재생 조작"]).map((t) => (
+        {(network
+          ? ["펜", "지우개", "재생 조작"]
+          : ["펜", "지우개", "먹물", "돌", "재생 조작"]
+        ).map((t) => (
           <button
             key={t}
             disabled={locked}

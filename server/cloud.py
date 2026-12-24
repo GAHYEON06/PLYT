@@ -1,4 +1,5 @@
 """Loopback gateway. Supabase authenticates users and authorizes every media request."""
+import json, sys, subprocess
 import asyncio, base64, io, os, re, secrets, tempfile, time, uuid, shutil, datetime
 from pathlib import Path
 import aiohttp
@@ -96,6 +97,7 @@ async def upload(req,token,u,op):
 async def close(cid):
     a=peers.pop(cid,None)
     if not a:return
+    stop_overlay(a)
     if a.get('usb'):a['usb'].close()
     try:await a['pc'].close()
     finally:
@@ -194,6 +196,9 @@ async def negotiate(token,u,op,p):
                     streams[sid]=a
                 await worker('connected',id=cid)
                 a['connected']=True
+                if op==37 and p.get('drawing') is True:
+                    try:await rpc(token,51,dict(liveId=a['live'],streamId=sid,enabled=True))
+                    except Fault:pass
             except Exception:await close(cid)
     try:
         await pc.setRemoteDescription(RTCSessionDescription(sdp=p['sdp'],type='offer'))
@@ -307,6 +312,105 @@ async def process():
             if not job:return
             await encode(job)
 
+def stop_overlay(a):
+    task=a.pop("overlay_task",None)
+    if task:task.cancel()
+    proc=a.pop("overlay",None)
+    if proc and proc.returncode is None:
+        proc.stdin.close()
+        background(proc.wait())
+
+async def observe_overlay(a,proc):
+    while a.get("overlay") is proc:
+        data=await proc.stdout.readline()
+        if not data:break
+        if a.get("overlay") is proc:
+            a["overlay_state"]=json.loads(data)
+
+async def feed_overlay(a,proc,room,cursor):
+    names={}
+    token=a['token']
+    async def send(data):
+        proc.stdin.write(json.dumps(data,ensure_ascii=False).encode("utf-8")+b"\n")
+        await proc.stdin.drain()
+    try:
+        while proc.returncode is None and streams.get(a['sid']) is a:
+            rows=await rpc(token,100,dict(roomId=room,after=cursor,limit=50))
+            for e in rows:
+                cursor=e['id']
+                d=e['data']
+                if e.get("room")!=room or d.get("streamId",a["sid"])!=a["sid"]:continue
+                k=e['kind']
+                if k=='drawing.created':
+                    at=datetime.datetime.fromisoformat(e["created"].replace("Z","+00:00")).timestamp()
+                    ttl=min(30,at+30-time.time())
+                    if ttl>0:
+                        await send(dict(type="stroke",id=d["strokeId"],ttl=ttl,color=d["color"],width=float(d["width"]),
+                            points=[dict(x=float(v["x"]),y=float(v["y"])) for v in d["points"]]))
+                elif k=='drawing.removed':await send(dict(type="remove",id=d['strokeId']))
+                elif k=='drawing.cleared':await send(dict(type="clear"))
+                elif k=='cheer.created' or (k=='message.created' and d.get("kind")=="text"):
+                    actor=d["actor"]
+                    if actor not in names:
+                        try:names[actor]=(await rpc(token,78,dict(userId=actor)))["name"]
+                        except Fault:continue
+                    await send(dict(type="cheer" if k=="cheer.created" else "text",author=names[actor],
+                        text=" ".join((d.get("body") or "응원합니다!").split())[:100]))
+            await send(dict(type="pulse"))
+            await asyncio.sleep(.45 if len(rows)<50 else .04)
+    except (Fault, OSError, asyncio.TimeoutError, aiohttp.ClientError):
+        pass
+    finally:
+        if a.get("overlay") is proc:
+            a.pop("overlay",None)
+            a.pop("overlay_task",None)
+        proc.stdin.close()
+        await proc.wait()
+
+async def desktop_overlay(req,u,token,p):
+    if sys.platform!="win32" or req.headers.get('Origin') not in ('http://127.0.0.1:5193','http://localhost:5193'):
+        raise Fault("LOCAL_WINDOWS_ONLY")
+    a=streams.get(p.get('streamId'))
+    if not a or a["u"]!=u or a.get("usb") or not a.get("connected"):raise Fault("NOT_PUBLISHER")
+    mode=p.get("mode")
+    if mode=="status":
+        proc=a.get("overlay")
+        active=proc is not None and proc.returncode is None
+        if active and p.get("ratio"):
+            ratio=min(10,max(.1,float(p["ratio"])))
+            if abs(a.get("overlay_ratio",0)-ratio)>.002:
+                a["overlay_ratio"]=ratio
+                proc.stdin.write(json.dumps(dict(type="ratio",value=ratio)).encode()+b"\n")
+                await proc.stdin.drain()
+        return dict(enabled=active,**(a.get("overlay_state",{}) if active else {}))
+    if mode=="off":
+        stop_overlay(a)
+        return {"enabled":False}
+    if mode not in ("window","screen","browser"):raise Fault("INVALID_MODE")
+    if a.get("starting_overlay"):raise Fault("BUSY")
+    a['starting_overlay']=True
+    proc=None
+    try:
+        room=(await rpc(token,35,{'liveId':a["live"]}))["room"]
+        cursor=(await rpc(token,106,dict(roomId=room)))['after']
+        stop_overlay(a)
+        proc=await asyncio.create_subprocess_exec(sys.executable,"-B",str(root/"server"/"overlay.py"),mode,
+            str(float(p["ratio"])),stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
+            creationflags=subprocess.CREATE_NO_WINDOW)
+        status=(await asyncio.wait_for(proc.stdout.readline(),6)).strip()
+        if status==b"choose-target":raise Fault("CHOOSE_TARGET")
+        if status!=b"ready" or streams.get(a["sid"]) is not a:
+            raise Fault("OVERLAY_UNAVAILABLE")
+        a['overlay']=proc
+        a['overlay_state']={}
+        a["overlay_ratio"]=float(p["ratio"])
+        background(observe_overlay(a,proc))
+        a['overlay_task']=background(feed_overlay(a,proc,room,cursor))
+        return {"enabled":True}
+    finally:
+        a["starting_overlay"]=False
+        if proc and a.get("overlay") is not proc:proc.stdin.close()
+
 async def api(req):
     op=int(req.match_info['op'])
     token=req.headers.get('Authorization','').removeprefix('Bearer ')
@@ -318,7 +422,8 @@ async def api(req):
     u=user['id']
     if op in (32,47):return web.json_response(await upload(req,token,u,op))
     p=await req.json()
-    if op in (37,38):result=await negotiate(token,u,op,p)
+    if op==107:result=await desktop_overlay(req,u,token,p)
+    elif op in (37,38):result=await negotiate(token,u,op,p)
     elif op==40:
         cid=p['connectionId']
         if cid in peers and peers[cid]['u']==u:await close(cid)

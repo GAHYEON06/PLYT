@@ -86,10 +86,57 @@ class CastTest:Instrumentation(){
    for(i in 0..120){Thread.sleep(250);if((a.rtc?.frames?:0)>5)break}
    val frames=a.rtc?.frames?:0
    result.putString("video","frames="+frames+" state="+a.rtc?.label+" usb="+a.rtc?.usb?.received)
-   runOnMainSync{a.disconnect()}
    check(frames>5)
+   stage="overlay events"
+   Thread.sleep(1800)
+   api.call(46,a.lid,json("streamId" to a.sid,"message" to "응원해요"))
+   val stroke=json("streamId" to a.sid,"liveId" to a.lid,"strokeId" to uuid(),"width" to 6,"color" to "#FFFF68",
+     "points" to org.json.JSONArray().put(json("x" to .2,"y" to .2)).put(json("x" to .8,"y" to .8)))
+   runOnMainSync{checkNotNull(a.socket).sendEvent("drawing.stroke",stroke)}
+   check(URL("http://127.0.0.1:18415/$nonce/events").readText()=="ok")
+   var visible=false
+   for(i in 0..60){
+    Thread.sleep(150)
+    runOnMainSync{
+     val ink=checkNotNull(a.ink)
+     visible=ink.strokes.isNotEmpty() && ink.messageCount>=2
+     if(visible){
+       bitmap.eraseColor(0)
+       if(ink.width==0||ink.height==0)ink.layout(0,0,800,500)
+       a.casting=true
+       try{
+         ink.draw(android.graphics.Canvas(bitmap).apply{scale(1024f/ink.width,1024f/ink.height)})
+         check(android.graphics.Color.alpha(bitmap.getPixel(512,512))==0)
+       }finally{a.casting=false}
+       ink.render(android.graphics.Canvas(bitmap),android.graphics.RectF(0f,0f,1024f,1024f),1024,1024)
+       check(android.graphics.Color.alpha(bitmap.getPixel(512,512))>0)
+     }
+    }
+    if(visible)break
+   }
+   if(!visible)result.putString("counts","strokes="+a.ink?.strokes?.size+" cards="+a.ink?.messageCount)
+   check(visible)
+   result.putString("overlay","publisher preview clear, message cheer and stroke rendered")
+   stage="phone stroke"
+   runOnMainSync{
+     val ink=checkNotNull(a.ink)
+     if(ink.width==0||ink.height==0)ink.layout(0,0,800,500)
+     ink.drawing=true
+     for(i in 0..320){
+        val action=if(i==0)0 else if(i==320)1 else 2
+        val event=android.view.MotionEvent.obtain(0L,i.toLong(),action,ink.width*(.4f+i/1600f),ink.height*.6f,0)
+        ink.onTouchEvent(event);event.recycle()
+     }
+   }
+   Thread.sleep(900)
+   runOnMainSync{
+     a.show("내 정보")
+     check(a.root.findViewWithTag<android.view.View>("profile-logout")!=null)
+   }
+   Thread.sleep(1600)
    stage="logout"
    api.call(6)
+   check(!api.stored())
    runOnMainSync{a.finish()}
    result.putString("result","PASS")
   }catch(e:Throwable){if(nonce.isNotEmpty() && stage !="launch" && stage !="coffee")Api(targetContext).clear();result.putString("result","FAIL "+stage+" "+e.javaClass.simpleName)}

@@ -21,6 +21,7 @@ function question(text: string, entry: boolean) {
     }
     const verb =
       [
+        "로그아웃",
         "삭제",
         "내보내기",
         "퇴장",

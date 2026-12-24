@@ -1,3 +1,5 @@
+import { ProfileEditor } from "./ProfileEditor";
+import "./live-ui.css";
 import { ask, askName, NewRoom } from "./Dialog";
 import radioIcon from "./plyt-icons/22236-Radio.svg";
 import banIcon from "./plyt-icons/22236-Ban.svg";
@@ -6,9 +8,15 @@ import dmIcon from "./plyt-icons/22236-MessageCircle1.svg";
 import { ranked, mergeReads, type Prefs } from "./discovery";
 import { DesktopPanel } from "./DesktopPanel";
 import { useEffect, useState, useRef, useCallback } from "react";
-import { cloud } from "./supabase";
+import { cloud, cloudRequest } from "./supabase";
 import { request as api, realtime, rtc, type Data } from "./v12";
-import { broadcastModes, captureGame, type Capture } from "./capture12";
+import {
+  broadcastModes,
+  captureGame,
+  captureSources,
+  type CaptureSource,
+  type Capture,
+} from "./capture12";
 import { Drawing, type InkEvent } from "./Drawing";
 import { Replay } from "./LiveReplay";
 import type Hls from "hls.js";
@@ -327,11 +335,88 @@ export function Workspace() {
     [ready, start] = useState(false),
     [job, setJob] = useState<Data>(),
     [connected, connecting] = useState(false);
+  const [target, chooseTarget] = useState<CaptureSource>("window");
+  const [starting, startCapture] = useState(false);
+  const [captureError, showCaptureError] = useState("");
   const [quality, setQuality] =
     useState<keyof typeof broadcastModes>("720p 30");
   const [sound, setSound] = useState(true),
     [mic, setMic] = useState(false);
   const [source, setSource] = useState<Capture>();
+  const [overlayMode, overlaySelect] = useState("off");
+  const [overlayBusy, overlayChanging] = useState(false);
+  const [floatOn, floatToggle] = useState(true);
+  const [floating, setFloating] = useState<
+    { id: string; name: string; text: string; cheer: boolean }[]
+  >([]);
+  const [allowInk, allowDrawing] = useState(true);
+  function floatMessage(name: string, text: string, cheer = false) {
+    const id = crypto.randomUUID();
+    setFloating((old) => [...old.slice(-3), { id, name, text, cheer }]);
+    setTimeout(
+      () => setFloating((old) => old.filter((item) => item.id !== id)),
+      6000,
+    );
+  }
+
+  const [pinSeconds, countPin] = useState(0);
+  const pinAttempt = useRef(0);
+  const [overlayVisible, markOverlay] = useState(false);
+  function overlayRequest(mode: string, track: MediaStreamTrack, id: string) {
+    const settings = track.getSettings();
+    return cloudRequest(
+      107,
+      {},
+      {
+        streamId: id,
+        mode,
+        ratio: (settings.width || 16) / (settings.height || 9),
+      },
+      {},
+      undefined,
+    );
+  }
+  async function changeOverlay(mode: string) {
+    if (!source || overlayBusy || !streamId) return;
+    const track = source.stream.getVideoTracks()[0];
+    const attempt = ++pinAttempt.current;
+    overlayChanging(true);
+    try {
+      if (mode === "window" || mode === "browser") {
+        for (let n = 4; n > 0; n--) {
+          countPin(n);
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          if (attempt !== pinAttempt.current || track.readyState === "ended")
+            return;
+        }
+        countPin(0);
+      }
+      await overlayRequest(mode, track, streamId);
+      if (attempt !== pinAttempt.current) return;
+      overlaySelect(mode);
+      markOverlay(false);
+      say(
+        mode === "off"
+          ? "플로팅을 껐어요."
+          : "공유 대상에 연결했어요. 그 화면을 열면 그림과 댓글이 보입니다.",
+      );
+    } catch (e) {
+      overlaySelect("off");
+      const reason = (e as Error).message;
+      say(
+        reason === "CHOOSE_TARGET"
+          ? "공유한 게임 창이나 탭을 앞으로 가져온 뒤 다시 시도해 주세요."
+          : reason === "NOT_PUBLISHER"
+            ? "방송이 LIVE 상태가 된 뒤 다시 켜 주세요."
+            : "PC 플로팅을 열 수 없어요. Windows 로컬 서버를 확인해 주세요.",
+      );
+    } finally {
+      if (attempt === pinAttempt.current) {
+        countPin(0);
+        overlayChanging(false);
+      }
+    }
+  }
   const watching = useRef(""),
     busy = useRef(false);
   const video = useRef<HTMLVideoElement>(null),
@@ -389,6 +474,32 @@ export function Workspace() {
     host = !!mine || (!streams.length && live?.publisher.userId === uid),
     owner = room?.ownerId === uid;
   const [reads, setReads] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!source || !streamId || overlayMode === "off") return;
+    let cancelled = false,
+      timer = 0;
+    const track = source.stream.getVideoTracks()[0];
+    async function check() {
+      try {
+        const state = await overlayRequest("status", track, streamId);
+        if (cancelled) return;
+        if (!state.enabled) {
+          overlaySelect("off");
+          say("플로팅이 종료됐어요. 필요하면 다시 연결해 주세요.");
+          return;
+        }
+        markOverlay(!!state.visible);
+      } catch {
+        if (!cancelled) markOverlay(false);
+      }
+      if (!cancelled) timer = window.setTimeout(check, 4500);
+    }
+    void check();
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [overlayMode, source, streamId]);
   const creatorUrl = home.creatorLinks?.[primary?.publisher.userId];
   const wheelAt = useRef(0);
   const editRequest = useRef(0);
@@ -542,11 +653,27 @@ export function Workspace() {
   const [sort, sortBy] = useState("popular");
   const [mobileQuery, showQuery] = useState(false);
   const historyBox = useRef<HTMLDivElement>(null);
-  const [publishDialog, publishPanel] = useState(false);
+  const [publishDialog, setPublishDialog] = useState(false);
+  function publishPanel(show: boolean) {
+    if (starting && !show) return;
+    showCaptureError("");
+    setPublishDialog(show);
+  }
   const [endDialog, askEnd] = useState(false);
   const finishAction = useRef<() => Promise<void>>(async () => {});
   const [friends, setFriends] = useState<Data[]>([]);
   const [drawingMenu, setDrawingMenu] = useState(false);
+  useEffect(() => {
+    setFloating([]);
+    setDrawingMenu(false);
+    overlaySelect("off");
+    countPin(0);
+    overlayChanging(false);
+    markOverlay(false);
+    return () => {
+      pinAttempt.current++;
+    };
+  }, [source?.stream, selected]);
   const [targetId, targetStream] = useState("");
   const [interaction, setInteraction] = useState("");
   useEffect(() => {
@@ -640,6 +767,27 @@ export function Workspace() {
   useEffect(() => {
     if (popup === "방") chooseFriends([]);
   }, [popup]);
+  async function logout() {
+    if (
+      !(await ask(
+        source
+          ? "화면 공유를 종료하고 로그아웃할까요?"
+          : "이 기기에서 로그아웃할까요?",
+      ))
+    )
+      return;
+    if (source && l && streamId)
+      await api(87, { liveId: l, streamId }).catch(() => {});
+    leave();
+    wire.current?.stop();
+    try {
+      await api(6);
+      location.replace("/v1");
+    } catch (e) {
+      fail(e);
+      location.reload();
+    }
+  }
   function jump(t: string) {
     showQuery(false);
     setPanel("");
@@ -952,6 +1100,13 @@ export function Workspace() {
           setReads((old) =>
             mergeReads(old, [{ userId: p.userId, lastReadSeq: p.lastReadSeq }]),
           );
+        if (
+          type === "message.created" &&
+          p.kind === "text" &&
+          currentId.current &&
+          p.conversationId === c
+        )
+          floatMessage(p.author?.name ?? "친구", p.text);
         if (type === "message.created")
           setChat((old) =>
             old.some((m) => m.messageId === p.messageId) ? old : [...old, p],
@@ -1048,7 +1203,11 @@ export function Workspace() {
             at: { x: 0.5, y: 0.5 },
           });
         if (type === "cheer.created")
-          say(p.sender.name + " · " + (p.message || "응원합니다!"));
+          floatMessage(
+            p.sender?.name ?? "친구",
+            p.message || "응원합니다!",
+            true,
+          );
         if (type === "clip.job")
           setJob((old) => (old?.jobId === p.jobId ? p : old));
         if (type === "error") say(p.message);
@@ -1110,7 +1269,7 @@ export function Workspace() {
     let created: Data | undefined;
     const element = video.current!;
     try {
-      if (publish) input = await captureGame(sound, mic, quality);
+      if (publish) input = await captureGame(sound, mic, quality, target);
       if (!element.isConnected) {
         input?.close();
         return;
@@ -1162,6 +1321,8 @@ export function Workspace() {
             else say("연결이 끊겼어요. 다시 연결해 주세요.");
           },
           chosen,
+          false,
+          created ? allowInk : undefined,
         );
       let close;
       try {
@@ -1417,6 +1578,9 @@ export function Workspace() {
             </button>
             <button aria-label="내 프로필" onClick={() => detail(me!.user)}>
               <Face x={me!.user} />
+            </button>
+            <button className="topLogout" onClick={logout}>
+              로그아웃
             </button>
           </header>
           {drawer && (
@@ -2325,7 +2489,75 @@ export function Workspace() {
                   </section>
                   <div>
                     {tab === "커스텀 이미지" ? (
-                      <EffectSettings fail={fail} />
+                      <>
+                        <EffectSettings fail={fail} />{" "}
+                        <details className="advancedPhoto">
+                          <summary>추가 이미지 설정</summary>
+                          <form
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              const f = new FormData(e.currentTarget);
+                              run(async () =>
+                                track({
+                                  ...(await api(47, {}, f)),
+                                  usage: f.get("usage"),
+                                }),
+                              );
+                            }}
+                          >
+                            <select name="usage" aria-label="이미지 용도">
+                              <option value="cheer">응원</option>
+                              <option value="win">미션 성공</option>
+                              <option value="lose">미션 실패</option>
+                              {r && <option value="room">방 이미지</option>}
+                            </select>
+                            <input
+                              type="file"
+                              required
+                              name="file"
+                              accept="image/jpeg,image/png,image/webp"
+                            />
+                            <button>이미지 검수 요청</button>
+                          </form>
+                        </details>
+                        {pending && (
+                          <p>
+                            {pending.status} · {pending.assetId}
+                            {btn("승인 상태 조회", async () =>
+                              track({
+                                ...pending,
+                                ...(await api(48, pending)),
+                              }),
+                            )}
+                            {pending.status === "approved" &&
+                              btn("이미지 적용", async () => {
+                                if (pending.usage === "avatar")
+                                  setMe(
+                                    await api(
+                                      80,
+                                      {},
+                                      { avatarId: pending.assetId },
+                                    ),
+                                  );
+                                else if (pending.usage === "room")
+                                  setRoom(
+                                    await api(16, R, {
+                                      imageId: pending.assetId,
+                                    }),
+                                  );
+                                else {
+                                  await api(
+                                    88,
+                                    { slot: pending.usage },
+                                    { assetId: pending.assetId },
+                                  );
+                                }
+                                track(undefined);
+                                say("적용했습니다");
+                              })}
+                          </p>
+                        )}
+                      </>
                     ) : tab === "알림" ? (
                       <>
                         <h2>알림</h2>
@@ -2428,10 +2660,7 @@ export function Workspace() {
                             localStorage.removeItem("roomPrefs." + uid);
                             location.replace("/v1");
                           })}
-                          {btn("로그아웃", async () => {
-                            await api(6);
-                            location.reload();
-                          })}
+                          {btn("로그아웃", logout)}
                         </div>
                       </>
                     )}
@@ -2487,6 +2716,9 @@ export function Workspace() {
                         >
                           프로필 수정
                         </button>
+                        <button className="profileLogout" onClick={logout}>
+                          로그아웃
+                        </button>
                       </>
                     ) : (
                       <>
@@ -2537,133 +2769,20 @@ export function Workspace() {
                   <Cards items={profileClips} open={(x) => visit(x)} />
                   {!profileClips.length && <p>표시할 클립이 없어요.</p>}
                   {tab === "수정" && (
-                    <Sheet title="프로필 수정" close={() => setTab("")}>
-                      <Face x={me!.user} />
-                      <label className="editPhoto">
-                        사진 변경하기
-                        <input
-                          hidden
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (!f) return;
-                            const data = new FormData();
-                            data.set("file", f);
-                            data.set("usage", "avatar");
-                            run(async () => {
-                              let asset = await api(47, {}, data);
-                              for (
-                                let i = 0;
-                                i < 8 && asset.status === "pending";
-                                i++
-                              ) {
-                                await new Promise((r) => setTimeout(r, 500));
-                                asset = await api(48, asset);
-                              }
-                              if (asset.status !== "approved")
-                                throw Error("프로필 사진을 확인해 주세요.");
-                              const next = await api(
-                                80,
-                                {},
-                                { avatarId: asset.assetId },
-                              );
-                              setMe(next);
-                              setProfile((old) =>
-                                old ? { ...old, user: next.user } : old,
-                              );
-                            });
-                          }}
-                        />
-                      </label>
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const b = Object.fromEntries(
-                            new FormData(e.currentTarget),
-                          );
-                          run(async () => {
-                            const updated = await api(80, {}, b);
-                            setMe(updated);
-                            detail(updated.user);
-                          });
-                        }}
-                      >
-                        <NickField initial={me?.user.name} />
-
-                        <input
-                          placeholder="소개"
-                          name="bio"
-                          defaultValue={me?.bio}
-                        />
-                        <div className="editActions">
-                          <button type="button" onClick={() => setTab("")}>
-                            취소
-                          </button>
-                          <button className="accent">저장</button>
-                        </div>
-                      </form>
-                      <details className="advancedPhoto">
-                        <summary>추가 이미지 설정</summary>
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            const f = new FormData(e.currentTarget);
-                            run(async () => track(await api(47, {}, f)));
-                          }}
-                        >
-                          <select name="usage" aria-label="이미지 용도">
-                            <option value="avatar">프로필</option>
-                            <option value="cheer">응원</option>
-                            <option value="win">미션 성공</option>
-                            <option value="lose">미션 실패</option>
-                            <option value="room">방 이미지</option>
-                          </select>
-                          <input
-                            type="file"
-                            required
-                            name="file"
-                            accept="image/jpeg,image/png,image/webp"
-                          />
-                          <button>이미지 검수 요청</button>
-                        </form>
-                      </details>
-                      {pending && (
-                        <p>
-                          {pending.status} · {pending.assetId}
-                          {btn("승인 상태 조회", async () =>
-                            track(await api(48, pending)),
-                          )}
-                          {pending.status === "approved" &&
-                            btn("이미지 적용", async () => {
-                              if (pending.usage === "avatar")
-                                setMe(
-                                  await api(
-                                    80,
-                                    {},
-                                    { avatarId: pending.assetId },
-                                  ),
-                                );
-                              else if (pending.usage === "room")
-                                setRoom(
-                                  await api(16, R, {
-                                    imageId: pending.assetId,
-                                  }),
-                                );
-                              else {
-                                await api(
-                                  88,
-                                  { slot: pending.usage },
-                                  { assetId: pending.assetId },
-                                );
-                              }
-                              track(undefined);
-                              say("적용했습니다");
-                            })}
-                        </p>
-                      )}
-                    </Sheet>
-                  )}
+                    <ProfileEditor
+                      me={me!}
+                      close={() => setTab("")}
+                      saved={(next) => {
+                        setMe(next);
+                        setProfile(
+                          (old) =>
+                            old && { ...old, user: next.user, bio: next.bio },
+                        );
+                        setTab("");
+                        say("프로필을 저장했어요.");
+                      }}
+                    />
+                  )}{" "}
                 </>
               )}
             </section>
@@ -3232,6 +3351,19 @@ export function Workspace() {
                               }
                               hidden={!l}
                             >
+                              {connected && !edit && !replay && floatOn && (
+                                <div className="liveFloat" aria-live="polite">
+                                  {floating.map((v) => (
+                                    <div key={v.id} data-cheer={v.cheer}>
+                                      <b>
+                                        {v.cheer ? "♥ 응원 · " : ""}
+                                        {v.name}
+                                      </b>
+                                      <span>{v.text}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                               {missionMark && (
                                 <div className={"missionMark " + missionMark}>
                                   {missionMark === "success" ? (
@@ -3258,7 +3390,7 @@ export function Workspace() {
                                 controls={!replay}
                                 muted={host || !!edit}
                               />
-                              {connected && !edit && !replay && (
+                              {connected && !host && !edit && !replay && (
                                 <Drawing
                                   network
                                   video={video.current}
@@ -3337,20 +3469,45 @@ export function Workspace() {
                                       미션
                                     </button>
                                   )}
+                                  {!host && (
+                                    <>
+                                      <button
+                                        onClick={() =>
+                                          setInteraction(
+                                            interaction === "응원"
+                                              ? ""
+                                              : "응원",
+                                          )
+                                        }
+                                      >
+                                        후원
+                                      </button>
+
+                                      <button
+                                        aria-pressed={drawingMenu}
+                                        onClick={() => {
+                                          if (
+                                            !primary?.drawingEnabled &&
+                                            !live?.drawingEnabled
+                                          )
+                                            return say(
+                                              "방송자가 그림을 허용하면 그릴 수 있어요.",
+                                            );
+                                          setDrawingMenu(!drawingMenu);
+                                        }}
+                                      >
+                                        그리기
+                                      </button>
+                                    </>
+                                  )}
                                   <button
-                                    onClick={() =>
-                                      setInteraction(
-                                        interaction === "응원" ? "" : "응원",
-                                      )
-                                    }
+                                    aria-pressed={floatOn}
+                                    onClick={() => {
+                                      setFloating([]);
+                                      floatToggle(!floatOn);
+                                    }}
                                   >
-                                    후원
-                                  </button>
-                                  <button
-                                    aria-pressed={drawingMenu}
-                                    onClick={() => setDrawingMenu(!drawingMenu)}
-                                  >
-                                    그리기
+                                    {floatOn ? "댓글 숨기기" : "댓글 표시"}
                                   </button>
                                 </>
                               )}
@@ -3499,6 +3656,67 @@ export function Workspace() {
                           )}
                           {source && (
                             <div>
+                              {cloud && (
+                                <div className="liveOverlayControl">
+                                  <div className="pinRow">
+                                    공유 화면 위에 표시
+                                    {pinSeconds ? (
+                                      <button
+                                        onClick={() => {
+                                          pinAttempt.current++;
+                                          countPin(0);
+                                          overlayChanging(false);
+                                        }}
+                                      >
+                                        연결 취소
+                                      </button>
+                                    ) : (
+                                      <button
+                                        className="pinLive"
+                                        disabled={
+                                          overlayBusy ||
+                                          primary?.state !== "live"
+                                        }
+                                        onClick={() => {
+                                          const kind =
+                                            source.stream
+                                              .getVideoTracks()[0]
+                                              .getSettings().displaySurface ||
+                                            target;
+                                          void changeOverlay(
+                                            overlayMode !== "off"
+                                              ? "off"
+                                              : kind === "monitor"
+                                                ? "screen"
+                                                : kind,
+                                          );
+                                        }}
+                                      >
+                                        {overlayBusy
+                                          ? "연결 중…"
+                                          : overlayMode !== "off"
+                                            ? "플로팅 끄기"
+                                            : "플로팅 켜기"}
+                                      </button>
+                                    )}
+                                  </div>
+                                  <small aria-live="polite">
+                                    {pinSeconds
+                                      ? pinSeconds +
+                                        "초 안에 공유 중인 게임 창이나 탭으로 이동하세요."
+                                      : overlayMode !== "off"
+                                        ? overlayVisible
+                                          ? "공유 화면 위에 댓글·응원·그림을 표시 중이에요."
+                                          : "공유 화면으로 돌아가면 댓글·응원·그림이 보여요."
+                                        : source.stream
+                                              .getVideoTracks()[0]
+                                              .getSettings().displaySurface ===
+                                            "monitor"
+                                          ? "기본 모니터 위에 댓글·응원·그림이 표시돼요."
+                                          : "켜고 4초 안에 공유한 창이나 탭을 여세요. 그때 맨 앞에 있는 창에 그림과 댓글을 고정해요."}
+                                  </small>
+                                </div>
+                              )}
                               {sound && !source.game && (
                                 <p role="alert">
                                   게임 소리가 공유되지 않았어요. 오디오 공유가
@@ -3532,20 +3750,37 @@ export function Workspace() {
                               {(!host || !connected) && (
                                 <fieldset>
                                   <legend>방송 설정</legend>
-                                  <div className="captureOptions">
-                                    <span>
-                                      <Icon name="game" />
-                                      게임 창
-                                    </span>
-                                    <span>
-                                      <Icon name="image" />
-                                      전체 화면
-                                    </span>
-                                    <span>
-                                      <Icon name="play" />
-                                      브라우저 탭
-                                    </span>
+                                  <div
+                                    className="captureOptions"
+                                    role="group"
+                                    aria-label="공유 대상"
+                                  >
+                                    {(
+                                      Object.keys(
+                                        captureSources,
+                                      ) as CaptureSource[]
+                                    ).map((kind) => (
+                                      <button
+                                        key={kind}
+                                        type="button"
+                                        aria-label={captureSources[kind].label}
+                                        aria-pressed={target === kind}
+                                        disabled={starting}
+                                        onClick={() => {
+                                          chooseTarget(kind);
+                                          showCaptureError("");
+                                        }}
+                                      >
+                                        <Icon
+                                          name={captureSources[kind].icon}
+                                        />
+                                        {captureSources[kind].label}
+                                      </button>
+                                    ))}
                                   </div>
+                                  <p className="captureHint" aria-live="polite">
+                                    {captureSources[target].hint}
+                                  </p>
                                   <label>
                                     화질{" "}
                                     <select
@@ -3580,11 +3815,18 @@ export function Workspace() {
                                     />
                                     마이크
                                   </label>
-                                  <p>
-                                    게임 창이나 전체 화면을 고르고 공유 창에서도
-                                    오디오를 켜 주세요. 전체 화면은 다른 앱
-                                    소리도 전달될 수 있어요.
-                                  </p>
+                                  {!host && (
+                                    <label>
+                                      <input
+                                        type="checkbox"
+                                        checked={allowInk}
+                                        onChange={(e) =>
+                                          allowDrawing(e.target.checked)
+                                        }
+                                      />
+                                      시청자 그림 허용
+                                    </label>
+                                  )}
                                 </fieldset>
                               )}
                               {!host && !edit && (
@@ -3607,13 +3849,44 @@ export function Workspace() {
                                 </fieldset>
                               )}
                               <p>
-                                아래 버튼을 누른 다음 브라우저에서 게임 창, 탭
-                                또는 전체 화면을 선택하세요.
+                                브라우저에서 공유를 승인하면 방송이 시작돼요.
+                                방송 중 PC 플로팅을 켜면 댓글과 그림이 게임 위에
+                                표시돼요.
                               </p>
-                              {btn("화면 송출하기", async () => {
-                                await connect(live, true);
-                                publishPanel(false);
-                              })}
+                              {captureError && (
+                                <p role="alert" className="captureFail">
+                                  {captureError}
+                                </p>
+                              )}
+                              <button
+                                type="button"
+                                className="startLive"
+                                disabled={starting}
+                                onClick={async () => {
+                                  if (starting || busy.current) return;
+                                  startCapture(true);
+                                  showCaptureError("");
+                                  try {
+                                    await connect(live, true);
+                                    setPublishDialog(false);
+                                  } catch (e) {
+                                    const err = e as Error;
+                                    showCaptureError(
+                                      err.name === "NotAllowedError"
+                                        ? "공유가 취소되었거나 권한이 없어요. 화면 공유 권한을 확인하고 다시 선택하세요."
+                                        : problem[err.message] ||
+                                            err.message ||
+                                            "송출에 실패했어요.",
+                                    );
+                                  } finally {
+                                    startCapture(false);
+                                  }
+                                }}
+                              >
+                                {starting
+                                  ? "화면 연결 중…"
+                                  : captureSources[target].label + " 송출하기"}
+                              </button>
                             </Sheet>
                           )}
                           {l && !host && !edit && (
@@ -3644,8 +3917,12 @@ export function Workspace() {
                               {!ending &&
                                 !connected &&
                                 (host || live?.state === "live") &&
-                                btn(host ? "송출 연결" : "시청하기", () =>
-                                  connect(live!, host),
+                                btn(
+                                  host ? "송출 연결" : "시청하기",
+                                  async () =>
+                                    host
+                                      ? publishPanel(true)
+                                      : await connect(live!, false),
                                 )}
                               {connected &&
                                 btn("연결 해제", async () => {

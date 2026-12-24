@@ -115,9 +115,16 @@ class MainActivity: Activity() {
  if(entries.isEmpty()){msg("표시할 항목이 없습니다");return}
  PlytDialog(this).heading(title).setItems(entries.map{it.first}.toTypedArray()){_,i->entries[i].second()}.present()}
  fun confirm(title:String,yes:()->Unit){PlytDialog(this).setMessage(title).setNegativeButton("취소",null).setPositiveButton("확인"){_,_->yes()}.present()}
+ val overlay by lazy {LiveOverlay(this)}
  override fun onPause(){movie?.pause();super.onPause()}
- override fun onResume(){super.onResume();movie?.start()}
+ override fun onConfigurationChanged(config:android.content.res.Configuration){
+    super.onConfigurationChanged(config)
+    if(casting && android.os.Build.VERSION.SDK_INT<34)resources.displayMetrics.run{rtc?.resize(widthPixels,heightPixels)}
+ }
+ override fun onStop(){if(!isFinishing)overlay.background();super.onStop()}
+ override fun onResume(){super.onResume();overlay.resume();movie?.start()}
  fun disconnect(){
+ overlay.close()
  generation++;socket?.cancel();socket=null;onEvent={_,_->}
  movie?.stopPlayback();movie=null;rtc?.close();rtc=null
  if(casting){casting=false;CastService.ready=null;stopService(Intent(this,CastService::class.java))}
@@ -190,6 +197,7 @@ class MainActivity: Activity() {
  val state=oauthState;oauthState=""
  call(4,provider,json("code" to code,"state" to state)){enter(it.obj("me"))}
  }
+ val coffeeMessage="가난한 대학생 개발팀에게 커피 한 잔 후원해 주세요"
  fun coffee():PlytDialog? {
      val number=BuildConfig.ACCOUNT
      val digits=number.filter { it.isDigit() }
@@ -202,6 +210,8 @@ class MainActivity: Activity() {
          }.getOrNull()
      }
      val card=LinearLayout(this).apply {orientation=LinearLayout.VERTICAL}
+     card.t(coffeeMessage,14,white,-1,-2).gravity=START
+     card.g(16)
      card.col().apply {
          box(field,14);pad(16,16)
          t("토스뱅크",14,gray,-1,24).gravity=START or CENTER_VERTICAL
@@ -240,6 +250,8 @@ class MainActivity: Activity() {
  fun login(){
  val sc=root.put(ScrollView(this),-1,-1);sc.isFillViewport=true
  sc.col().apply{gravity=CENTER;pad(24,20)
+ t(coffeeMessage,13,bg,-1,-2,true){coffee()}.apply{pad(12,12);box(accent,12)}
+ g(20)
  t("로그인",24,white,-1,48,true)
  t(if(pending.isEmpty())"친구들과 함께하는 게임 라이브" else "로그인 후 초대 링크로 이동합니다",14,gray,-1,38);g(24)
  val email=input("이메일");email.inputType=33;g(12);val pw=input("비밀번호");pw.inputType=129;g(12)
@@ -400,9 +412,14 @@ class MainActivity: Activity() {
          }
      }
  }
+ fun logout(){
+   confirm("이 기기에서 로그아웃할까요?"){
+      call(6){uid="";room=J();live=J();pending="";show("로그인")}
+   }
+ }
  fun LinearLayout.profile(){
- row(58).apply{col(0,-2,1f).t("내 정보",19,b=true);icon("share226911",20,36,"공유"){inviteFriend()};icon("settings26911",20,36,"설정"){
- menu("설정","커피 후원하기" to {coffee()},"효과 이미지" to {effects()},"초대 링크 입력" to {acceptLink()},"로그아웃" to {call(6){uid="";room=J();live=J();show("로그인")}},"회원 탈퇴" to {retire()})}}
+ row(58).apply{col(0,-2,1f).t("내 정보",19,b=true);t("로그아웃",13,"#FF9898",72,42){logout()}.apply{box(field,12);tag="profile-logout"};g(6);icon("share226911",20,36,"공유"){inviteFriend()};icon("settings26911",20,36,"설정"){
+ menu("설정","커피 후원하기" to {coffee()},"효과 이미지" to {effects()},"초대 링크 입력" to {acceptLink()},"로그아웃" to {logout()},"회원 탈퇴" to {retire()})}}
  call(78,uid){d->val u=d.obj("user");val name=u.s("name")
  col().apply{box(panel,24);gravity=CENTER;pad(16)
  if(u.has("avatarUrl"))photo(u.s("avatarUrl"),80) else t(name.take(1),27,white,80,80,true).box(face,40)
@@ -511,7 +528,8 @@ class MainActivity: Activity() {
  }}
  }
  onEvent={type,d->when(type){
- "message.created","subscription.ready"->loadMessages()
+ "message.created"->{if(watching && d.s("conversationId")==cid)ink?.event(type,d);loadMessages()}
+ "subscription.ready"->if(d.s("topic")=="conversation")loadMessages()
  "live.changed"->if(watching)mediaEvent(type,d) else if(d.s("roomId")==roomId)roomRefresh?.invoke()
  "notification.created"->if(!watching&&d.s("kind")=="liveStarted")msg("방송이 시작됐어요")
  else->if(watching)mediaEvent(type,d)
@@ -591,7 +609,7 @@ class MainActivity: Activity() {
  if(selected.obj("publisher").s("userId")==uid){msg("다른 기기에서 송출 중인 본인 방송입니다");return}
  call(15,l.s("roomId")){room=it;live=l;stream=selected;projection=null;show("라이브")}}
  fun askCast(){
- menu("화면 공유 · 알림과 개인정보에 주의하세요",
+ menu("화면 공유 · 알림과 개인정보에 주의하세요. 시청자 그림은 라이브 메뉴에서 끌 수 있어요.",
  "화면만 공유" to {mic=false;requestProjection()},
  "화면과 마이크 공유" to {mic=true;if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==0)requestProjection() else requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO),22)})}
  override fun onRequestPermissionsResult(code:Int,p:Array<out String>,r:IntArray){super.onRequestPermissionsResult(code,p,r);if(code==22&&r.firstOrNull()==0)requestProjection()}
@@ -604,7 +622,9 @@ class MainActivity: Activity() {
  if(current=="")call(34,roomId,json("title" to room.s("title"))){begin(it,it.rows("streams").first(),data)}
  else call(86,current,json("title" to room.s("title"))){s->call(35,current){begin(it,s,data)}}
  }}
- fun begin(l:J,s:J,data:Intent){live=l;stream=s;projection=data;room.put("liveId",l.s("liveId"));show("라이브")}
+ fun begin(l:J,s:J,data:Intent){
+    live=l;stream=s;projection=data;room.put("liveId",l.s("liveId"));show("라이브")
+ }
  var ink:Ink?=null
  fun player(){
  casting=projection!=null
@@ -612,7 +632,8 @@ class MainActivity: Activity() {
  val renderer=org.webrtc.SurfaceViewRenderer(this);stage.addView(renderer,FrameLayout.LayoutParams(-1,-1))
  if(casting)stage.t("화면 공유 중 · 게임을 열어 주세요",15,white,-1,-1)
  val status=stage.t("연결 중",12,white,-2,28);status.box(red,8);status.pad(10,0)
- val drawing=Ink(this);stage.addView(drawing,FrameLayout.LayoutParams(-1,-1));ink=drawing
+ val drawing=Ink(this);if(casting)drawing.ratio=resources.displayMetrics.run{widthPixels.toFloat()/heightPixels};stage.addView(drawing,FrameLayout.LayoutParams(-1,-1));ink=drawing
+ if(casting)root.t("게임 위에 댓글 · 응원 · 그림 표시",13,accent,-1,42){overlay.toggle()}.box(field,10)
  root.row(54).apply{pad(12,0);col(0,-2,1f).apply{t(stream.s("title").take(18),14);t(stream.obj("publisher").s("name"),12,gray)}
  t("클립",13,white,54,36){edit()}.box(field);g(6);t("메뉴",13,white,54,36){liveMenu()}.box(field);g(6)
  t(if(casting)"종료" else "나가기",13,accent,56,36){show("방")}}
@@ -631,24 +652,31 @@ class MainActivity: Activity() {
  if(d.has("streamId")&&d.s("streamId")!=sid)return
  when(type){
  "drawing.created","drawing.removed","drawing.cleared"->ink?.event(type,d)
- "cheer.created"->msg("응원 · "+d.s("message"))
+ "cheer.created"->ink?.event(type,d)
+ "drawing.settings"->{stream.put("drawingEnabled",d.optBoolean("enabled"));if(!d.optBoolean("enabled"))ink?.drawing=false}
+ "error"->msg(d.s("message").ifBlank{"요청을 처리할 수 없어요."})
  "effect.play"->msg("미션 "+if(d.s("result")=="success")"성공!" else "실패")
  "mission.created"->msg("새 미션 · "+d.s("text"))
- "live.changed"->if(d.s("liveId")==lid&&d.s("state")=="ended"&&!casting){msg("방송이 종료됐습니다");show("방")}
+ "live.changed"->if(d.s("liveId")==lid){
+   val current=d.rows("streams").find{it.s("streamId")==sid}
+   if(d.s("state")=="ended"||current==null){disconnect();show("방");msg("방송이 종료됐습니다")}
+   else stream=current
+ }
  "live.ended"->if(!casting){msg("방송이 종료됐습니다");show("방")}
  }}
  fun liveMenu(){
  menu("라이브",
  "시청자 목록" to {call(39,lid){d->menu("시청자",*d.rows().map{x->x.s("name") to {user(x.s("userId"))}}.toTypedArray())}},
- "응원하기" to {prompt("응원 메시지"){call(46,lid,json("streamId" to sid,"message" to it))}},
+ (if(!casting)"응원하기" else "") to {prompt("응원 메시지"){call(46,lid,json("streamId" to sid,"message" to it))}},
  (if(!casting)"미션 보내기" else "") to {prompt("미션"){call(43,lid,json("streamId" to sid,"text" to it))}},
  "미션 목록" to {missions()},
- "그리기 켜기 / 끄기" to {ink?.apply{drawing=!drawing;msg(if(drawing)"영상 위에 그려 보세요" else "그리기 종료")}},
+ (if(casting)if(overlay.enabled)"플로팅 끄기" else "플로팅 켜기" else "") to {overlay.toggle()},
+ (if(!casting)"그리기 켜기 / 끄기" else "") to {if(!stream.optBoolean("drawingEnabled"))msg("방송자가 그림을 허용하면 그릴 수 있어요.")else ink?.apply{drawing=!drawing;msg(if(drawing)"영상 위에 그려 보세요" else "그리기 종료")}},
  (if(casting)"그림 권한" else "") to {menu("권한","허용" to {drawPermission(true)},"차단" to {drawPermission(false)},"전체 지우기" to {socket?.sendEvent("drawing.clear",json("liveId" to lid,"streamId" to sid));Unit})},
  "다시보기" to {call(52,lid,q="?streamId=$sid"){preview(it)}},
  (if(!casting)"함께 송출" else "") to {askCast()})
  }
- fun drawPermission(on:Boolean){call(51,lid,json("enabled" to on,"streamId" to sid))}
+ fun drawPermission(on:Boolean){call(51,lid,json("enabled" to on,"streamId" to sid)){stream.put("drawingEnabled",on);if(!on)ink?.drawing=false}}
  fun missions(){call(42,lid){d->menu("미션",*d.rows().filter{it.s("streamId")==sid}.map{m->
  (m.s("state")+" · "+m.s("text")) to {
  val pending=m.s("state")=="pending"

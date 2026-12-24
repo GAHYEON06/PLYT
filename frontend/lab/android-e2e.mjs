@@ -77,8 +77,39 @@ try {
     if ((await call(35, { liveId })).state === "live") break;
   }
   const nonce = crypto.randomUUID();
-  let used = false;
-  server = createServer((req, res) => {
+  let used = false,
+    sent = false;
+  await call(
+    51,
+    { liveId },
+    { streamId: live.streams[0].streamId, enabled: true },
+  );
+  const since = await page.evaluate(
+    async (roomId) =>
+      (
+        await (
+          await import("/src/supabase.ts")
+        ).cloudRequest(106, {}, { roomId }, {}, undefined)
+      ).after,
+    room,
+  );
+  const L = { liveId, streamId: live.streams[0].streamId };
+  server = createServer(async (req, res) => {
+    if (used && !sent && req.url === "/" + nonce + "/events") {
+      sent = true;
+      try {
+        await call(
+          32,
+          { conversationId: room },
+          { liveId, text: "실시간 댓글", clientEventId: crypto.randomUUID() },
+        );
+        res.end("ok");
+      } catch (e) {
+        console.log("event error", e.message.slice(0, 90));
+        res.end("failed");
+      }
+      return;
+    }
     if (used || req.url !== "/" + nonce) {
       res.writeHead(404);
       res.end();
@@ -120,6 +151,24 @@ try {
       (m) => m.text === "from android" && m.author.userId === u[1].userId,
     ),
   );
+  const fromPhone = await page.evaluate(
+    async ({ roomId, after }) =>
+      (
+        await (
+          await import("/src/supabase.ts")
+        ).cloudRequest(100, {}, { roomId, after, limit: 50 }, {}, undefined)
+      ).items,
+    { roomId: room, after: since },
+  );
+  assert.ok(
+    fromPhone.some(
+      (e) =>
+        e.kind === "drawing.created" &&
+        e.data.actor === u[1].userId &&
+        e.data.points.length === 256,
+    ),
+  );
+  console.log("PASS Android long stroke -> Supabase");
   console.log("PASS Chrome -> Supabase -> Android -> Supabase -> Chrome");
 } finally {
   server?.close();
