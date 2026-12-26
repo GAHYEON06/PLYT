@@ -12,10 +12,10 @@ enum Page: String,CaseIterable {
     }
 }
 enum Route: Hashable {
-    case chat(String), person(String), library, shorts(String), clip(String)
+    case officialBot, chat(String), person(String), library, shorts(String), clip(String)
 }
 enum Popup: String, Identifiable {
-    case create="대화방 만들기", join="초대 링크로 참여", search="검색", inbox="알림", invite="친구 초대", edit="프로필 수정", settings="계정 설정"
+    case create="대화방 만들기", join="초대 링크로 참여", search="검색", inbox="알림", invite="친구 초대", addFriend="친구 추가", edit="프로필 수정", settings="계정 설정"
     var id:String {rawValue}
 }
 struct Hub {
@@ -66,7 +66,7 @@ extension Store {
         async let popular=api("feed?sort=popular")
         let core=try await (groups,direct,people,popular)
         guard account==userId else{return}
-        rooms=core.0.list("items");hub.dms=core.1.list("items");friends=core.2.list("items");clips=core.3.list("items")
+        rooms=core.0.list("items");hub.dms=core.1.list("items");friends=core.2.list("items").sorted { $0.friendRank < $1.friendRank };clips=core.3.list("items")
         async let broadcasts=api("home/lives")
         async let feed=api("home/clips")
         async let messages=api("notifications")
@@ -118,6 +118,11 @@ struct Home:View{
                         .toolbar(.hidden,for:.navigationBar)
                         .navigationDestination(for:Route.self){route in
                             switch route {
+                            case .officialBot:
+                                BotConversation {
+                                    UserDefaults.standard.set(true, forKey: "plyt.bot.hidden." + s.userId)
+                                    s.hub.path.removeLast()
+                                }
                             case .chat(let id):
                                 if let room=s.allRooms.first(where:{$0.chatID==id}) {Room(room:room)}
                                 else {Text("대화방을 찾을 수 없어요.")}

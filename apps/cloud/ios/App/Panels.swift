@@ -84,6 +84,7 @@ struct Panels:View{
                     switch kind{
                     case .create:create
                     case .join,.invite:invite
+                    case .addFriend:addFriend
                     case .search:search
                     case .inbox:inbox
                     case .edit:edit
@@ -125,6 +126,44 @@ struct Panels:View{
                 s.openChat(result.obj("room"))
             }
         }.buttonStyle(Primary()).disabled(!(1...80).contains(input.clean.count))
+    }
+    @ViewBuilder var addFriend:some View {
+        TextField("닉네임#숫자 4자리",text:$input)
+            .textInputAutocapitalization(.never).autocorrectionDisabled().entry()
+            .onChange(of:input){_,_ in found=[];status=""}
+        if let match=found.first {
+            let user=match.obj("user")
+            Text(user.text("name")+"#"+user.text("tag")).bold()
+            if match.yes("following") {
+                Text(match.yes("mutual") ? "이미 친구예요." : "상대방도 팔로우하면 친구가 돼요.")
+            } else {
+                Button("팔로우"){
+                    save {
+                        _=try await s.api("users/"+user.text("userId")+"/follow","PUT",["following":true])
+                        await s.refreshHub()
+                        var updated=match
+                        updated["following"]=true
+                        updated["mutual"]=s.friends.contains{$0.obj("user").text("userId")==user.text("userId")}
+                        found=[updated]
+                    }
+                }.buttonStyle(Primary())
+            }
+        } else {
+            Text("서로 팔로우하면 친구 목록에 표시돼요.").font(.caption).foregroundStyle(muted)
+            Button("친구 찾기"){
+                let handle=input.clean
+                guard handle.range(of:"^.{2,20}#[0-9]{4}$",options:.regularExpression) != nil,
+                      let path=handle.addingPercentEncoding(withAllowedCharacters:.alphanumerics)
+                else {status="닉네임 뒤에 #과 숫자 4자리를 붙여 주세요.";return}
+                save {
+                    let match=try await s.api("users/"+path)
+                    let id=match.obj("user").text("userId")
+                    guard !id.isEmpty,!match.yes("blocked") else {throw Issue("사용자를 찾지 못했어요.")}
+                    guard id != s.userId else {throw Issue("나 자신은 친구로 추가할 수 없어요.")}
+                    found=[match]
+                }
+            }.buttonStyle(Primary())
+        }
     }
     @ViewBuilder var invite:some View{
         if kind == .invite{

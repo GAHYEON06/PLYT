@@ -1,7 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID, createHmac } from "node:crypto";
 import { makeAdapter } from "./adapter.mjs";
-export const origin = "https://plyt-cloud-06.vercel.app";
+export const origin = new URL(
+  process.env.PLYT_ORIGIN || "https://plyt-cloud-06.vercel.app",
+).origin;
+export function allowedOrigin(value) {
+  if (!value || value === origin) return true;
+  return [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL]
+    .some((host) => host && value === "https://" + host);
+}
 const url = process.env.SUPABASE_URL.trim(),
   key = process.env.SUPABASE_PUBLISHABLE_KEY.trim();
 const secret = process.env.SUPABASE_SERVICE_ROLE_KEY.trim();
@@ -72,6 +79,19 @@ export function adapter(db, redirect) {
     const user = (await db.auth.getSession()).data.session?.user;
     ensure(user, "SESSION_EXPIRED");
     const userId = user.id;
+    if (op === 113) {
+      const { objectKey } = checked(
+        await admin.rpc("plyt_remove_attachment", {
+          sender: userId,
+          conversation: p.conversationId,
+          attachment: p.fileId,
+        }),
+      );
+      ensure(objectKey && typeof objectKey === "string", "FILE_NOT_FOUND");
+      const removed = checked(await bucket.remove([objectKey]));
+      ensure(removed.length === 1, "STORAGE_DELETE_FAILED");
+      return { done: true };
+    }
     if (op === 110 || op === 111 || op === 112) {
       const folder = userId + "/recordings";
       const list = async () =>

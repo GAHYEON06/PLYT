@@ -131,7 +131,7 @@ class MainActivity: Activity() {
  if(casting){casting=false;CastService.ready=null;stopService(Intent(this,CastService::class.java))}
  }
  override fun onDestroy(){disconnect();queue.shutdown();super.onDestroy()}
- override fun onBackPressed(){when(page){"로그인","홈"->finish();"방"->show("대화");"라이브"->show("방");else->show("홈")}}
+ override fun onBackPressed(){when(page){"공식 봇"->show("친구");"로그인","홈"->finish();"방"->show("대화");"라이브"->show("방");else->show("홈")}}
  fun show(p:String){
  if(casting){confirm("송출을 종료할까요?"){disconnect();show(p)};return}
  disconnect()
@@ -143,6 +143,7 @@ class MainActivity: Activity() {
  if(p=="로그인"){login();return}
  if(uid.isBlank()){show("로그인");return}
  when(p){
+ "공식 봇"->botDM()
  "방","라이브"->chat()
  "숏츠"->feed()
  else->root.put(ScrollView(this),-1,0,1f).col().apply{
@@ -150,7 +151,7 @@ class MainActivity: Activity() {
  when(p){"홈"->home();"대화"->rooms();"친구"->friends();"내 정보"->profile();"알림"->notes();"방송"->broadcasts()}
  g(18)}
  }
- if(p!="방")nav()
+ if(p!="방" && p!="공식 봇")nav()
  connect()
  }
  fun connect(){
@@ -417,10 +418,161 @@ class MainActivity: Activity() {
  link.contains("#share=")->call(64,b=token){openClips(listOf(it.obj("clip")),0,it)}
  else->call(83,b=token){d->confirm(d.s("title")+" · "+d.optInt("memberCount")+"명\n이 대화방에 참여할까요?"){call(25,b=token){openRoom(it)}}}
  }}
+ fun botDM(){
+    root.row(62).apply{
+        pad(10,0)
+        icon("chevronleft27211",18,36,"뒤로"){show("친구")}
+        t("P",18,bg,40,40,true).box(accent,14)
+        g(10)
+        col(0,-2,1f).apply{
+            t("PLYT  ✓ 공식 BOT",15,white,-2,22,true)
+            t("사용법 안내 · 체험 전용",12,gray)
+        }
+        t("⋮",24,white,40,40){
+            menu("대화 메뉴","이 기기에서 봇 숨기기" to {save("bot.hidden.$uid","1");show("친구")})
+        }.box(field,20)
+    }
+    val sc=root.put(ScrollView(this),-1,0,1f)
+    sc.isFillViewport=true
+    val bubbles=sc.col().apply{gravity=BOTTOM;pad(14,10)}
+    fun bubble(text:String,mine:Boolean=false){
+        bubbles.row().apply{
+            gravity=if(mine) END else START
+            if(!mine){t("P",14,bg,30,30,true).box(accent,15);g(8)}
+            t(text,14,if(mine)bg else white).apply{
+                maxWidth=dp(240);gravity=START;box(if(mine)accent else "#333740",20);pad(14,10)
+            }
+        }
+        bubbles.g(12)
+    }
+    bubbles.t("오늘",12,gray,-1,36)
+    bubble("어서 오세요! 👋 저는 PLYT의 첫 번째 친구예요. 혼자서도 해볼 수 있는 체험을 골라 보세요.")
+    val reply="저도 같이 할래요!"
+    val extra=bubbles.col()
+    fun send(text:String){
+        if(text.isBlank())return
+        movie?.stopPlayback()
+        movie=null
+        bubbles.removeView(extra)
+        extra.removeAllViews()
+        bubble(text,true)
+        when{
+            text==reply -> bubble("좋아요! 대화 탭에서 + 버튼으로 방을 만들고 초대 링크를 공유해 보세요.")
+            "라이브" in text || "방송" in text || "클립" in text -> {
+                val loop="클립" !in text
+                bubble(if(loop)"DEMO · 모의 라이브 (녹화 반복)" else "DEMO · 랠리 하이라이트 10초")
+                val player=extra.put(VideoView(this),-1,190)
+                movie=player
+                player.setMediaController(MediaController(this).apply{setAnchorView(player)})
+                player.setOnPreparedListener{it.isLooping=loop;player.start()}
+                player.setVideoURI(Uri.parse("android.resource://$packageName/${R.raw.rally}"))
+            }
+            "친구" in text -> {
+                bubble("친구 탭에서 + 버튼으로 친구 초대 링크를 공유하세요. 서로 팔로우하면 친구가 돼요.")
+                extra.btn("초대 링크 공유"){inviteFriend()}
+            }
+            "대화" in text || "연습" in text -> {
+                bubble("오늘 같이 한 판 할까요?")
+                extra.btn(reply){send(reply)}
+            }
+            else -> bubble("대화방, 라이브, 클립, 친구 추가 중 궁금한 걸 골라 주세요.")
+        }
+        bubbles.put(extra)
+        sc.post{sc.fullScroll(View.FOCUS_DOWN)}
+    }
+    root.t("체험 내용은 다른 사람에게 전송되지 않아요.",12,gray,-1,30)
+    root.put(HorizontalScrollView(this),-1,44).row(44,-2).apply{
+        pad(12,0)
+        for(topic in listOf("대화방 체험","라이브 체험","샘플 클립","친구 추가 방법")){
+            t(topic,13,accent,-2,38){send(topic)}.apply{pad(12,0);box(field,20)}
+            g(8)
+        }
+    }
+    root.row(62).apply{
+        pad(14,0)
+        val e=input("메시지 보내기",1f)
+        e.box(field,24);g(8)
+        fun submit(){send(e.text.toString().trim());e.setText("")}
+        e.setOnEditorActionListener{_,_,_->submit();true}
+        icon("send27211",18,38,"보내기"){submit()}.box(accent,22)
+    }
+ }
  fun LinearLayout.friends(){
- header("친구"){menu("친구","초대 링크 공유" to {inviteFriend()},"링크 입력" to {acceptLink()},"팔로워" to {follows("followers")},"팔로잉" to {follows("following")})}
- work({api.all(75)}){xs->if(xs.isEmpty())empty("서로 팔로우하면 친구가 돼요")
- for(x in xs){val u=x.obj("user");if(u.s("name").contains(query,true))entry(u.s("name"),if(x.optBoolean("online"))"온라인" else "오프라인",if(x.has("live"))"LIVE" else "",u.s("avatarUrl")){user(u.s("userId"))}}}}
+ val title=row(64).run {
+    val count=col(0,-2,1f).t("친구",19,b=true)
+    t("친구 추가",14,white,84,42,true){addFriendByTag()}.box(field,14)
+    g(6)
+    t("친구 초대",14,bg,88,42,true){inviteFriend()}.box(accent,14)
+    count
+ }
+ if(prefs.getString("bot.hidden.$uid","")=="1")
+    t("공식 봇 다시 표시",13,gray,-1,48){save("bot.hidden.$uid","");show("친구")}
+ else entry("PLYT  ✓ 공식 BOT","사용법 안내 · 샘플 체험","DM"){show("공식 봇")}
+ work({api.all(75)}){xs->
+    title.text="친구 ${xs.size}명"
+    fun rank(x:J)=when{
+        x.obj("live").s("roomId").isNotEmpty()->0
+        x.optBoolean("online")->1
+        else->2
+    }
+    for(x in xs.sortedBy{rank(it)}){
+        val u=x.obj("user")
+        val id=u.s("userId")
+        val broadcast=x.obj("live")
+        val name=u.s("name")
+        val state=rank(x)
+        row(74).apply{
+            box(panel,20);pad(10,0)
+            setOnClickListener{user(id)}
+            if(u.s("avatarUrl").isNotBlank())photo(u.s("avatarUrl"),36)
+            else t(name.take(1),14,white,36,36,true).box(face,18)
+            g(8)
+            col(0,-2,1f).apply{
+                t(name,14).maxLines=1
+                g(4)
+                val status=when(state){
+                    0->listOf(broadcast.s("title"),broadcast.s("gameName")).filter{it.isNotBlank()}.joinToString(" · ").ifEmpty{"라이브 중"}
+                    1->"접속 중"
+                    else->"오프라인"
+                }
+                t(status,12,when(state){0->"#ff767d";1->"#46dea1";else->gray}).maxLines=1
+            }
+            if(state==0){
+                t("시청하기",12,bg,64,40){call(35,broadcast.s("liveId")){watch(it,x.s("streamId"))}}.box(accent,14)
+                g(6)
+            }
+            t("DM",13,white,46,40){call(30,b=json("userId" to id)){openRoom(it)}}.box(field,14)
+            g(6)
+            t("•••",12,white,38,38){user(id)}.apply{box(field,19);contentDescription="친구 메뉴"}
+        }
+        g(10)
+    }
+ }
+ }
+ fun addFriendByTag(){
+    prompt("닉네임#숫자 4자리"){handle->
+        if(!Regex(".{2,20}#[0-9]{4}").matches(handle)){
+            msg("닉네임 뒤에 #과 숫자 4자리를 붙여 주세요.")
+            return@prompt
+        }
+        call(78,handle){match->
+            val account=match.obj("user")
+            val id=account.s("userId")
+            when{
+                id.isBlank() || match.optBoolean("blocked")->msg("사용자를 찾지 못했어요.")
+                id==uid->msg("나 자신은 친구로 추가할 수 없어요.")
+                match.optBoolean("mutual")->msg("이미 친구예요.")
+                match.optBoolean("following")->msg("상대방도 팔로우하면 친구가 돼요.")
+                else->confirm(account.s("name")+"#"+account.s("tag")+"님을 팔로우할까요?"){
+                    call(72,id,json("following" to true)){
+                        show("친구")
+                        msg("서로 팔로우하면 친구 목록에 표시돼요.")
+                    }
+                }
+            }
+        }
+    }
+ }
  fun inviteFriend(){call(76){share(it.s("url"))}}
  fun follows(dir:String){work({api.all(74,q="?direction=$dir")}){xs->menu("계정 선택",*xs.map{x->x.s("name") to {user(x.s("userId"))}}.toTypedArray())}}
  fun user(id:String){
@@ -538,6 +690,10 @@ class MainActivity: Activity() {
  roomRefresh=null;val watching=page=="라이브"
  if(watching)player() else{
  val title=root.row(58).apply{pad(8,0);icon("chevronleft27211",18,36,"뒤로"){show("대화")}}
+ if(roomId.isEmpty()){
+    title.t(room.obj("peer").s("name").take(1),16,bg,38,38,true).box(accent,14)
+    title.g(8)
+ }
  val label=title.col(0,-2,1f).t(room.s("title").ifEmpty{room.obj("peer").s("name")},15)
  title.search();title.icon("filetext27211",20,36,"파일 모아보기"){query="파일만";show(page)}
  val banner=root.col()
@@ -559,7 +715,7 @@ class MainActivity: Activity() {
  fun bubble(x:J){
  val mine=x.obj("author").s("userId")==uid
  bubbles.row().apply{gravity=if(mine)END else START
- if(!mine){t(x.obj("author").s("name").take(4),11,gray,-2,36){user(x.obj("author").s("userId"))};g(8)}
+ if(!mine && (watching || roomId.isNotEmpty())){t(x.obj("author").s("name").take(4),11,gray,-2,36){user(x.obj("author").s("userId"))};g(8)}
  t((if(x.s("fileId").isNotBlank())"↓ " else "")+x.s("text").ifEmpty{"▶ 클립 보기"},14,if(mine)bg else white).apply{
  maxWidth=dp(246);gravity=START;box(if(mine)accent else field,16);pad(12,10)
  if(x.s("fileId").isNotBlank())setOnClickListener{download(x)}

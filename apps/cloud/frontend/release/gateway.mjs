@@ -6,6 +6,7 @@ import {
   client,
   authenticated,
   origin,
+  allowedOrigin,
   ensure,
   adapter,
   mac,
@@ -23,10 +24,10 @@ export default createServer(async (req, res) => {
   };
   res.setHeader("Cache-Control", "private, no-store");
   try {
-    ensure(!req.headers.origin || req.headers.origin === origin);
+    ensure(allowedOrigin(req.headers.origin));
     const url = new URL(req.url, origin);
     if (url.pathname === "/online")
-      return end({ service: "PLYT", mode: "direct", version: 4 });
+      return end({ service: "PLYT", mode: "direct", version: 5 });
     const raw = [];
     let size = 0;
     for await (const part of req) {

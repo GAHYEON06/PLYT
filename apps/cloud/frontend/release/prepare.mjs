@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   cpSync,
   readFileSync,
@@ -32,17 +33,22 @@ writeFileSync(
   }),
 );
 writeFileSync(dest + ".vercelignore", ".env*\n/index.html\n");
+const local = existsSync(".env.local")
+  ? readFileSync(".env.local", "utf8")
+  : "";
 for (const path of readdirSync(dest, { recursive: true })) {
   if (!/\.(html|mjs|js|json)$/.test(path) || path.startsWith(".vercel"))
     continue;
   const source = readFileSync(dest + path, "utf8");
   for (const key of ["SUPABASE_SERVICE_ROLE_KEY", "VITE_TOSS_ACCOUNT"]) {
-    const val = readFileSync(".env.local", "utf8")
-      .split(/\r?\n/)
-      .find((x) => x.startsWith(key + "="))
-      ?.split("=")[1]
-      ?.trim()
-      .replace(/"/g, "");
+    const val =
+      process.env[key]?.trim() ||
+      local
+        .split(/\r?\n/)
+        .find((x) => x.startsWith(key + "="))
+        ?.slice(key.length + 1)
+        ?.trim()
+        .replace(/"/g, "");
     if (val && source.includes(val)) throw Error("Sensitive value in " + path);
   }
 }

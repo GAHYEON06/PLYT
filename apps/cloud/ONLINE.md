@@ -5,9 +5,9 @@
 ## 닉네임#태그 배포 순서
 
 1. 운영 DB 백업을 확인한 뒤 접속이 적은 시간에 Supabase SQL Editor에서 [nickname_tags.sql](supabase/nickname_tags.sql)을 적용한다. 신규 설치 순서는 `PLYT_v1.3.sql` → `cloud.sql` → `nickname_tags.sql`이다. 이미 적용한 스크립트는 건너뛴다.
-   채팅 첨부 파일 삭제를 활성화하려면 이어서 [room_files.sql](supabase/room_files.sql)을 실행하고 113번 요청을 처리하는 [서버](server/cloud.py)를 프런트엔드보다 먼저 배포한다. 테스트 방에서 작성자는 본인 파일을 삭제할 수 있고 다른 멤버는 삭제할 수 없는지 확인한다.
+   채팅 첨부 파일 삭제를 활성화하려면 이어서 [room_files.sql](supabase/room_files.sql)을 실행한다. 운영 Vercel에서는 [Node.js 서버](frontend/release/services.mjs)와 웹을 함께 배포한다. 별도 Python 환경은 [서버](server/cloud.py)도 갱신한다. 테스트 방에서 작성자는 본인 파일을 삭제할 수 있고 다른 멤버는 삭제할 수 없는지 확인한다.
 2. 마지막 조회에서 `accounts`와 `tagged_accounts`가 같고 `duplicate_names_enabled`가 참인지 확인한다. 실패하면 배포를 보류한다. 잠금 시간 초과 시 트랜잭션 종료 후 다시 실행할 수 있다. 기존 태그는 재실행해도 유지된다.
-3. 아래 웹 배포 절차에 따라 최신 main의 `apps/cloud/frontend`에서 빌드한 뒤 `.publish`를 `plyt-cloud-06`에 배포한다. Vercel 배포만으로는 DB가 바뀌지 않는다.
+3. Vercel의 운영 프로젝트를 GitHub `GAHYEON06/PLYT`의 `main`에 연결하고 Root Directory는 저장소 루트로 둔다. 루트 `vercel.json`과 `package.json`이 웹과 API를 함께 빌드한다. 아래의 서버 환경 변수 세 개를 Production에 등록한다. 운영 도메인을 변경하면 `PLYT_ORIGIN`에 HTTPS 출처를 지정하고 Supabase의 OAuth 복귀 주소에도 새 도메인의 `/v1`을 추가한다. 서비스 키는 서버 환경 변수로만 보관한다. 배포 후 `/online`의 version이 5인지 확인한다. 아래 수동 CLI 배포는 Git 배포를 사용하지 않을 때만 실행한다.
 4. 웹에서 같은 닉네임의 테스트 계정 둘로 각각 내 프로필을 연다. 서로 다른 네 자리 태그가 표시되는지 확인한다. 한쪽에서 ‘닉네임#태그 복사’를 누르고 다른 쪽의 친구 → 친구 추가에 붙여 넣어 올바른 프로필이 검색되는지 확인한다.
 
 기존 계정, 팔로우, DM은 UUID로 유지한다. 태그 범위는 0000~9999이며 대소문자를 구분하지 않는 같은 닉네임 안에서만 고유하다. 이름 변경 시 기존 번호가 이미 사용 중이면 다른 번호가 할당된다. 공개 검색은 전체 닉네임과 태그가 일치할 때만 가능하고 차단 관계에는 결과를 반환하지 않는다. 기존 UUID와 초대 링크도 계속 사용할 수 있다.
@@ -54,3 +54,13 @@ iPhone과 iPad에서는 iOS 또는 iPadOS 17 이상이 필요하다. PLYT를 열
 
 개인 서명한 PLYT를 열 때 개발자를 신뢰할 수 없다는 알림이 뜨면 인터넷에 연결한 상태에서 설정 → 일반 → VPN 및 기기 관리 → 개발자 앱을 확인한다. 서명할 때 사용한 본인의 Apple 계정과 앱 목록의 PLYT가 모두 일치할 때만 해당 개발자를 신뢰한다. 이 설정은 같은 개발자가 서명한 다른 앱에도 영향을 줄 수 있다. 모르는 조직이나 계정이 표시되면 진행하지 않는다. [Sideloadly의 기기 신뢰 안내](https://sideloadly.io/faq.html)
 
+
+## 공식 봇
+
+친구 탭에서 PLYT 공식 BOT을 선택하면 안내 DM이 열린다. 대화방 연습, 모의 라이브와 10초 샘플 클립은 기기 안에서 실행된다. 기존 회원과 신규 회원 모두 이용할 수 있다. 봇은 회원 수, 친구 수, 초대 대상, 인기 순위에 포함되지 않는다. 숨김 설정은 기기별로 계정에 귀속되며 친구 탭에서 되돌릴 수 있다. DB 작업은 필요 없다.
+
+## Vercel Git 배포
+
+기존 운영 프로젝트 `plyt-cloud-06`에서 Git 저장소를 `GAHYEON06/PLYT`, Production Branch를 `main`, Root Directory를 저장소 루트로 설정한다. Node 24를 사용한다. 운영 환경에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`가 필요하다. 서버 키를 VITE_ 변수에 넣지 않는다. 세 값 중 하나라도 없으면 배포 빌드가 중단된다.
+
+루트에서 `npm ci`와 `npm run build`를 실행하면 웹과 API가 함께 준비된다. `vercel.json`과 `apps/cloud/frontend/release/vercel.json`의 공통 설정을 동기화한다. 배포 후 /online 응답과 /v1 로그인, 친구 → 공식 봇 → 샘플 클립을 확인한다. 모바일 앱은 별도로 빌드한다.

@@ -9,6 +9,8 @@ import closeIcon from "./plyt-icons/21213-X.svg";
 import { useEffect, useState, type ReactNode } from "react";
 import { request as api, type Data } from "./v12";
 const paths = {
+  smile: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9h.1M15 9h.1",
+  send: "M22 2 15 22l-4-9-9-4Z M11 13 22 2",
   pin: "M14 3l7 7-4 1-5 5v4l-8-8h4l5-5zM9 15l-6 6",
   eye: "M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
   heart: "M12 21 3 12C-2 5 7 1 12 7C17 1 26 5 21 12Z",

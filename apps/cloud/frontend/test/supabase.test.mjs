@@ -40,7 +40,7 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
       assert.equal(url, "https://example.supabase.co/rest/v1/rpc/plyt_api");
       const { op, p } = JSON.parse(init.body);
       if (op === 78 && p.handle) {
-        assert.equal(p.handle, "Friend#0042");
+        assert.ok(["Friend#0042", "친구#0042"].includes(p.handle));
         assert.equal(p.userId, undefined);
         return Response.json({ userId: friendId, name: "Friend", tag: "0042" });
       }
@@ -108,6 +108,9 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
     const found = await request(78, { userId: "Friend#0042" });
     assert.equal(found.user.userId, friendId);
     assert.equal(found.user.tag, "0042");
+    const mobile = await request(78, { userId: encodeURIComponent("친구#0042") });
+    assert.equal(mobile.user.userId, friendId);
+    await assert.rejects(request(78, { userId: "%ZZ%230042" }), /INVALID_INPUT/);
     assert.equal((await request(78, target)).user.userId, friendId);
     await request(72, target, { following: true });
     assert.equal((await request(78, target)).following, true);

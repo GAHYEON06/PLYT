@@ -1,3 +1,7 @@
+import { EmojiPicker, InviteFriend, friendRank, friendStatus } from "./FriendTools";
+import inviteIcon from "./plyt-icons/UserPlus42.svg";
+import "./friends.css";
+import { OfficialBot, BotConversation } from "./OfficialBot";
 import { HostMonitor } from "./HostMonitor";
 import { DirectTools, Recordings } from "./DirectTools";
 import { ProfileEditor } from "./ProfileEditor";
@@ -5,6 +9,7 @@ import "./live-ui.css";
 import { ask, askName, NewRoom } from "./Dialog";
 import radioIcon from "./plyt-icons/22236-Radio.svg";
 import { FriendCard } from "./FriendCard";
+import dmIcon from "./plyt-icons/22236-MessageCircle1.svg";
 import { ranked, mergeReads, type Prefs } from "./discovery";
 import { DesktopPanel } from "./DesktopPanel";
 import { AddFriend, friendTarget, playerName } from "./AddFriend";
@@ -320,6 +325,8 @@ export function Workspace() {
   const [people, showPeople] = useState<Data[]>([]);
   const [profileClips, showClips] = useState<Data[]>([]);
   const [renameClip, renameTarget] = useState<Data>();
+  const [retryDM, setRetryDM] = useState<() => void>();
+  const [socialError, showSocialError] = useState("");
   const [friendInvite, inviteFriend] = useState("");
   const [friendInput, addFriend] = useState<string>();
   const [reportUser, report] = useState<Data>();
@@ -653,11 +660,28 @@ export function Workspace() {
         onSubmit={(e) => {
           e.preventDefault();
           const f = e.currentTarget;
-          const b = Object.fromEntries(new FormData(f));
-          run(async () => {
-            await fn(b);
-            f.reset();
-          });
+          const b: Data = Object.fromEntries(new FormData(f));
+          const isDM = label === "전송" && room?.peer;
+          if (isDM) b.clientEventId = crypto.randomUUID();
+          const attempt = roomAttempt.current;
+          const submit = async () => {
+            try {
+              await fn(b);
+              if (!isDM || (attempt === roomAttempt.current && new FormData(f).get("text") === b.text)) f.reset();
+            } catch (error) {
+              if (!isDM) throw error;
+              if (attempt !== roomAttempt.current) return;
+              if (["FORBIDDEN", "NOT_FOUND", "BLOCKED"].includes((error as Error).message)) {
+                showSocialError("지금은 이 사용자와 대화할 수 없어요.");
+                return;
+              }
+              setRetryDM(() => () => {
+                setRetryDM(undefined);
+                run(submit);
+              });
+            }
+          };
+          run(submit);
         }}
       >
         {fields.map((field) => {
@@ -682,7 +706,8 @@ export function Workspace() {
             />
           );
         })}
-        {label === "전송" && (
+        {label === "전송" && room?.peer && <EmojiPicker />}
+        {label === "전송" && !room?.peer && (
           <>
             <button
               type="button"
@@ -907,8 +932,10 @@ export function Workspace() {
       location.reload();
     }
   }
+  const openFriendInvite = () => run(async () => inviteFriend((await api(76)).url));
   function jump(t: string) {
     showQuery(false);
+    setRetryDM(undefined);
     setPanel("");
     setTab("");
     play(undefined);
@@ -931,7 +958,7 @@ export function Workspace() {
     const [f, a, b, unread] = await Promise.all([
       friendsPage,
       api(8, {}, undefined, { layout: "desktop" }),
-      view === "홈"
+      view === "홈" || view === "공식 봇" || (view === "친구" && !cursor)
         ? friendsPage
         : api(tabs[view], {}, undefined, {
             ...(view === "최신" ? { sort } : {}),
@@ -943,7 +970,7 @@ export function Workspace() {
         : null,
     ]);
     if (seq !== requestNo.current) return;
-    setFriends(f.items);
+    setFriends([...f.items].sort((a,b) => friendRank(a) - friendRank(b)));
     setHome({
       ...a,
       unreadCount: a.unreadCount ?? (view === "알림" ? b : unread)?.items?.length ?? 0,
@@ -955,12 +982,16 @@ export function Workspace() {
     }
     const visible =
       view === "알림" ? b.items.filter((item: Data) => !item.readAt) : b.items;
-    list((old) => (cursor ? [...old, ...visible] : visible));
+    list((old) => {
+      const items = cursor ? [...old, ...visible] : [...visible];
+      return view === "친구" ? items.sort((a,b) => friendRank(a) - friendRank(b)) : items;
+    });
     more(b.nextCursor);
   }
   const roomAttempt = useRef(0);
   function leave() {
     roomAttempt.current++;
+    setRetryDM(undefined);
     autoWatch.current = "";
     watching.current = "";
     selectStream("");
@@ -981,6 +1012,15 @@ export function Workspace() {
     setMembers([]);
     setMissions([]);
     setRoom(undefined);
+  }
+  async function startDM(user: Data) {
+    try {
+      await enter(await api(30, {}, { userId: user.userId }));
+    } catch (error) {
+      if (["FORBIDDEN", "NOT_FOUND", "BLOCKED", "NOT_FRIENDS"].includes((error as Error).message)) {
+        showSocialError("지금은 이 사용자와 대화할 수 없어요.");
+      } else throw error;
+    }
   }
   function watch(x: Data, sid: string) {
     run(async () => {
@@ -1714,6 +1754,8 @@ export function Workspace() {
       window.removeEventListener("keydown", escape);
     };
   }, [view, context]);
+  const inFriends = view === "친구" || view === "공식 봇" || (view === "홈" && !!room?.peer);
+  const peerFriend = room?.peer && friends.find(x => x.user.userId === room.peer.userId);
   const activeRoom = r && view === "홈" && !profile && !clip;
   const roomList: Data[] = [...(home.recentRooms ?? [])]
     .filter((x) => x.roomId)
@@ -1754,7 +1796,7 @@ export function Workspace() {
             ? "home"
             : undefined
       }
-      className={uid ? "v12 wire signedwire" : "v12 wire"}
+      className={uid ? "v12 wire signedwire" + (inFriends ? " socialWire" : "") : "v12 wire"}
     >
       {!uid && !previewRoom && !onboarding && <CoffeeStrip />}
       {uid && (
@@ -1773,7 +1815,7 @@ export function Workspace() {
               <button
                 key={t}
                 aria-current={
-                  view === (t === "커뮤니티" ? "최신" : t) ? "page" : undefined
+                  (inFriends ? t === "친구" : view === (t === "커뮤니티" ? "최신" : t)) ? "page" : undefined
                 }
                 onClick={() => {
                   if (t === "홈") leave();
@@ -2091,11 +2133,7 @@ export function Workspace() {
                       onClick={() =>
                         x.live
                           ? watch(x.live, x.streamId)
-                          : run(async () =>
-                              enter(
-                                await api(30, {}, { userId: x.user.userId }),
-                              ),
-                            )
+                          : run(() => startDM(x.user))
                       }
                     >
                       <Face x={x.user} />
@@ -2110,18 +2148,13 @@ export function Workspace() {
                                 : "",
                           }}
                         >
-                          {x.live
-                            ? (home.liveRooms?.[x.live.roomId] ||
-                                x.live.title) + " · 게임 중"
-                            : x.online
-                              ? "접속 중"
-                              : "오프라인"}
+                          {friendStatus(x,home.liveRooms)}
                         </small>
                       </span>
                     </button>
                   ))}
                   {!friends.length && (
-                    <button onClick={() => jump("친구")}>친구 초대하기</button>
+                    <button onClick={view === "친구" ? openFriendInvite : () => jump("친구")}>친구 초대하기</button>
                   )}
                 </section>
               </div>
@@ -2348,36 +2381,19 @@ export function Workspace() {
           }}
         />
       )}
-      {friendInvite && (
-        <Sheet title="PLYT로 친구 초대" close={() => inviteFriend("")}>
-          <p>
-            상대방이 링크를 수락하면 나를 팔로우해요. 서로 팔로우하면 친구가
-            돼요.
-          </p>
-          <div className="friendInviteLink">
-            <input
-              readOnly
-              value={friendInvite}
-              onFocus={(e) => e.target.select()}
-            />
-            {btn("복사", async () => {
-              await navigator.clipboard.writeText(friendInvite);
-              say("초대 링크를 복사했어요.");
-            })}
-          </div>
-          {btn("새 초대 링크 만들기", async () =>
-            inviteFriend((await api(76)).url),
-          )}
-          <button
-            onClick={() => {
-              inviteFriend("");
-              addFriend("");
-            }}
-          >
-            닉네임#태그 또는 링크로 추가
-          </button>
+      {retryDM && (
+        <Sheet title="메시지를 보내지 못했어요" close={() => setRetryDM(undefined)}>
+          <p>인터넷 연결을 확인하고 다시 보내 주세요.</p>
+          <button onClick={() => setRetryDM(undefined)}>취소</button>
+          <button className="accent" onClick={retryDM}>다시 보내기</button>
         </Sheet>
       )}
+      {socialError && (
+        <Sheet title={socialError} close={() => showSocialError("")}>
+          <button className="accent" onClick={() => showSocialError("")}>확인</button>
+        </Sheet>
+      )}
+      {friendInvite && <InviteFriend url={friendInvite} close={() => inviteFriend("")} />}
       {reportUser && (
         <Sheet
           title={reportUser.name + "님 계정 신고하기"}
@@ -3030,7 +3046,7 @@ export function Workspace() {
                     <div>
                       <h2 className="playerName">
                         {profile.user.name}
-                        {profile.user.tag && <span>#{profile.user.tag}</span>}
+                        {profile.user.userId === uid && profile.user.tag && <span>#{profile.user.tag}</span>}
                       </h2>
                       {profile.user.userId === uid &&
                         btn(
@@ -3052,6 +3068,7 @@ export function Workspace() {
                         </span>
                       </small>
                     </div>
+                    {profile.user.userId === uid && (
                     <button
                       onClick={() =>
                         setLink(
@@ -3063,6 +3080,7 @@ export function Workspace() {
                     >
                       <Icon name="share" /> 공유
                     </button>
+                    )}
                     {profile.user.userId === uid ? (
                       <>
                         <button onClick={() => setTab("계정")}>
@@ -3081,42 +3099,32 @@ export function Workspace() {
                       </>
                     ) : (
                       <>
-                        {btn(
-                          profile.following ? "언팔로우" : "팔로우",
-                          async () => {
-                            await api(72, profile.user, {
-                              following: !profile.following,
-                            });
-                            setProfile(await api(78, profile.user));
-                            await refresh();
-                          },
-                        )}
-                        {btn(
-                          profile.blocked ? "차단 해제" : "차단",
-                          async () => {
-                            await api(73, profile.user, {
-                              blocked: !profile.blocked,
-                            });
-                            setProfile(await api(78, profile.user));
-                            await refresh();
-                          },
-                        )}
-                        <button
-                          aria-label="계정 신고하기"
-                          onClick={() => report(profile.user)}
-                        >
-                          •••
+                        <button className="friendDM" onClick={() => run(() => startDM(profile.user))}>
+                          <img src={dmIcon} alt="" />DM
                         </button>
-                        {profile.mutual &&
-                          btn("DM 보내기", async () =>
-                            enter(
-                              await api(
-                                30,
-                                {},
-                                { userId: profile.user.userId },
-                              ),
-                            ),
-                          )}
+                        <button className="accent" onClick={() => run(async () => {
+                          await api(72, profile.user, { following: !profile.following });
+                          setProfile(await api(78, profile.user));
+                          await refresh();
+                        })}>
+                          <img src={inviteIcon} alt="" />{profile.following ? "팔로우 취소" : "팔로우"}
+                        </button>
+                        <details className="peerMenu" onKeyDown={e => {
+                          if (e.key === "Escape") e.currentTarget.open = false;
+                        }} onBlur={e => {
+                          if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+                        }}>
+                          <summary aria-label="프로필 더보기"><Icon name="more" /></summary>
+                          <div onClick={e => {e.currentTarget.closest("details")!.open = false}}>
+                            {btn(profile.blocked ? "차단 해제" : "차단하기", async () => {
+                              if (!profile.blocked && !(await ask(profile.user.name + "님을 차단할까요?"))) return;
+                              await api(73, profile.user, {blocked: !profile.blocked});
+                              setProfile(await api(78, profile.user));
+                              await refresh();
+                            })}
+                            <button onClick={() => report(profile.user)}>신고하기</button>
+                          </div>
+                        </details>
                       </>
                     )}
                   </div>
@@ -3165,27 +3173,33 @@ export function Workspace() {
                 onClick={() => jump("홈")}
               />
             )}
-            {view !== "홈" && (
+            {view === "공식 봇" && uid && (
+              <BotConversation key={uid} account={uid} back={()=>jump("친구")}
+                invite={()=>{jump("친구");addFriend("")}}
+                create={()=>{jump("친구");pop("방")}} />
+            )}
+            {view !== "홈" && view !== "공식 봇" && (
               <section className="feedwire" data-view={view}>
                 <div className="rowTitle">
                   <h2>
                     {view === "최신" || view === "팔로잉"
                       ? "공개 숏츠와 클립"
                       : view === "친구"
-                        ? `친구 ${friends.length}명`
+                        ? `친구 ${rows.length}명`
                         : view === "내 클립"
                           ? "클립 보관함"
                           : view}
                   </h2>
                   {view === "친구" && (
-                    <button className="accent" onClick={() => addFriend("")}>
-                      친구 추가
-                    </button>
+                    <>
+                      <button className="addByTag" onClick={() => addFriend("")}>
+                        <Icon name="search" />친구 추가
+                      </button>
+                      <button className="accent" onClick={openFriendInvite}>
+                        <img src={inviteIcon} alt="" />친구 초대
+                      </button>
+                    </>
                   )}
-                  {view === "친구" &&
-                    btn("친구 초대", async () =>
-                      inviteFriend((await api(76)).url),
-                    )}
                   {view === "최신" && (
                     <>
                       <button
@@ -3203,10 +3217,10 @@ export function Workspace() {
                     </>
                   )}
                 </div>
-                <nav>
+                {view !== "친구" && <nav>
                   {(view === "최신" || view === "팔로잉"
                     ? ["최신", "팔로잉"]
-                    : view === "친구" || view === "DM" || view === "대화방"
+                    : view === "DM" || view === "대화방"
                       ? ["친구", "DM", "대화방"]
                       : [view]
                   ).map((t) => (
@@ -3220,30 +3234,7 @@ export function Workspace() {
                   ))}
                   {btn("새로고침", () => refresh())}
                   <button onClick={() => jump("홈")}>닫기</button>
-                </nav>
-                {view === "친구" && (
-                  <div className="followActions">
-                    {["followers", "following"].map((direction) => (
-                      <span key={direction}>
-                        {btn(
-                          direction === "followers" ? "팔로워" : "팔로잉",
-                          async () => {
-                            const result = await api(74, {}, undefined, {
-                              direction,
-                            });
-                            showPeople(result.items);
-                            if (!result.items.length)
-                              say(
-                                direction === "followers"
-                                  ? "아직 팔로워가 없어요."
-                                  : "아직 팔로잉하는 사람이 없어요.",
-                              );
-                          },
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                </nav>}
                 {view === "대화방" && (
                   <div className="mobileRoomSearch">
                     <input
@@ -3261,12 +3252,11 @@ export function Workspace() {
                     await enter((await api(14, {}, b)).room);
                     await refresh();
                   })}
-                {import.meta.env.VITE_DIRECT && view === "내 클립" && (
-                  <Recordings />
+                {import.meta.env.VITE_DIRECT && view==="내 클립" && <Recordings/>}
+                {view === "친구" && uid && (
+                  <OfficialBot key={uid} account={uid} open={() => jump("공식 봇")} />
                 )}
-                {!rows.length && view !== "내 클립" && (
-                  <p>아직 표시할 항목이 없어요.</p>
-                )}
+                {!rows.length && view!=="친구" && view!=="내 클립" && <p>아직 표시할 항목이 없어요.</p>}
                 {viewingFeed ? (
                   <Cards
                     items={rows}
@@ -3407,30 +3397,22 @@ export function Workspace() {
                         ) : x.user ? (
                           <>
                             <div className="friendRow">
-                              <Face x={x.user} />
-                              <div className="friendName">
-                                {userButton(x.user)}
-                                <small>
-                                  {x.live
-                                    ? "라이브 중"
-                                    : x.online
-                                      ? "접속 중"
-                                      : "오프라인"}
-                                </small>
-                              </div>
+                              <button className="friendIdentity" onClick={() => detail(x.user)}>
+                                <Face x={x.user} />
+                                <span>{x.user.name}
+                                  <small data-presence={friendRank(x)}>{friendStatus(x,home.liveRooms)}</small>
+                                </span>
+                              </button>
                               {x.live && (
                                 <button
                                   className="accent"
+                                  aria-label="시청하기"
                                   onClick={() => watch(x.live, x.streamId)}
                                 >
-                                  시청하기
+                                  <img src={radioIcon} alt="" />시청하기
                                 </button>
                               )}
-                              {btn("DM", async () =>
-                                enter(
-                                  await api(30, {}, { userId: x.user.userId }),
-                                ),
-                              )}
+                              <button className="friendDM" onClick={() => run(() => startDM(x.user))}><img src={dmIcon} alt="" />DM</button>
                               <button
                                 aria-label="친구 메뉴"
                                 onClick={(e) => {
@@ -3447,20 +3429,9 @@ export function Workspace() {
                                   });
                                 }}
                               >
-                                •••
+                                <Icon name="more" />
                               </button>
                             </div>
-                            {owner &&
-                              (sent.includes(x.user.userId) ? (
-                                <span>초대 보냄</span>
-                              ) : (
-                                btn("방 초대", async () => {
-                                  await api(24, R, {
-                                    recipientId: x.user.userId,
-                                  });
-                                  setSent((v) => [...v, x.user.userId]);
-                                })
-                              ))}
                           </>
                         ) : (
                           <button
@@ -3495,7 +3466,7 @@ export function Workspace() {
             <section
               className={
                 room
-                  ? l && streams.length > 1
+                  ? room.peer ? "roomwire directDM" : l && streams.length > 1
                     ? "roomwire manyLive"
                     : "roomwire"
                   : "homepanelwire"
@@ -3580,7 +3551,7 @@ export function Workspace() {
                     <button
                       title="대화 닫기"
                       aria-label="대화 닫기"
-                      onClick={leave}
+                      onClick={() => {leave(); if(room.peer) jump("친구")}}
                     >
                       ‹
                     </button>
@@ -3606,6 +3577,7 @@ export function Workspace() {
                     )}
                     <h2>
                       {room.title || room.peer.name}
+                      {room.peer && <small data-presence={peerFriend ? friendRank(peerFriend) : 2}>{peerFriend ? friendStatus(peerFriend,home.liveRooms) : "개인 대화"}</small>}
                       {r && (
                         <small>
                           멤버 {members.length}명 ·{" "}
@@ -3613,9 +3585,9 @@ export function Workspace() {
                         </small>
                       )}
                     </h2>
-                    <span className="channelCoffee">
+                    {!room.peer && <span className="channelCoffee">
                       <CoffeeStrip compact />
-                    </span>
+                    </span>}
                     <button
                       aria-label="대화 검색"
                       onClick={() =>
@@ -4767,7 +4739,7 @@ export function Workspace() {
                                 m.author.userId === uid ? "msg mine" : "msg"
                               }
                             >
-                              {m.author.userId !== uid && (
+                              {!room.peer && m.author.userId !== uid && (
                                 <>
                                   <Face x={m.author} />
                                   {userButton(m.author)}
@@ -4807,12 +4779,7 @@ export function Workspace() {
                                   )
                                   .map((u) => (
                                     <small key={u.userId}>
-                                      <img
-                                        width="14"
-                                        src="/design/IconCheck-51.svg"
-                                        alt=""
-                                      />{" "}
-                                      {u.name} 읽음
+                                      {room.peer ? `✓  ${u.name}님이 읽었어요` : `${u.name}님이 읽었습니다`}
                                     </small>
                                   ))}
                               {m.clipId && btn("클립 열기", () => open(m))}
@@ -4874,14 +4841,10 @@ export function Workspace() {
                             setPanel("랜덤 닉네임");
                             return;
                           }
-                          const clientEventId = crypto.randomUUID();
+                          const clientEventId = b.clientEventId ?? crypto.randomUUID();
                           const socket = wire.current;
-                          if (await socket?.message(b.text, clientEventId))
-                            return;
-                          const x = await api(32, C, {
-                            ...b,
-                            clientEventId,
-                          });
+                          if (await socket?.message(b.text, clientEventId)) return;
+                          const x = await api(32, C, { ...b, clientEventId });
                           if (socket !== wire.current) return;
                           setChat((old) =>
                             old.some((a) => a.messageId === x.messageId)

@@ -3,6 +3,7 @@ import { WebSocketServer } from "ws";
 import {
   client,
   origin,
+  allowedOrigin,
   authenticated,
   adapter,
   worker,
@@ -17,7 +18,7 @@ const server = createServer((_, res) => {
 new WebSocketServer({ server, maxPayload: 64000, perMessageDeflate: false }).on(
   "connection",
   (ws, req) => {
-    if (req.headers.origin && req.headers.origin !== origin)
+    if (!allowedOrigin(req.headers.origin))
       return ws.close(1008);
     let open = false,
       api,
