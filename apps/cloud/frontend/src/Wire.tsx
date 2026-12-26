@@ -182,7 +182,7 @@ export function NickField({ initial = "" }: { initial?: string }) {
             setHint(
               r.available
                 ? "사용할 수 있는 닉네임이에요."
-                : "이미 사용 중인 닉네임이에요.",
+                : "다른 닉네임을 입력해 주세요.",
             );
         })
         .catch(() => {
@@ -267,7 +267,7 @@ export function Auth({
       <section>
         <h2>{["로그인", "회원가입", "프로필을 만들어주세요"][step]}</h2>
         {step === 2 && (
-          <p className="nickHelp">친구들에게 보이는 이름과 사진이에요.</p>
+          <p className="nickHelp">같은 닉네임을 쓸 수 있어요. 숫자 태그 4자리가 자동으로 붙어요.</p>
         )}
         <form
           onSubmit={async (e) => {
@@ -302,7 +302,7 @@ export function Auth({
             wait(true);
             try {
               if (step === 2 && !(await api(82, {}, { name })).available) {
-                warn("이미 사용 중인 닉네임이에요.");
+                warn("다른 닉네임을 입력해 주세요.");
                 return;
               }
               const data = profileOnly

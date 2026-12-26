@@ -32,6 +32,7 @@ export function makeAdapter(
   const person = (x: Data) => ({
     userId: x.id ?? x.userId,
     name: x.name,
+    tag: x.tag,
     avatarUrl: x.avatarUrl ?? null,
   });
   const people = new Map<string, Data>();
@@ -342,6 +343,10 @@ export function makeAdapter(
     ])
       if (params[field] !== undefined && p[field] === undefined)
         p[field] = params[field];
+    if (op === 78 && typeof p.userId === "string" && p.userId.includes("#")) {
+      p.handle = p.userId;
+      delete p.userId;
+    }
     if (idem) p.idempotencyKey = idem;
     if (op === 36) return { iceServers: [] };
     if (op === 34 && !p.roomId) throw Error("대화방을 먼저 선택해 주세요.");

@@ -9,7 +9,7 @@ import flagIcon from "./plyt-icons/22236-Flag.svg";
 import dmIcon from "./plyt-icons/22236-MessageCircle1.svg";
 import { ranked, mergeReads, type Prefs } from "./discovery";
 import { DesktopPanel } from "./DesktopPanel";
-import { AddFriend, friendTarget } from "./AddFriend";
+import { AddFriend, friendTarget, playerName } from "./AddFriend";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { cloud, cloudRequest } from "./supabase";
 import { request as api, realtime, rtc, type Data } from "./v12";
@@ -61,7 +61,7 @@ const problem: Record<string, string> = {
   RATE_LIMITED: "요청이 많아요. 잠시 후 다시 시도해 주세요.",
   UNAUTHORIZED: "로그인이 필요해요",
   INVALID_CREDENTIALS: "이메일과 비밀번호를 확인하세요",
-  NAME_TAKEN: "사용 중인 이름이에요",
+  TAG_SPACE_FULL: "이 닉네임의 태그가 모두 사용 중이에요. 다른 닉네임을 입력해 주세요.",
   EMAIL_TAKEN: "가입된 이메일이에요",
   INVALID_INPUT: "입력값을 확인하세요",
   REPLAY_NOT_READY: "첫 구간을 저장하고 있어요. 잠시 후 다시 시도하세요",
@@ -1444,7 +1444,7 @@ export function Workspace() {
     if (a.clear) wire.current?.send("drawing.clear", L);
   };
   const userButton = (a: Data) => (
-    <button onClick={() => detail(a)}>{a.name}</button>
+    <button onClick={() => detail(a)}>{playerName(a)}</button>
   );
   const recs = suggested.filter((x) => x.clipId !== clip?.clip.clipId);
   const shortIndex = suggested.findIndex((x) => x.clipId === clip?.clip.clipId);
@@ -1858,7 +1858,7 @@ export function Workspace() {
                     >
                       <Face x={x.user} />
                       <span>
-                        {x.user.name}
+                        {playerName(x.user)}
                         <small
                           style={{
                             color: x.live
@@ -2118,7 +2118,7 @@ export function Workspace() {
               addFriend("");
             }}
           >
-            받은 링크나 ID로 추가
+            닉네임#태그 또는 링크로 추가
           </button>
         </Sheet>
       )}
@@ -2726,7 +2726,17 @@ export function Workspace() {
                   >
                     <Face x={profile.user} />
                     <div>
-                      <h2>{profile.user.name}</h2>
+                      <h2 className="playerName">
+                        {profile.user.name}
+                        {profile.user.tag && <span>#{profile.user.tag}</span>}
+                      </h2>
+                      {profile.user.userId === uid &&
+                        btn(profile.user.tag ? "닉네임#태그 복사" : "ID 복사", async () => {
+                          await navigator.clipboard.writeText(
+                            profile.user.tag ? playerName(profile.user) : uid,
+                          );
+                          say("친구 추가용 ID를 복사했어요.");
+                        })}
                       {profile.bio && <small>{profile.bio}</small>}
                       <small>
                         <span>팔로워 {profile.followerCount}</span>{" "}
@@ -2900,18 +2910,7 @@ export function Workspace() {
                   <button onClick={() => jump("홈")}>닫기</button>
                 </nav>
                 {view === "친구" && (
-                  <div className="friendIdentity">
-                    <label htmlFor="my-friend-id">내 고유 ID</label>
-                    <input
-                      id="my-friend-id"
-                      readOnly
-                      value={uid}
-                      onFocus={(e) => e.target.select()}
-                    />
-                    {btn("ID 복사", async () => {
-                      await navigator.clipboard.writeText(uid);
-                      say("내 고유 ID를 복사했어요.");
-                    })}
+                  <div className="followActions">
                     {["followers", "following"].map((direction) => (
                       <span key={direction}>
                         {btn(

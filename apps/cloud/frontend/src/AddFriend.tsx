@@ -5,8 +5,13 @@ import { request as api, type Data } from "./v12";
 
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i;
 
+export function playerName(user: Data) {
+  return user.tag ? user.name + "#" + user.tag : user.name;
+}
+
 export function friendTarget(input: string) {
   const value = input.trim();
+  if (/^.{2,20}#[0-9]{4}$/u.test(value)) return { userId: value };
   let id = value;
   if (/^https?:/i.test(value)) {
     let url: URL;
@@ -57,10 +62,10 @@ export function AddFriend({
     if (busy || person?.following) return;
     if (!target)
       return setError(
-        "같은 PLYT 서버의 친구 초대 링크 또는 고유 ID를 입력해 주세요.",
+        "닉네임 뒤에 #과 숫자 4자리를 붙여 주세요. 예시 서린#0427",
       );
     if (target.userId === uid)
-      return setError("내 ID로는 친구를 추가할 수 없어요.");
+      return setError("나 자신은 친구로 추가할 수 없어요.");
     setBusy(true);
     setError("");
     try {
@@ -80,12 +85,16 @@ export function AddFriend({
         setPerson(await api(78, inviter));
       } else if (!person) {
         const result = await api(78, target);
+        if (result.user.userId === uid)
+          return setError("나 자신은 친구로 추가할 수 없어요.");
         if (result.blocked)
           return setError("차단 관계인 계정은 추가할 수 없어요.");
         setPerson(result);
       } else {
-        await api(72, target, { following: true });
-        setPerson(await api(78, target));
+        // Follow the account the user reviewed even if the nickname changes.
+        const account = { userId: person.user.userId };
+        await api(72, account, { following: true });
+        setPerson(await api(78, account));
         refresh();
       }
     } catch (err) {
@@ -102,7 +111,7 @@ export function AddFriend({
         setError(
           target.token
             ? "이 서버에서 사용할 수 없는 링크예요. 내 링크이거나 만료된 링크인지 확인해 주세요."
-            : "이 서버에서 해당 ID로 추가할 수 있는 사용자를 찾지 못했어요.",
+            : "사용자를 찾지 못했어요. 닉네임과 네 자리 태그를 확인해 주세요.",
         );
       } else setError("요청을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
@@ -123,14 +132,14 @@ export function AddFriend({
           void submit();
         }}
       >
-        <label htmlFor="friend-target">친구 초대 링크 또는 고유 ID</label>
+        <label htmlFor="friend-target">닉네임#태그 또는 친구 초대 링크</label>
         <input
           id="friend-target"
           type="text"
           autoFocus
           autoComplete="off"
           required
-          placeholder="링크 또는 ID 붙여넣기"
+          placeholder="서린#0427"
           disabled={busy}
           value={input}
           onChange={(e) => {
@@ -142,7 +151,7 @@ export function AddFriend({
         {person && (
           <div className="friendMatch">
             <Face x={person.user} />
-            <b>{person.user.name}</b>
+            <b>{playerName(person.user)}</b>
           </div>
         )}
         {error && <span role="alert">{error}</span>}
@@ -167,7 +176,7 @@ export function AddFriend({
                   ? "초대 수락하고 팔로우"
                   : person
                     ? "팔로우"
-                    : "ID로 찾기"}
+                    : "친구 찾기"}
             </button>
           </>
         )}

@@ -270,7 +270,7 @@ export function ChatTools({
           onClick={async () => {
             try {
               if (!(await api(82, {}, { name: nick })).available)
-                throw Error("이미 사용 중인 닉네임이에요.");
+                throw Error("다른 닉네임을 입력해 주세요.");
               rename(await api(80, {}, { name: nick }));
               close();
             } catch (e) {

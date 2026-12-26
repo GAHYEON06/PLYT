@@ -38,6 +38,11 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
       if (url.includes("/auth/v1/user")) return Response.json(user);
       assert.equal(url, "https://example.supabase.co/rest/v1/rpc/plyt_api");
       const { op, p } = JSON.parse(init.body);
+      if (op === 78 && p.handle) {
+        assert.equal(p.handle, "Friend#0042");
+        assert.equal(p.userId, undefined);
+        return Response.json({ userId: friendId, name: "Friend", tag: "0042" });
+      }
       if (op === 72 || op === 78) {
         assert.equal(p.userId, friendId);
         if (op === 78)
@@ -89,6 +94,9 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
       "Tester",
     );
     const target = { userId: friendId };
+    const found = await request(78, { userId: "Friend#0042" });
+    assert.equal(found.user.userId, friendId);
+    assert.equal(found.user.tag, "0042");
     assert.equal((await request(78, target)).user.userId, friendId);
     await request(72, target, { following: true });
     assert.equal((await request(78, target)).following, true);

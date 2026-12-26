@@ -57,7 +57,7 @@ export function ProfileEditor({
               name !== me.user.name &&
               !(await request(82, {}, { name })).available
             )
-              throw Error("이미 사용 중인 닉네임이에요.");
+              throw Error("다른 닉네임을 입력해 주세요.");
             const data: Data = { name, bio: bio.trim() };
             if (reset) data.removeAvatar = true;
             if (file) {
