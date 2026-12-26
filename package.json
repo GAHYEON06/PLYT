@@ -1,0 +1,14 @@
+{
+  "name": "plyt-cloud-git",
+  "private": true,
+  "type": "module",
+  "engines": {"node": "24.x"},
+  "scripts": {
+    "build": "node apps/cloud/frontend/release/git-build.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0",
+    "ws": "8.23.2",
+    "sharp": "0.34.5"
+  }
+}

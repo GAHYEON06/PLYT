@@ -27,6 +27,9 @@ for (const width of [1280, 375]) {
       return route.fulfill({ json: { ok: true, data } });
     });
     await page.goto("/v1");
+    await expect(
+      page.getByRole("dialog", { name: "PLYT · 공식 BOT" }),
+    ).toHaveCount(0);
     await page
       .context()
       .grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -45,6 +48,26 @@ for (const width of [1280, 375]) {
     const feed = page.locator(".feedwire");
     const tab = (name: string) =>
       feed.locator("nav").getByRole("button", { name, exact: true });
+    const bot = feed.getByRole("button", { name: "공식 봇 DM" });
+    await bot.click();
+    const dm = page.getByRole("dialog", { name: "PLYT · 공식 BOT" });
+    await dm.getByText("대화방 체험").click();
+    await dm.getByText("저도 같이 할래요!").click();
+    await expect(dm).toContainText("초대 링크");
+    for (const label of ["라이브 체험", "샘플 클립"]) {
+      await dm.getByText(label, { exact: true }).click();
+      await expect(dm.locator("video")).toHaveJSProperty(
+        "loop",
+        label === "라이브 체험",
+      );
+      await expect
+        .poll(() => dm.locator("video").evaluate((v) => v.videoWidth))
+        .toBe(640);
+    }
+    await dm.getByText("이 기기에서 봇 숨기기").click();
+    await expect(bot).toHaveCount(0);
+    await feed.getByText("공식 봇 다시 표시").click();
+    await expect(bot).toBeVisible();
     await tab("대화방").click();
     await expect(tab("대화방")).toHaveAttribute("aria-pressed", "true");
     await expect(tab("DM")).toBeVisible();
@@ -53,7 +76,9 @@ for (const width of [1280, 375]) {
     await expect(
       feed.getByRole("button", { name: "닉네임#태그 복사" }),
     ).toHaveCount(0);
-    await feed.getByRole("button", { name: "친구 추가" }).click();
+    await bot.click();
+    await dm.getByText("친구 추가 방법").click();
+    await dm.getByText("친구 추가 열기").click();
     const input = page.getByLabel("닉네임#태그 또는 친구 초대 링크");
     const find = page
       .locator(".addFriend")

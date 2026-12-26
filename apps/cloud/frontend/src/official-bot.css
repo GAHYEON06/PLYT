@@ -1,0 +1,68 @@
+.wire .friendRow button.botIdentity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  padding: 0;
+}
+.botIdentity span:first-child {
+  border-radius: 50%;
+  background: #ffff68;
+  color: #17191e;
+  font: bold 21px/42px system-ui;
+  width: 42px;
+  text-align: center;
+  flex: none;
+}
+.botIdentity b {
+  font-size: 11px;
+  color: #ffff68;
+}
+.botIdentity small {
+  display: block;
+  margin-top: 4px;
+  color: #b1b5c2;
+}
+.wire .botChat {
+  display: grid;
+  gap: 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+.wire .botChat p {
+  background: #30333d;
+  border-radius: 4px 16px 16px;
+  padding: 12px;
+  margin: 4px 0 10px;
+}
+.wire .botChat .botReply {
+  background: #ffff68;
+  color: #191b22;
+  width: fit-content;
+  margin-left: auto;
+}
+.wire .botChat button {
+  border-radius: 16px;
+  background: #252831;
+  color: #eee;
+  padding: 10px 14px;
+  margin: 3px;
+  font-size: 14px;
+}
+.wire .botChat button[aria-pressed="true"] {
+  background: #ffff68;
+  color: #16171d;
+}
+.wire .botChat video {
+  display: block;
+  width: 100%;
+  border-radius: 14px;
+}
+.wire .botChat small,
+.wire .botChat button.muted {
+  font-size: 12px;
+  color: #b1b5c2;
+}

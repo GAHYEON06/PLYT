@@ -1,3 +1,4 @@
+import { OfficialBot } from "./OfficialBot";
 import { HostMonitor } from "./HostMonitor";
 import { DirectTools, Recordings } from "./DirectTools";
 import { ProfileEditor } from "./ProfileEditor";
@@ -2860,7 +2861,7 @@ export function Workspace() {
                     {view === "최신" || view === "팔로잉"
                       ? "공개 숏츠와 클립"
                       : view === "친구"
-                        ? `친구 ${friends.length}명`
+                        ? (friends.length ? `친구 ${friends.length}명` : "친구")
                         : view === "내 클립"
                           ? "클립 보관함"
                           : view}
@@ -2950,7 +2951,10 @@ export function Workspace() {
                     await refresh();
                   })}
                 {import.meta.env.VITE_DIRECT && view==="내 클립" && <Recordings/>}
-                {!rows.length && view!=="내 클립" && <p>아직 표시할 항목이 없어요.</p>}
+                {view === "친구" && uid && (
+                  <OfficialBot key={uid} account={uid} invite={() => addFriend("")} create={() => pop("방")} />
+                )}
+                {!rows.length && view!=="친구" && view!=="내 클립" && <p>아직 표시할 항목이 없어요.</p>}
                 {viewingFeed ? (
                   <Cards
                     items={rows}

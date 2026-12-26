@@ -53,3 +53,13 @@ iPhone과 iPad에서는 iOS 또는 iPadOS 17 이상이 필요하다. PLYT를 열
 
 개인 서명한 PLYT를 열 때 개발자를 신뢰할 수 없다는 알림이 뜨면 인터넷에 연결한 상태에서 설정 → 일반 → VPN 및 기기 관리 → 개발자 앱을 확인한다. 서명할 때 사용한 본인의 Apple 계정과 앱 목록의 PLYT가 모두 일치할 때만 해당 개발자를 신뢰한다. 이 설정은 같은 개발자가 서명한 다른 앱에도 영향을 줄 수 있다. 모르는 조직이나 계정이 표시되면 진행하지 않는다. [Sideloadly의 기기 신뢰 안내](https://sideloadly.io/faq.html)
 
+
+## 공식 봇
+
+친구 탭에서 PLYT 공식 BOT을 선택하면 안내 DM이 열린다. 대화방 연습, 모의 라이브와 10초 샘플 클립은 기기 안에서 실행된다. 기존 회원과 신규 회원 모두 이용할 수 있다. 봇은 회원 수, 친구 수, 초대 대상, 인기 순위에 포함되지 않는다. 숨김 설정은 기기별로 계정에 귀속되며 친구 탭에서 되돌릴 수 있다. DB 작업은 필요 없다.
+
+## Vercel Git 배포
+
+기존 운영 프로젝트 `plyt-cloud-06`에서 Git 저장소를 `GAHYEON06/PLYT`, Production Branch를 `main`, Root Directory를 저장소 루트로 설정한다. Node 24를 사용한다. 운영 환경에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`가 필요하다. 서버 키를 VITE_ 변수에 넣지 않는다. 세 값 중 하나라도 없으면 배포 빌드가 중단된다.
+
+루트에서 `npm ci`와 `npm run build`를 실행하면 웹과 API가 함께 준비된다. `vercel.json`과 `apps/cloud/frontend/release/vercel.json`의 공통 설정을 동기화한다. 배포 후 /online 응답과 /v1 로그인, 친구 → 공식 봇 → 샘플 클립을 확인한다. 모바일 앱은 별도로 빌드한다.

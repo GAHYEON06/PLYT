@@ -1,0 +1,63 @@
+{
+  "regions": [
+    "icn1"
+  ],
+  "functions": {
+    "api/ws.mjs": {
+      "maxDuration": 300
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/v1",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/online",
+      "destination": "/api/gateway"
+    },
+    {
+      "source": "/api/v1/:path*",
+      "destination": "/api/gateway"
+    },
+    {
+      "source": "/cloud/:op",
+      "destination": "/api/gateway"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/delete-account",
+      "destination": "/delete-account.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ],
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "apps/cloud/frontend/.publish/public",
+  "installCommand": "npm ci"
+}

@@ -77,11 +77,12 @@ struct People:View {
     var body:some View{
         ScrollView{
             VStack(spacing:10){
-                HStack{Text("친구 \(s.friends.count)명").font(.title3.bold());Spacer()
+                HStack{Text(s.friends.isEmpty ? "친구" : "친구 \(s.friends.count)명").font(.title3.bold());Spacer()
                     Button{s.hub.popup = .invite}label:{HStack{Wire("UserPlus42");Text("친구 초대")}}.buttonStyle(Primary(compact:true))}
                 TextField("친구 검색",text:$q).entry().padding(.vertical,5)
+                OfficialBot(account: s.userId, query: q.clean).id(s.userId)
                 let people=s.friends.filter{q.clean.isEmpty || $0.obj("user").text("name").localizedCaseInsensitiveContains(q.clean)}
-                if people.isEmpty{Blank(text:q.clean.isEmpty ? "초대 링크를 공유해 친구를 추가하세요.":"검색 결과가 없어요.",icon:"Users7")}
+                if people.isEmpty && !q.clean.isEmpty && !"PLYT 공식 BOT 봇".localizedCaseInsensitiveContains(q.clean){Blank(text:"검색 결과가 없어요.",icon:"Users7")}
                 ForEach(people.indices,id:\.self){i in FriendRow(friend:people[i]).padding(14).slab()}
             }.padding(18)
         }.background(base.ignoresSafeArea()).refreshable{await s.refreshHub()}

@@ -131,7 +131,7 @@ class MainActivity: Activity() {
  if(casting){casting=false;CastService.ready=null;stopService(Intent(this,CastService::class.java))}
  }
  override fun onDestroy(){disconnect();queue.shutdown();super.onDestroy()}
- override fun onBackPressed(){when(page){"로그인","홈"->finish();"방"->show("대화");"라이브"->show("방");else->show("홈")}}
+ override fun onBackPressed(){when(page){"공식 봇"->show("친구");"로그인","홈"->finish();"방"->show("대화");"라이브"->show("방");else->show("홈")}}
  fun show(p:String){
  if(casting){confirm("송출을 종료할까요?"){disconnect();show(p)};return}
  disconnect()
@@ -147,7 +147,7 @@ class MainActivity: Activity() {
  "숏츠"->feed()
  else->root.put(ScrollView(this),-1,0,1f).col().apply{
  pad(18,0)
- when(p){"홈"->home();"대화"->rooms();"친구"->friends();"내 정보"->profile();"알림"->notes();"방송"->broadcasts()}
+ when(p){"홈"->home();"대화"->rooms();"친구"->friends();"공식 봇"->botDM();"내 정보"->profile();"알림"->notes();"방송"->broadcasts()}
  g(18)}
  }
  if(p!="방")nav()
@@ -417,9 +417,55 @@ class MainActivity: Activity() {
  link.contains("#share=")->call(64,b=token){openClips(listOf(it.obj("clip")),0,it)}
  else->call(83,b=token){d->confirm(d.s("title")+" · "+d.optInt("memberCount")+"명\n이 대화방에 참여할까요?"){call(25,b=token){openRoom(it)}}}
  }}
+ fun LinearLayout.botDM(){
+    t("‹  친구",15,accent,-2,48){show("친구")}
+    t("PLYT  ✓ 공식 BOT",19,white,-2,44,true)
+    t("어서 오세요! 👋 저는 PLYT의 첫 번째 친구예요. 혼자서도 해볼 수 있는 체험을 골라 보세요.",15,white,-1).apply{pad(16);box(panel)}
+    g(10)
+    val answer = LinearLayout(context).apply { orientation=LinearLayout.VERTICAL }
+    fun topic(label:String, render:LinearLayout.()->Unit){
+        btn(label){
+            movie?.stopPlayback()
+            movie=null
+            answer.removeAllViews()
+            answer.render()
+        }
+        g(6)
+    }
+    topic("대화방 체험"){
+        t("DEMO · 연습방\n오늘 같이 한 판 할까요?",15,white,-1,76)
+        btn("저도 같이 할래요!"){
+            removeAllViews()
+            t("저도 같이 할래요!",14,accent,-1,44)
+            t("좋아요! 대화 탭에서 + 버튼으로 방을 만들고 초대 링크를 공유해 보세요.",14,white,-1).pad(12)
+        }
+    }
+    for(loop in listOf(true,false)){
+        topic(if(loop)"라이브 체험" else "샘플 클립"){
+            t(if(loop)"DEMO · 모의 라이브 (녹화 반복)" else "DEMO · 랠리 하이라이트 10초",14,white,-1,46)
+            val player=put(VideoView(context),-1,190)
+            movie=player
+            player.setMediaController(MediaController(context).apply{setAnchorView(player)})
+            player.setOnPreparedListener{it.isLooping=loop;player.start()}
+            player.setVideoURI(Uri.parse("android.resource://$packageName/${R.raw.rally}"))
+        }
+    }
+    topic("친구 추가 방법"){
+        t("친구 탭에서 + 버튼으로 친구 초대 링크를 공유하세요. 서로 팔로우하면 친구가 돼요.",14,white,-1).pad(12)
+        btn("초대 링크 공유"){inviteFriend()}
+    }
+    put(answer)
+    t("체험 내용은 다른 사람에게 전송되지 않아요.",12,gray,-1,42)
+    t("이 기기에서 봇 숨기기",13,gray,-1,48){save("bot.hidden.$uid","1");show("친구")}
+ }
  fun LinearLayout.friends(){
  header("친구"){menu("친구","초대 링크 공유" to {inviteFriend()},"링크 입력" to {acceptLink()},"팔로워" to {follows("followers")},"팔로잉" to {follows("following")})}
- work({api.all(75)}){xs->if(xs.isEmpty())empty("서로 팔로우하면 친구가 돼요")
+ if("PLYT 공식 BOT 봇".contains(query,true)){
+    if(prefs.getString("bot.hidden.$uid","")=="1")
+        t("공식 봇 다시 표시",13,gray,-1,48){save("bot.hidden.$uid","");show("친구")}
+    else entry("PLYT  ✓ 공식 BOT","사용법 안내 · 샘플 체험","DM"){show("공식 봇")}
+ }
+ work({api.all(75)}){xs->
  for(x in xs){val u=x.obj("user");if(u.s("name").contains(query,true))entry(u.s("name"),if(x.optBoolean("online"))"온라인" else "오프라인",if(x.has("live"))"LIVE" else "",u.s("avatarUrl")){user(u.s("userId"))}}}}
  fun inviteFriend(){call(76){share(it.s("url"))}}
  fun follows(dir:String){work({api.all(74,q="?direction=$dir")}){xs->menu("계정 선택",*xs.map{x->x.s("name") to {user(x.s("userId"))}}.toTypedArray())}}
