@@ -343,9 +343,20 @@ export function makeAdapter(
     ])
       if (params[field] !== undefined && p[field] === undefined)
         p[field] = params[field];
-    if (op === 78 && typeof p.userId === "string" && p.userId.includes("#")) {
-      p.handle = p.userId;
-      delete p.userId;
+    if (op === 78 && typeof p.userId === "string") {
+      // Mobile gateways pass the encoded URL segment. Web passes the raw handle.
+      let handle = p.userId;
+      if (!handle.includes("#") && handle.includes("%23")) {
+        try {
+          handle = decodeURIComponent(handle);
+        } catch {
+          throw Error("INVALID_INPUT");
+        }
+      }
+      if (handle.includes("#")) {
+        p.handle = handle;
+        delete p.userId;
+      }
     }
     if (idem) p.idempotencyKey = idem;
     if (op === 36) return { iceServers: [] };

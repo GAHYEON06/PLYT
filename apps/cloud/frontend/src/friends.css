@@ -1,0 +1,409 @@
+/* 화면설계서 8 · 친구 목록 58:9033 / DM 58:10047 */
+.v12.wire.socialWire {
+  --panel: #17191e;
+  --field: #22252c;
+  --yellow: #ffff68;
+  background: #0f1114;
+}
+.v12.wire.socialWire .wirebody > .feedwire[data-view="친구"] {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 24px 28px 44px;
+}
+.v12.wire.socialWire .feedwire[data-view="친구"] .rowTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 20px;
+}
+.v12.wire.socialWire .feedwire[data-view="친구"] .rowTitle h2 {
+  font-size: 20px;
+  margin: 0 auto 0 0;
+}
+.v12.wire.socialWire .feedwire[data-view="친구"] article {
+  background: var(--panel);
+  border: 0;
+  border-radius: 20px;
+  padding: 14px 18px;
+  margin: 0 0 10px;
+}
+.v12.wire.socialWire .feedwire .friendRow {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.v12.wire.socialWire .feedwire .friendRow > button,
+.v12.wire.socialWire .feedwire .rowTitle > button:is(.addByTag, .accent) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--field);
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 18px;
+  min-height: 41px;
+  color: #f2f3f5;
+  font-size: 14px;
+  line-height: 21px;
+  flex: none;
+}
+.v12.wire.socialWire .feedwire .friendRow > button.accent,
+.v12.wire.socialWire .feedwire .rowTitle > button.accent {
+  background: var(--yellow);
+  color: #0f1114;
+  font-weight: 500;
+}
+.v12.wire.socialWire
+  .feedwire
+  .friendRow
+  > button:is(.friendIdentity, .botIdentity) {
+  background: transparent;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  justify-content: start;
+  text-align: left;
+  padding: 0;
+  font-size: 16px;
+}
+.v12.wire.socialWire
+  .friendRow
+  :is(.friendIdentity, .botIdentity)
+  > span:last-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v12.wire.socialWire .friendRow small {
+  display: block;
+  font-size: 14px;
+  line-height: 21px;
+  margin: 2px 0 0;
+  color: #a4abba;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v12.wire.socialWire
+  .friendRow
+  :is(.facewire, .botIdentity > span:first-child) {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  line-height: 46px;
+  border-radius: 50%;
+  font-size: 16px;
+}
+.v12.wire.socialWire .feedwire .friendRow button[aria-label="친구 메뉴"] {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+.v12.wire.socialWire .friendRow button:hover,
+.v12.wire.socialWire .feedwire .rowTitle button:hover {
+  filter: brightness(1.2);
+}
+.v12.wire.socialWire .friendRow button > img,
+.v12.wire.socialWire .rowTitle button img {
+  width: 18px;
+  height: 18px;
+}
+.v12.wire.socialWire
+  :is(.friendRow, .roomheadwire h2)
+  small[data-presence="0"] {
+  color: #ff767d;
+}
+.v12.wire.socialWire
+  :is(.friendRow, .roomheadwire h2)
+  small[data-presence="1"] {
+  color: #46dea1;
+}
+.v12.wire.socialWire .directDM .chatwire .history > .msg {
+  padding: 6px 0;
+}
+.v12.wire.socialWire .directDM .chatwire .history > .msg > span {
+  border-radius: 20px;
+  background: #22252c;
+}
+.v12.wire.socialWire .directDM .chatwire .history > .msg.mine > span {
+  background: var(--yellow);
+}
+.v12.wire.socialWire .directDM .chatwire .history > .msg time {
+  font-size: 12px;
+}
+.v12.wire.socialWire .directDM .history .msg.mine small {
+  font-size: 12px;
+  margin-top: 6px;
+}
+.v12.wire.socialWire .directDM.botRoom .chatwire .history > .msg:not(.mine) {
+  padding-left: 48px;
+}
+.v12.wire.socialWire .directDM .composer form {
+  position: relative;
+}
+.v12.wire.socialWire .directDM .composer form input {
+  padding-right: 50px;
+}
+.v12.wire.socialWire .directDM .composer .emojiPicker {
+  position: absolute;
+  right: 60px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+}
+.v12.wire.socialWire .directDM .composer .emojiPicker button {
+  color: #a4abba;
+  background: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+}
+.v12.wire.socialWire .directDM .composer .emojiPicker > div {
+  position: absolute;
+  right: 0;
+  bottom: 42px;
+  display: flex;
+  padding: 6px;
+  border-radius: 15px;
+  background: #333740;
+}
+.v12.wire .detailShade section:has(.inviteBody) {
+  width: min(460px, 92vw);
+  padding: 24px;
+  border-radius: 18px;
+  background: #17191e;
+  border: 1px solid #333740;
+}
+.v12.wire .detailShade section:has(.inviteBody) h2 {
+  font-size: 20px;
+  margin: 0 0 16px;
+}
+.v12.wire .inviteBody {
+  display: grid;
+  gap: 16px;
+}
+.v12.wire .inviteBody p {
+  font-size: 14px;
+  color: #a4abba;
+  margin: 0;
+}
+.v12.wire .inviteBody > button {
+  width: 100%;
+  background: #22252c;
+  border: 1px solid #333740;
+  border-radius: 8px;
+  min-height: 41px;
+}
+.v12.wire .inviteBody .friendInviteLink {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+}
+.v12.wire .inviteBody input {
+  flex: 1;
+  min-width: 0;
+}
+@media (min-width: 851px) {
+  .v12.wire.socialWire .topLogout,
+  .v12.wire.socialWire .topCoffee,
+  .v12.wire.socialWire .directDM .roomheadwire button[aria-label="대화 닫기"] {
+    display: none;
+  }
+  .v12.wire.socialWire .topwire > button[aria-current="page"] {
+    color: #f2f3f5;
+    font-weight: 700;
+  }
+  .v12.wire.socialWire .topwire .searchwire {
+    width: min(35.5vw, 510px);
+  }
+  .v12.wire.socialWire .searchwire form button {
+    font-size: 0;
+    background: transparent;
+    position: absolute;
+    left: 8px;
+    top: 4px;
+    min-width: 32px;
+    width: 32px;
+    padding: 0;
+  }
+  .v12.wire.socialWire .searchwire form {
+    position: relative;
+  }
+  .v12.wire.socialWire .searchwire input {
+    padding-left: 48px;
+    height: 46px;
+  }
+  .v12.wire.socialWire .topwire .facewire {
+    border: 1px solid #ffff68;
+  }
+  .v12.wire.socialWire .directDM:not([hidden]) {
+    margin: 12px 12px 0;
+    height: calc(100dvh - var(--top) - 12px);
+    border-radius: 24px;
+  }
+  .v12.wire.socialWire .directDM .roomheadwire h2 {
+    font-size: 16px;
+  }
+  .v12.wire.socialWire .directDM .roomheadwire .facewire {
+    width: 42px;
+    height: 42px;
+  }
+  .v12.wire.socialWire .directDM .history {
+    padding-bottom: 20px;
+  }
+}
+@media (max-width: 480px) {
+  .v12.wire.socialWire .feedwire[data-view="친구"] .rowTitle {
+    gap: 6px;
+  }
+  .v12.wire.socialWire .feedwire[data-view="친구"] .rowTitle h2 {
+    font-size: 17px;
+  }
+  .v12.wire.socialWire .feedwire[data-view="친구"] .rowTitle > button {
+    padding: 9px 10px;
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .v12.wire.socialWire
+    .feedwire[data-view="친구"]
+    .rowTitle
+    > button
+    :is(img, svg) {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .v12.wire.socialWire .wirebody > .feedwire[data-view="친구"] {
+    padding: 16px 12px 90px;
+  }
+  .v12.wire.socialWire .feedwire[data-view="친구"] article {
+    padding: 12px;
+  }
+  .v12.wire.socialWire .feedwire .friendRow {
+    gap: 6px;
+  }
+  .v12.wire.socialWire
+    .feedwire
+    .friendRow
+    > button:is(.friendIdentity, .botIdentity) {
+    gap: 9px;
+    font-size: 14px;
+  }
+  .v12.wire.socialWire .feedwire .friendRow > button:is(.accent, .friendDM) {
+    padding: 9px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .v12.wire.socialWire .friendRow small {
+    font-size: 12px;
+  }
+  .v12.wire.socialWire
+    .friendRow
+    :is(.facewire, .botIdentity > span:first-child) {
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+  }
+  .v12.wire.socialWire .feedwire .friendRow > button.accent {
+    font-size: 0;
+    gap: 0;
+    min-width: 40px;
+  }
+}
+.v12.wire.socialWire .feedwire button > img {
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+  margin: 0;
+  padding: 0;
+}
+.v12.wire .detailShade section:has(.inviteBody) .inviteBody {
+  width: 100%;
+  clear: both;
+}
+@media (min-width: 851px) {
+  .v12.wire.socialWire .searchwire form button {
+    display: grid;
+    place-items: center;
+    height: 38px;
+  }
+  .v12.wire.socialWire .searchwire form button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .v12.wire.socialWire .feedwire[data-view="친구"] .rowTitle > button.accent,
+  .v12.wire.socialWire
+    .feedwire
+    .friendRow
+    > button:not(.friendIdentity, .botIdentity, [aria-label="친구 메뉴"]) {
+    height: 41px;
+  }
+}
+.v12.wire .profileBanner[data-self="false"] > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+}
+.v12.wire .profileBanner[data-self="false"] > button.accent {
+  background: #ffff68;
+  color: #0f1114;
+}
+.v12.wire .profileBanner[data-self="false"] > button img {
+  width: 18px;
+  height: 18px;
+  background: transparent;
+}
+.wire .peerMenu {
+  position: relative;
+}
+.wire .peerMenu summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: #22252c;
+  border-radius: 50%;
+  cursor: pointer;
+  list-style: none;
+}
+.wire .peerMenu > div {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  z-index: 3;
+  background: #22252c;
+  border-radius: 14px;
+  padding: 6px;
+  display: grid;
+  white-space: nowrap;
+}
+@media (min-width: 851px) {
+  .v12.wire.socialWire .profileDetail:has(.profileBanner[data-self="false"]) {
+    padding: 24px 28px;
+  }
+  .v12.wire.socialWire
+    .profileDetail:has(.profileBanner[data-self="false"])
+    :is(.profileCoffee, .exitWire) {
+    display: none;
+  }
+  .v12.wire.socialWire .profileBanner[data-self="false"] {
+    margin: 0 0 20px;
+    gap: 22px;
+  }
+  .v12.wire.socialWire .profileBanner[data-self="false"] .facewire {
+    width: 96px;
+    height: 96px;
+  }
+}

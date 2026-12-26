@@ -1,5 +1,6 @@
 import SwiftUI
 import ReplayKit
+import UniformTypeIdentifiers
 
 struct CreateMenu:View{
     @EnvironmentObject var s:Store
@@ -71,19 +72,22 @@ struct ChatRow:View{
         }
     }
 }
+extension Dictionary where Key == String, Value == Any {
+    var friendRank:Int { !obj("live").text("roomId").isEmpty ? 0 : (yes("online") ? 1 : 2) }
+}
 struct People:View {
     @EnvironmentObject var s:Store
-    @State private var q=""
     var body:some View{
         ScrollView{
             VStack(spacing:10){
-                HStack{Text(s.friends.isEmpty ? "친구" : "친구 \(s.friends.count)명").font(.title3.bold());Spacer()
-                    Button{s.hub.popup = .invite}label:{HStack{Wire("UserPlus42");Text("친구 초대")}}.buttonStyle(Primary(compact:true))}
-                TextField("친구 검색",text:$q).entry().padding(.vertical,5)
-                OfficialBot(account: s.userId, query: q.clean).id(s.userId)
-                let people=s.friends.filter{q.clean.isEmpty || $0.obj("user").text("name").localizedCaseInsensitiveContains(q.clean)}
-                if people.isEmpty && !q.clean.isEmpty && !"PLYT 공식 BOT 봇".localizedCaseInsensitiveContains(q.clean){Blank(text:"검색 결과가 없어요.",icon:"Users7")}
-                ForEach(people.indices,id:\.self){i in FriendRow(friend:people[i]).padding(14).slab()}
+                HStack{
+                    Text("친구 \(s.friends.count)명").font(.title3.bold())
+                    Spacer()
+                    Button("친구 추가"){s.hub.popup = .addFriend}.subtle()
+                    Button{s.hub.popup = .invite}label:{HStack{Wire("UserPlus42");Text("친구 초대")}}.buttonStyle(Primary(compact:true))
+                }.padding(.bottom,10)
+                OfficialBot(account: s.userId, query: "").id(s.userId)
+                ForEach(s.friends.indices,id:\.self){i in FriendRow(friend:s.friends[i]).padding(14).slab(panel,20)}
             }.padding(18)
         }.background(base.ignoresSafeArea()).refreshable{await s.refreshHub()}
     }
@@ -102,13 +106,20 @@ struct FriendRow:View{
                     Avatar(user:user,size:rail ? 36:42,ring:active)
                     VStack(alignment:.leading,spacing:4){
                         Text(user.text("name")).font(.subheadline.weight(.medium))
-                        Text(active ? live.text("title").or("라이브 중"):(friend.yes("online") ? "접속 중":"오프라인"))
+                        Text(active ? [live.text("title"),live.text("gameName")].filter{!$0.isEmpty}.joined(separator:" · ").or("라이브 중"):(friend.yes("online") ? "접속 중":"오프라인"))
                             .foregroundStyle(active ? liveText:(friend.yes("online") ? online:muted)).font(.caption)
                     }.lineLimit(1)
                 }.frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
             }.buttonStyle(.plain)
             if !rail {
-                if active{Button{s.hub.path=[.chat(live.text("roomId"))]}label:{Wire("Radio43")}.buttonStyle(Primary(compact:true)).accessibilityLabel("시청하기")}
+                if active{Button{
+                    s.run {
+                        var target = try await s.api("rooms/" + live.text("roomId"))
+                        guard !target.text("liveId").isEmpty else { throw Issue("라이브가 끝났어요.") }
+                        target["watchStream"] = friend.text("streamId")
+                        s.openChat(target)
+                    }
+                }label:{Wire("Radio43")}.buttonStyle(Primary(compact:true)).accessibilityLabel("시청하기")}
                 Button{s.dm(user)}label:{HStack{Wire("MessageCircle44");Text("DM")}.subtle()}
                 Menu {Button("프로필 보기"){s.hub.path.append(.person(user.text("userId")))}
                     Button("개인 대화"){s.dm(user)}
@@ -130,6 +141,8 @@ struct Room: View {
     @State var query=""
     @State var searching=false
     @State var files=false
+    @State private var attaching=false
+    @State private var openedStream=false
     @State var prepared=false
     @State var sending=false
     @State var sentRead=0
@@ -150,6 +163,7 @@ struct Room: View {
         VStack(spacing:10){
             HStack(spacing:2){
                 IconAction("ChevronLeft19","뒤로"){back()}
+                if room.isDM {Avatar(user:room.obj("peer"),size:40).padding(.trailing,8)}
                 VStack(alignment:.leading,spacing:3){
                     Text(room.chatName).font(.headline).lineLimit(1)
                     Text(room.isDM ? "개인 대화":"참여자 \(room.num("memberCount"))명").font(.caption).foregroundStyle(muted)
@@ -187,6 +201,11 @@ struct Room: View {
             if !fault.isEmpty{Text(fault).font(.caption).foregroundStyle(liveText)}
             history
             HStack(spacing:9) {
+                if room.isDM {
+                    Button { attaching = true } label: {
+                        Wire("Plus22").frame(width:40,height:40).background(card,in:Circle())
+                    }.accessibilityLabel("파일 첨부").disabled(sending)
+                } else {
                 Menu {
                     Button(s.hub.pins.contains(id) ? "고정 해제":"대화방 고정"){s.pin(id)}
                     if room.text("ownerId")==s.userId && !room.isDM {
@@ -195,11 +214,34 @@ struct Room: View {
                     if canBroadcast && !prepared {Button("화면 방송 준비"){s.run{try await prepare()}}}
                     Button("메시지 새로고침"){s.run{try await sync()}}
                 }label:{Wire("Plus22").frame(width:40,height:40).background(card,in:Circle())}.accessibilityLabel("대화 메뉴")
+                }
                 TextField("메시지 보내기",text:$message,axis:.vertical).lineLimit(1...4).padding(.horizontal,15).frame(minHeight:43).slab(card,22)
                 Button(action:send){Wire("Send23").frame(width:40,height:40).background(lime,in:Circle())}
                     .accessibilityLabel("보내기").disabled(message.clean.isEmpty || message.clean.count>1000 || sending)
             }
         }.padding(.horizontal,14).padding(.vertical,10).background(base.ignoresSafeArea()).toolbar(.hidden,for:.navigationBar)
+        .fileImporter(isPresented:$attaching, allowedContentTypes:[.data]) { result in
+            s.run {
+                let url = try result.get()
+                let access = url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let handle = try FileHandle(forReadingFrom:url)
+                defer { try? handle.close() }
+                guard let bytes = try handle.read(upToCount:2_000_001), !bytes.isEmpty, bytes.count <= 2_000_000 else {
+                    throw Issue("비어 있지 않은 2MB 이하의 파일을 선택해 주세요.")
+                }
+                sending = true
+                defer { sending = false }
+                let endpoint = "conversations/" + id + "/messages"
+                let file = (name:url.lastPathComponent, bytes:bytes, event:UUID().uuidString)
+                do { _ = try await Cloud.request(endpoint, method:"POST", token:s.token, attachment:file) }
+                catch let issue as Issue where issue.message == "SESSION_EXPIRED" {
+                    try await s.resume()
+                    _ = try await Cloud.request(endpoint, method:"POST", token:s.token, attachment:file)
+                }
+                try await sync()
+            }
+        }
         .task(id:id){
             while !Task.isCancelled{
                 do{try await sync();fault=""}catch{if !Task.isCancelled{fault="메시지를 불러오지 못했어요. 다시 연결 중이에요."}}
@@ -217,9 +259,9 @@ struct Room: View {
                         let m=shown[i]
                         let mine=m.obj("author").text("userId")==s.userId
                         HStack(alignment:.bottom,spacing:7){
-                            if mine{Spacer(minLength:40)}else{Avatar(user:m.obj("author"),size:29)}
+                            if mine{Spacer(minLength:40)}else if !room.isDM{Avatar(user:m.obj("author"),size:29)}
                             VStack(alignment:mine ? .trailing:.leading,spacing:4){
-                                if !mine{Text(m.obj("author").text("name")).font(.caption).foregroundStyle(muted)}
+                                if !mine && !room.isDM{Text(m.obj("author").text("name")).font(.caption).foregroundStyle(muted)}
                                 if !m.text("clipId").isEmpty{
                                     Button("공유한 클립 보기"){s.hub.path.append(.clip(m.text("clipId")))}.subtle()
                                 }else{
@@ -266,6 +308,12 @@ struct Room: View {
         live=try await s.api("rooms/"+id).text("liveId")
         if live.isEmpty {streams=[];prepared=false;watching=nil}
         else{streams=try await s.api("lives/"+live).list("streams")
+            if !openedStream, !room.text("watchStream").isEmpty {
+                openedStream = true
+                if let target = available.first(where: { $0.text("streamId") == room.text("watchStream") }) {
+                    watching = LiveInfo(live:live,stream:target.text("streamId"))
+                } else { s.error = "라이브가 끝났어요." }
+            }
             if let item=watching,!available.contains(where:{$0.text("streamId")==item.stream}){watching=nil}}
     }
     func prepare()async throws{

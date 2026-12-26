@@ -17,7 +17,7 @@ enum Cloud {
     static var handoff: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.plyt.mobile.cloud")?.appendingPathComponent("live.json")
     }
-    static func request(_ path: String, method: String = "GET", body: JSON? = nil, token: String = "", refresh: String = "", oauth: String = "") async throws -> (JSON,String?) {
+    static func request(_ path: String, method: String = "GET", body: JSON? = nil, token: String = "", refresh: String = "", oauth: String = "", attachment: (name: String, bytes: Data, event: String)? = nil) async throws -> (JSON,String?) {
         guard let url = URL(string: origin + "/api/v1/" + path) else { throw Issue("주소를 확인하세요.") }
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 25)
         req.httpMethod = method
@@ -29,7 +29,16 @@ enum Cloud {
             guard path == "auth/oauth/google/exchange", refresh.isEmpty, token.isEmpty else { throw Issue("OAUTH_FAILED") }
             req.setValue("plyt_oauth=" + oauth, forHTTPHeaderField: "Cookie")
         }
-        if let body {
+        if let attachment {
+            let boundary = UUID().uuidString
+            let filename = attachment.name.components(separatedBy: CharacterSet.controlCharacters.union(CharacterSet(charactersIn: "\"\\/"))).joined(separator: "_")
+            var form = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"clientEventId\"\r\n\r\n\(attachment.event)\r\n".utf8)
+            form.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(filename)\"\r\nContent-Type: application/octet-stream\r\n\r\n".utf8))
+            form.append(attachment.bytes)
+            form.append(Data("\r\n--\(boundary)--\r\n".utf8))
+            req.setValue("multipart/form-data; boundary=" + boundary, forHTTPHeaderField: "Content-Type")
+            req.httpBody = form
+        } else if let body {
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
