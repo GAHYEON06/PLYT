@@ -1,5 +1,7 @@
+import { Cards } from "./Details";
 import { createPortal } from "react-dom";
-import imageProfile from "./plyt-icons/21269-Image.svg";
+import { promptAction } from "./Dialog";
+import { requestReset, changePassword } from "./supabase";
 import shuffle from "./plyt-icons/21269-Shuffle.svg";
 import { cloud } from "./supabase";
 import coffeeIcon from "./plyt-icons/21213-Coffee.svg";
@@ -55,7 +57,8 @@ export function CoffeeStrip({
   const ready = /^\d{10,14}$/.test(account.replace(/-/g, ""));
   const url = import.meta.env.VITE_COFFEE_URL;
   if (!ready && !/^https:\/\//.test(url || "")) return null;
-  const mini = compact || (!settings && closed);
+  if (closed && !settings && !compact) return null;
+  const mini = compact;
   const button = (
     <button
       className={mini ? "coffeeMini" : undefined}
@@ -182,7 +185,7 @@ export function NickField({ initial = "" }: { initial?: string }) {
             setHint(
               r.available
                 ? "사용할 수 있는 닉네임이에요."
-                : "다른 닉네임을 입력해 주세요.",
+                : "이미 사용 중인 닉네임이에요. 다른 이름을 입력해주세요.",
             );
         })
         .catch(() => {
@@ -206,7 +209,8 @@ export function NickField({ initial = "" }: { initial?: string }) {
           required
           minLength={2}
           maxLength={12}
-          placeholder="닉네임"
+          aria-invalid={hint.startsWith("이미")}
+          placeholder="닉네임을 입력해주세요"
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -218,11 +222,13 @@ export function NickField({ initial = "" }: { initial?: string }) {
           aria-label="랜덤 닉네임"
           title="랜덤 닉네임"
           onClick={() => {
-            setName(nickname());
+            let next = nickname();
+            if (next === name) next = nickname();
+            setName(next);
             setHint("");
           }}
         >
-          <img className="figGlyph" src={shuffle} alt="" /> 랜덤 돌리기
+          <img className="figGlyph" src={shuffle} alt="" /> 랜덤 생성
         </button>
       </div>
       {hint && (
@@ -236,18 +242,52 @@ export function NickField({ initial = "" }: { initial?: string }) {
     </div>
   );
 }
+// Preserve the 10 MB picker limit while meeting the media server's 2 MB upload limit.
+async function prepareAvatar(file: File) {
+  if (
+    !/^image\/(jpeg|png)$/.test(file.type) ||
+    !file.size ||
+    file.size > 10_000_000
+  )
+    throw Error("IMAGE_SIZE");
+  const bitmap = await createImageBitmap(file);
+  try {
+    if (file.size <= 2_000_000 && bitmap.width * bitmap.height <= 12_000_000)
+      return file;
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.9, 0.75, 0.55]) {
+      const data = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/jpeg", quality),
+      );
+      if (data && data.size <= 2_000_000)
+        return new File([data], "avatar.jpg", { type: "image/jpeg" });
+    }
+    throw Error("IMAGE_SIZE");
+  } finally {
+    bitmap.close();
+  }
+}
 export function Auth({
   profileOnly = false,
+  recovery = false,
   social,
   done,
   fail,
 }: {
   profileOnly?: boolean;
+  recovery?: boolean;
   social: ReactNode;
   done: (x: Data) => Promise<void>;
   fail: (e: any) => void;
 }) {
-  const [step, set] = useState(profileOnly ? 2 : 0),
+  const [step, set] = useState(recovery ? 4 : profileOnly ? 2 : 0),
     [busy, wait] = useState(false),
     [file, choose] = useState<File>(),
     [error, warn] = useState("");
@@ -261,15 +301,49 @@ export function Auth({
     previewUrl(src);
     return () => URL.revokeObjectURL(src);
   }, [file]);
+  const [matches, match] = useState(false);
+  async function authError(e: unknown) {
+    const message = (e as Error).message;
+    if (/EMAIL_TAKEN|already registered|user_already_exists/i.test(message)) {
+      warn("이미 가입한 이메일이에요.");
+      if (
+        await promptAction(
+          "이미 가입한 이메일이에요",
+          "이 이메일로 로그인할까요?",
+          "로그인하기",
+        )
+      ) {
+        set(0);
+        warn("");
+      }
+    } else if (/INVALID_CREDENTIALS|invalid login credentials/i.test(message)) {
+      warn("이메일 또는 비밀번호를 다시 확인해 주세요.");
+      await promptAction(
+        "로그인할 수 없어요",
+        "이메일 또는 비밀번호를 다시 확인해 주세요.",
+      );
+    } else fail(e);
+  }
   return (
     <div className="authwire" data-step={step}>
       <b>PLYT</b>
       <section>
-        <h2>{["로그인", "회원가입", "프로필을 만들어주세요"][step]}</h2>
-        {step === 2 && (
-          <p className="nickHelp">같은 닉네임을 쓸 수 있어요. 숫자 태그 4자리가 자동으로 붙어요.</p>
-        )}
+        <h2>
+          {
+            [
+              "로그인",
+              "회원가입",
+              "프로필 생성",
+              "비밀번호 찾기",
+              "새 비밀번호 설정",
+            ][step]
+          }
+        </h2>
         <form
+          onChange={(e) => {
+            const f = new FormData(e.currentTarget);
+            match(!!f.get("confirm") && f.get("password") === f.get("confirm"));
+          }}
           onSubmit={async (e) => {
             e.preventDefault();
             if (busy) return;
@@ -278,7 +352,34 @@ export function Auth({
               password = String(form.get("password")),
               name = String(form.get("name")).trim();
             warn("");
+            if (step === 3 || step === 4) {
+              wait(true);
+              try {
+                if (step === 3) {
+                  await requestReset(email);
+                  set(0);
+                  warn("이메일의 재설정 링크를 이 브라우저에서 열어 주세요.");
+                } else {
+                  if (password !== form.get("confirm"))
+                    return warn("비밀번호가 일치하지 않아요.");
+                  await changePassword(password);
+                  await done(await api(7));
+                }
+              } catch (err) {
+                fail(err);
+              } finally {
+                wait(false);
+              }
+              return;
+            }
             if (step === 1) {
+              if (!form.has("terms")) {
+                await promptAction(
+                  "약관 동의가 필요해요",
+                  "필수 약관에 동의해야 가입할 수 있어요.",
+                );
+                return;
+              }
               if (password !== form.get("confirm"))
                 return warn("비밀번호가 일치하지 않아요.");
               if (cloud) {
@@ -290,7 +391,7 @@ export function Auth({
                   if ((e as Error).message === "EMAIL_CONFIRMATION_REQUIRED") {
                     set(0);
                     warn("가입한 이메일에서 인증 링크를 열고 로그인해 주세요.");
-                  } else fail(e);
+                  } else await authError(e);
                 } finally {
                   wait(false);
                 }
@@ -302,7 +403,19 @@ export function Auth({
             wait(true);
             try {
               if (step === 2 && !(await api(82, {}, { name })).available) {
-                warn("다른 닉네임을 입력해 주세요.");
+                warn("이미 사용 중인 닉네임이에요.");
+                if (
+                  await promptAction(
+                    "이미 사용 중인 닉네임이에요",
+                    "랜덤 닉네임을 써 볼까요?",
+                    "랜덤 돌리기",
+                  )
+                )
+                  document
+                    .querySelector<HTMLButtonElement>(
+                      ".authwire .nickField button",
+                    )
+                    ?.click();
                 return;
               }
               const data = profileOnly
@@ -334,67 +447,103 @@ export function Auth({
               }
               await done(data.me);
             } catch (e) {
-              fail(e);
+              await authError(e);
             } finally {
               wait(false);
             }
           }}
         >
-          <fieldset
-            style={{
-              border: 0,
-              margin: 0,
-              padding: 0,
-              minWidth: 0,
-              display: step === 2 ? "none" : "block",
-            }}
-            disabled={step === 2}
-          >
-            <input
-              required
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="이메일"
-            />
-            <input
-              required
-              name="password"
-              type="password"
-              autoComplete={step ? "new-password" : "current-password"}
-              minLength={step ? 8 : 1}
-              placeholder="비밀번호"
-            />
-            {step > 0 && (
+          <fieldset hidden={step === 2} disabled={profileOnly}>
+            {step !== 4 && (
               <input
+                name="email"
+                required
+                type="email"
+                autoComplete="email"
+                placeholder="이메일"
+              />
+            )}
+            {step !== 3 && (
+              <input
+                name="password"
                 required
                 type="password"
-                name="confirm"
-                autoComplete="new-password"
-                placeholder="비밀번호 확인"
+                autoComplete={step ? "new-password" : "current-password"}
+                minLength={step ? 8 : 1}
+                placeholder="비밀번호"
               />
+            )}
+            {step !== 0 && step !== 3 && (
+              <div className="confirmPassword">
+                <input
+                  type="password"
+                  name="confirm"
+                  required
+                  autoComplete="new-password"
+                  placeholder="비밀번호 확인"
+                />
+                {matches && (
+                  <img src="/design/Check-6.svg" alt="비밀번호 일치" />
+                )}
+              </div>
+            )}
+            {step === 1 && (
+              <label className="termsCheck">
+                <input name="terms" type="checkbox" />
+                <span>
+                  <a href="/terms.html" target="_blank" rel="noreferrer">
+                    이용약관
+                  </a>{" "}
+                  및{" "}
+                  <a href="/privacy.html" target="_blank" rel="noreferrer">
+                    개인정보 처리방침
+                  </a>{" "}
+                  동의 (필수)
+                </span>
+              </label>
+            )}
+            {(step === 1 || step === 4) && (
+              <small>비밀번호는 8자 이상 입력해 주세요.</small>
             )}
           </fieldset>
           {step === 2 && (
             <>
               <div className="profilePhotoArea">
-                <label className="photoWire">
-                  <i>
-                    {preview ? (
-                      <img alt="프로필 미리보기" src={preview} />
-                    ) : (
-                      <img className="figGlyph" src={imageProfile} alt="" />
-                    )}
-                  </i>
-                  <span>사진 올리기</span>
+                <label className="uploadZone">
+                  {preview ? (
+                    <img src={preview} alt="프로필 미리보기" />
+                  ) : (
+                    <span>
+                      <img src="/design/Download-7.svg" alt="" />
+                      이미지 업로드
+                    </span>
+                  )}
+                  <small>JPG, PNG (최대 10MB)</small>
                   <input
-                    hidden
+                    aria-label="이미지 업로드"
+                    className="avatarPicker"
                     type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => choose(e.target.files?.[0])}
+                    accept="image/png,image/jpeg"
+                    disabled={busy}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (!file) return;
+                      wait(true);
+                      try {
+                        choose(await prepareAvatar(file));
+                      } catch {
+                        await promptAction(
+                          "사진을 올릴 수 없어요",
+                          "파일 형식과 용량을 확인해 주세요.",
+                        );
+                      } finally {
+                        wait(false);
+                      }
+                    }}
                   />
                 </label>
-                {
+                {file && (
                   <button
                     className="clearPhoto"
                     type="button"
@@ -402,7 +551,7 @@ export function Auth({
                   >
                     기본 이미지
                   </button>
-                }
+                )}
               </div>
               <NickField />
             </>
@@ -411,33 +560,32 @@ export function Auth({
           <button disabled={busy}>
             {busy
               ? "잠시만 기다려 주세요"
-              : step === 2
-                ? "시작하기"
-                : step
-                  ? "회원가입"
-                  : "로그인"}
+              : [
+                  "로그인",
+                  "회원가입",
+                  "시작하기",
+                  "재설정 이메일 보내기",
+                  "비밀번호 변경",
+                ][step]}
           </button>
         </form>
         <footer>
-          {step === 2
-            ? ""
-            : step
-              ? "이미 계정이 있나요?"
-              : "아직 계정이 없나요?"}
+          {step === 1 ? "이미 계정이 있나요?" : ""}
           <button
             disabled={busy}
             onClick={() => {
               warn("");
-              if (profileOnly) {
+              match(false);
+              if (profileOnly || recovery) {
                 void api(6)
                   .then(() => location.reload())
                   .catch(fail);
                 return;
               }
-              set(step === 1 ? 0 : 1);
+              set(step === 2 ? 1 : step ? 0 : 1);
             }}
           >
-            {profileOnly
+            {profileOnly || recovery
               ? "로그아웃"
               : step === 2
                 ? "이전"
@@ -445,8 +593,27 @@ export function Auth({
                   ? "로그인"
                   : "회원가입"}
           </button>
+          {!step && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                warn("");
+                set(3);
+              }}
+            >
+              비밀번호 찾기
+            </button>
+          )}
         </footer>
-        {!step && <div className="socialwire">{social}</div>}
+        {!step && (
+          <div className="socialwire">
+            <strong>
+              3초만에 PLYT 시작하기!
+              <img src="/design/Polygon1-2.svg" alt="" />
+            </strong>
+            {social}
+          </div>
+        )}
       </section>
     </div>
   );
@@ -463,6 +630,7 @@ export function WireHome({
   watch,
   popular,
   search,
+  startGame,
   open,
 
   go,
@@ -471,35 +639,41 @@ export function WireHome({
   watch: (x: Data, s: string) => void;
   popular: ReactNode;
   search: (q: string) => void;
+  startGame: (game: string) => void;
   open: (x: Data) => void;
 
   go: (s: string) => void;
 }) {
   const clips: Data[] = home.followingClips ?? [];
+  const artwork = new Map([
+    ["마인크래프트", "Frame2087331332-11.png"],
+    ["리그 오브 레전드", "Frame2087331333-12.png"],
+    ["더브 나이트 라이브", "Frame2087331334-13.png"],
+    ["로스트 아크", "Frame2087331335-14.png"],
+    ["메이플 스토리", "Frame2087331336-15.png"],
+  ]);
   const lives: Data[] = (home.liveFriends ?? []).flatMap((l: Data) =>
     l.streams
-      .filter((s: Data) => s.state === "live")
+      .filter(
+        (s: Data) => s.state === "live" && s.streamId && s.publisher?.userId,
+      )
       .map((s: Data) => ({ ...s, roomId: l.roomId })),
   );
+  const counts = new Map<string, number>();
+  for (const live of lives) {
+    const game = live.gameName?.trim();
+    if (game) counts.set(game, (counts.get(game) ?? 0) + 1);
+  }
+  const games = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5);
   return (
     <div className="wirehome">
-      {!!home.trendingClips?.length && (
-        <nav className="clipTrends" aria-label="실시간 인기 검색">
-          <strong>실시간 인기 검색</strong>
-          {home.trendingClips.map((title: string, i: number) => (
-            <button key={title} onClick={() => search(title)}>
-              {i + 1} {title}
-            </button>
-          ))}
-        </nav>
-      )}
       <h2>지금 라이브 중인 친구</h2>
       <div className="cardswire livewire">
-        {lives.map((x) => (
+        {lives.slice(0, 5).map((x) => (
           <button key={x.streamId} onClick={() => watch(x, x.streamId)}>
             <div className="coverwire">
+              {x.thumbnailUrl && <img src={x.thumbnailUrl} alt="" />}
               <em>LIVE</em>
-              <Icon name="game" />
             </div>
             <div className="bywire">
               <Face x={x.publisher} />
@@ -524,25 +698,42 @@ export function WireHome({
         <button onClick={() => go("최신")}>더 보기 ›</button>
       </div>
       {popular}
-      <h2>친구들의 새로운 클립</h2>
-      <div className="cardswire clipswire">
-        {clips.map((x) => (
-          <button key={x.clipId} onClick={() => open(x)}>
-            <div className="coverwire">
-              {x.thumbnailUrl && <img src={x.thumbnailUrl} alt="" />}
-              <Icon name="play" />
-              <time>
-                {Math.floor(x.durationMs / 60000)}:
-                {String(Math.floor(x.durationMs / 1000) % 60).padStart(2, "0")}
-              </time>
+      {games.length > 0 && (
+        <div className="gameStrip">
+          <div>
+            <h2>
+              지금 가장
+              <br />
+              <strong>인기있는 게임</strong>
+            </h2>
+            <img src="/design/Image1-16.png" alt="" />
+          </div>
+          {games.map(([name, count]) => (
+            <div key={name}>
+              <div className="gameArt">
+                {artwork.has(name) ? (
+                  <img src={"/design/" + artwork.get(name)} alt="" />
+                ) : (
+                  <strong>{name}</strong>
+                )}
+                <div>
+                  <button onClick={() => search(name)}>
+                    핫클립 보러가기 →
+                  </button>
+                  <button className="accent" onClick={() => startGame(name)}>
+                    라이브 시작하기 →
+                  </button>
+                </div>
+              </div>
+              <b>{name}</b>
+              <small>친구 라이브 {count}개</small>
             </div>
-            <b>{x.title}</b>
-            <small>
-              {x.author?.name} · 조회 {x.viewCount ?? 0} · 좋아요{" "}
-              {x.likeCount ?? 0}
-            </small>
-          </button>
-        ))}
+          ))}
+        </div>
+      )}
+      <h2>친구들의 새로운 클립</h2>
+      {clips.length > 0 && <Cards items={clips.slice(0, 5)} open={open} />}
+      <div className="cardswire clipswire">
         {!clips.length && (
           <button className="emptywire" onClick={() => go("최신")}>
             <Icon name="play" />

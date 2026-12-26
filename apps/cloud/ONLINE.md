@@ -4,7 +4,8 @@
 
 ## 닉네임#태그 배포 순서
 
-1. 운영 DB 백업을 확인한 뒤 접속이 적은 시간에 Supabase SQL Editor에서 [nickname_tags.sql](supabase/nickname_tags.sql) 전체를 실행한다. 기존 v1.3 온라인 DB에는 이 파일만 적용한다. 신규 설치 순서는 `PLYT_v1.3.sql` → `cloud.sql` → `nickname_tags.sql`이다.
+1. 운영 DB 백업을 확인한 뒤 접속이 적은 시간에 Supabase SQL Editor에서 [nickname_tags.sql](supabase/nickname_tags.sql)을 적용한다. 신규 설치 순서는 `PLYT_v1.3.sql` → `cloud.sql` → `nickname_tags.sql`이다. 이미 적용한 스크립트는 건너뛴다.
+   채팅 첨부 파일 삭제를 활성화하려면 이어서 [room_files.sql](supabase/room_files.sql)을 실행하고 113번 요청을 처리하는 [서버](server/cloud.py)를 프런트엔드보다 먼저 배포한다. 테스트 방에서 작성자는 본인 파일을 삭제할 수 있고 다른 멤버는 삭제할 수 없는지 확인한다.
 2. 마지막 조회에서 `accounts`와 `tagged_accounts`가 같고 `duplicate_names_enabled`가 참인지 확인한다. 실패하면 배포를 보류한다. 잠금 시간 초과 시 트랜잭션 종료 후 다시 실행할 수 있다. 기존 태그는 재실행해도 유지된다.
 3. 아래 웹 배포 절차에 따라 최신 main의 `apps/cloud/frontend`에서 빌드한 뒤 `.publish`를 `plyt-cloud-06`에 배포한다. Vercel 배포만으로는 DB가 바뀌지 않는다.
 4. 웹에서 같은 닉네임의 테스트 계정 둘로 각각 내 프로필을 연다. 서로 다른 네 자리 태그가 표시되는지 확인한다. 한쪽에서 ‘닉네임#태그 복사’를 누르고 다른 쪽의 친구 → 친구 추가에 붙여 넣어 올바른 프로필이 검색되는지 확인한다.

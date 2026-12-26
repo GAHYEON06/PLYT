@@ -1,11 +1,16 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import cross from "./plyt-icons/21831-X.svg";
-import placeholder from "./plyt-icons/21831-Image.svg";
+const placeholder = "/design/Camera-29.svg";
 import { Face } from "./Wire";
 import { request, type Data } from "./v12";
 
-function question(text: string, entry: boolean) {
+function question(
+  text: string,
+  entry: boolean,
+  title?: string,
+  action?: string,
+) {
   return new Promise<string | null>((resolve) => {
     const node = document.createElement("div");
     document.body.appendChild(node);
@@ -20,17 +25,20 @@ function question(text: string, entry: boolean) {
       resolve(value);
     }
     const verb =
-      [
-        "로그아웃",
-        "삭제",
-        "내보내기",
-        "퇴장",
-        "차단",
-        "탈퇴",
-        "양도",
-        "종료",
-        "나가기",
-      ].find((v) => text.includes(v.slice(0, 2))) ?? "확인";
+      action ??
+      (title
+        ? "확인"
+        : ([
+            "로그아웃",
+            "삭제",
+            "내보내기",
+            "퇴장",
+            "차단",
+            "탈퇴",
+            "양도",
+            "종료",
+            "나가기",
+          ].find((v) => text.includes(v.slice(0, 2))) ?? "확인"));
     root.render(
       <dialog
         className="plytAsk"
@@ -53,7 +61,9 @@ function question(text: string, entry: boolean) {
           }}
         >
           <header>
-            <h2 id="question">{entry ? "회원 탈퇴" : verb + " 확인"}</h2>
+            <h2 id="question">
+              {entry ? "회원 탈퇴" : (title ?? verb + " 확인")}
+            </h2>
             <button type="button" aria-label="닫기" onClick={() => close(null)}>
               <img src={cross} alt="" />
             </button>
@@ -69,9 +79,11 @@ function question(text: string, entry: boolean) {
             />
           )}
           <footer>
-            <button type="button" onClick={() => close(null)}>
-              취소
-            </button>
+            {(!title || action) && (
+              <button type="button" onClick={() => close(null)}>
+                취소
+              </button>
+            )}
             <button className="plytAction">{verb}</button>
           </footer>
         </form>
@@ -79,6 +91,11 @@ function question(text: string, entry: boolean) {
     );
   });
 }
+export const promptAction = async (
+  title: string,
+  text: string,
+  action?: string,
+) => (await question(text, false, title, action || undefined)) !== null;
 export const ask = async (text: string) =>
   (await question(text, false)) !== null;
 export const askName = (text: string) => question(text, true);
@@ -118,7 +135,13 @@ export function NewRoom({
           const data = new FormData(e.currentTarget);
           const file = data.get("photo") as File;
           const title = String(data.get("title")).trim();
-          if (!title) return warn("방 이름을 입력해 주세요.");
+          if (!title) {
+            await promptAction(
+              "방 이름을 입력해 주세요",
+              "이름이 있어야 방을 만들 수 있어요.",
+            );
+            return;
+          }
           wait(true);
           try {
             let imageId;
@@ -183,46 +206,67 @@ export function NewRoom({
           {preview ? (
             <img className="previewPhoto" src={preview} alt="방 이미지" />
           ) : (
-            <img src={placeholder} alt="" />
+            <>
+              <img src={placeholder} alt="" />
+              <span>업로드</span>
+              <img
+                className="photoPlus"
+                src="/design/IconPlus1-30.svg"
+                alt=""
+              />
+            </>
           )}
         </label>
+        <label htmlFor="createRoomTitle">대화방 이름</label>
         <input
+          id="createRoomTitle"
           name="title"
           aria-label="대화방 이름"
-          placeholder="방 이름"
-          required
+          placeholder="대화방의 이름을 설정해주세요"
           maxLength={80}
         />
         <small>
-          함께할 친구{selected.length ? " · " + selected.length + "/19" : ""}
+          대화방 생성 시 PLYT의{" "}
+          <a href="/terms.html" target="_blank" rel="noreferrer">
+            커뮤니티 지침
+          </a>
+          에 동의하게 됩니다.
         </small>
-        <div className="roomChoices">
-          {friends.map(({ user, online }) => (
-            <label key={user.userId}>
-              <input
-                type="checkbox"
-                checked={selected.includes(user.userId)}
-                onChange={(e) =>
-                  choose(
-                    e.target.checked
-                      ? [...selected, user.userId].slice(0, 19)
-                      : selected.filter((i) => i !== user.userId),
-                  )
-                }
-              />
-              <Face x={user} />
-              <span>
-                {user.name}
-                <small className={online ? "isOnline" : ""}>
-                  {online ? "접속 중" : "오프라인"}
-                </small>
-              </span>
-            </label>
-          ))}
-          {!friends.length && (
-            <small>방을 만든 뒤 초대 링크로 친구를 부를 수 있어요.</small>
-          )}
-        </div>
+        <details className="chooseMembers" open={selected.length > 0}>
+          <summary>
+            함께할 친구{selected.length ? " · " + selected.length + "/19" : ""}
+          </summary>
+          <div className="roomChoices">
+            {friends.map(({ user, online }) => (
+              <label key={user.userId}>
+                <input
+                  type="checkbox"
+                  disabled={
+                    selected.length >= 19 && !selected.includes(user.userId)
+                  }
+                  checked={selected.includes(user.userId)}
+                  onChange={(e) =>
+                    choose(
+                      e.target.checked
+                        ? [...selected, user.userId].slice(0, 19)
+                        : selected.filter((i) => i !== user.userId),
+                    )
+                  }
+                />
+                <Face x={user} />
+                <span>
+                  {user.name}
+                  <small className={online ? "isOnline" : ""}>
+                    {online ? "접속 중" : "오프라인"}
+                  </small>
+                </span>
+              </label>
+            ))}
+            {!friends.length && (
+              <small>방을 만든 뒤 초대 링크로 친구를 부를 수 있어요.</small>
+            )}
+          </div>
+        </details>
         {error && <small role="alert">{error}</small>}
         <button className="plytAction" disabled={busy}>
           {busy ? "만드는 중…" : "방 만들기"}

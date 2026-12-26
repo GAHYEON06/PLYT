@@ -4,9 +4,7 @@ import { ProfileEditor } from "./ProfileEditor";
 import "./live-ui.css";
 import { ask, askName, NewRoom } from "./Dialog";
 import radioIcon from "./plyt-icons/22236-Radio.svg";
-import banIcon from "./plyt-icons/22236-Ban.svg";
-import flagIcon from "./plyt-icons/22236-Flag.svg";
-import dmIcon from "./plyt-icons/22236-MessageCircle1.svg";
+import { FriendCard } from "./FriendCard";
 import { ranked, mergeReads, type Prefs } from "./discovery";
 import { DesktopPanel } from "./DesktopPanel";
 import { AddFriend, friendTarget, playerName } from "./AddFriend";
@@ -38,6 +36,9 @@ import "./details.css";
 import "./frames.css";
 import "./dialogs.css";
 import "./channels.css";
+import "./screens.css";
+import { promptAction } from "./Dialog";
+import { Fragment } from "react";
 const problem: Record<string, string> = {
   RELOGIN_REQUIRED: "다시 로그인하고 5분 안에 탈퇴를 진행해 주세요.",
   STOP_STREAM_FIRST: "진행 중인 방송을 먼저 종료해 주세요.",
@@ -61,7 +62,8 @@ const problem: Record<string, string> = {
   RATE_LIMITED: "요청이 많아요. 잠시 후 다시 시도해 주세요.",
   UNAUTHORIZED: "로그인이 필요해요",
   INVALID_CREDENTIALS: "이메일과 비밀번호를 확인하세요",
-  TAG_SPACE_FULL: "이 닉네임의 태그가 모두 사용 중이에요. 다른 닉네임을 입력해 주세요.",
+  TAG_SPACE_FULL:
+    "이 닉네임의 태그가 모두 사용 중이에요. 다른 닉네임을 입력해 주세요.",
   EMAIL_TAKEN: "가입된 이메일이에요",
   INVALID_INPUT: "입력값을 확인하세요",
   REPLAY_NOT_READY: "첫 구간을 저장하고 있어요. 잠시 후 다시 시도하세요",
@@ -305,6 +307,12 @@ function SideStream({ item }: { item: Data }) {
 }
 
 export function Workspace() {
+  const [deletedFiles, markDeleted] = useState<Set<string>>(() => new Set());
+  function removeFile(file: string) {
+    markDeleted((prev) => new Set(prev).add(file));
+    setChat((old) => old.filter((m) => m.fileId !== file));
+    run(() => refresh());
+  }
   const [devices, showDevices] = useState(false);
   const [replay, setReplay] = useState(false);
   const [pending, track] = useState<Data>();
@@ -577,7 +585,21 @@ export function Workspace() {
           })
         }
       >
-        {intent === "login" ? name + "로 시작하기" : label}
+        {intent === "login" ? (
+          provider === "google" ? (
+            <>
+              <img width="23" src="/design/Logo-3.svg" alt="" />
+              Sign up with Google
+            </>
+          ) : (
+            <>
+              <img width="18" src="/design/-0.svg" alt="" />
+              카카오 로그인
+            </>
+          )
+        ) : (
+          label
+        )}
       </button>
     );
   }
@@ -587,6 +609,29 @@ export function Workspace() {
     return () => window.removeEventListener("pageshow", reset);
   }, []);
   function fail(e: any) {
+    const messages: Record<string, string> = {
+      INVALID_INVITE: "만료된 초대 링크예요. 친구에게 새 링크를 요청해 주세요.",
+      INVITE_EXPIRED: "만료된 초대 링크예요. 친구에게 새 링크를 요청해 주세요.",
+      ROOM_FULL: "방이 가득 찼어요. 자리가 나면 다시 참여할 수 있어요.",
+      ALREADY_MEMBER: "이미 함께 있는 친구예요.",
+      ALREADY_REPORTED: "이미 신고한 계정이에요.",
+      ROOM_NOT_FOUND:
+        "들어갈 수 없는 방이에요. 방이 삭제되었거나 초대가 취소됐어요.",
+    };
+    if (messages[e.message]) {
+      void promptAction("안내", messages[e.message]);
+      return;
+    }
+    if (!navigator.onLine || e.message === "Failed to fetch") {
+      void promptAction(
+        "인터넷 연결을 확인해 주세요",
+        "연결되면 다시 불러올 수 있어요.",
+        "다시 시도",
+      ).then((ok) => {
+        if (ok && uid) run(() => refresh());
+      });
+      return;
+    }
     say(problem[e.message] || e.message || "연결 실패");
   }
   function run(fn: () => Promise<any>) {
@@ -637,12 +682,67 @@ export function Workspace() {
             />
           );
         })}
+        {label === "전송" && (
+          <>
+            <button
+              type="button"
+              className="smile"
+              aria-label="이모지"
+              onClick={() => showEmoji(!emoji)}
+            >
+              <img width="20" src="/design/IconSmile-53.svg" alt="" />
+            </button>
+            {emoji && (
+              <div className="emojiList">
+                {[
+                  "😀",
+                  "😂",
+                  "🥲",
+                  "😎",
+                  "😍",
+                  "👍",
+                  "👏",
+                  "🔥",
+                  "❤️",
+                  "🎮",
+                ].map((icon) => (
+                  <button
+                    type="button"
+                    key={icon}
+                    onClick={(e) => {
+                      const input = e.currentTarget.form!.elements.namedItem(
+                        "text",
+                      ) as HTMLInputElement;
+                      input.setRangeText(
+                        icon,
+                        input.selectionStart ?? input.value.length,
+                        input.selectionEnd ?? input.value.length,
+                        "end",
+                      );
+                      input.focus();
+                      showEmoji(false);
+                    }}
+                  >
+                    {icon}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
         <button aria-label={label}>
-          {label === "전송" ? <NavIcon n="보내기" /> : label}
+          {label === "검색" ? (
+            <img width="20" alt="" src="/design/IconSearch-17.svg" />
+          ) : label === "전송" ? (
+            <img src="/design/IconSend-54.svg" width="22" alt="" />
+          ) : (
+            label
+          )}
         </button>
       </form>
     );
   }
+  const [emoji, showEmoji] = useState(false);
   const [panel, setPanel] = useState("");
   const [tab, setTab] = useState("");
   const touchY = useRef(0);
@@ -652,6 +752,8 @@ export function Workspace() {
   const shortPage = useRef({ cursor: "", sort: "popular", loading: false });
   const [suggested, suggestions] = useState<Data[]>([]);
   const [authorInfo, about] = useState<Data>();
+  const [friendToInvite, preselect] = useState<string>();
+  const [newRoomGame, queueGame] = useState("");
   const [selectedFriends, chooseFriends] = useState<string[]>([]);
   const [notice, setNotice] = useState(true);
   const [sort, sortBy] = useState("popular");
@@ -686,7 +788,15 @@ export function Workspace() {
     setDrawingMenu(false);
     setInteraction("");
   }, [streamId]);
+  const [recovery, recover] = useState(false);
+  const [awaitingPanel, afterEnter] = useState("");
+  const [pendingGame, chooseGame] = useState("");
   const [previewRoom, previewInvite] = useState<Data>();
+  useEffect(() => {
+    if (!awaitingPanel || !r) return;
+    setPanel(awaitingPanel);
+    afterEnter("");
+  }, [awaitingPanel, r]);
   const [popup, pop] = useState("");
   const autoWatch = useRef("");
   const requestNo = useRef(0);
@@ -770,8 +880,12 @@ export function Workspace() {
       void api(33, C, { lastReadSeq: last.seq }).catch(fail);
   }, [chat, c, view]);
   useEffect(() => {
-    if (popup === "방") chooseFriends([]);
-  }, [popup]);
+    if (popup === "방") chooseFriends(friendToInvite ? [friendToInvite] : []);
+    else {
+      preselect(undefined);
+      queueGame("");
+    }
+  }, [popup, friendToInvite]);
   async function logout() {
     if (
       !(await ask(
@@ -814,27 +928,34 @@ export function Workspace() {
     if (!uid) return;
     const seq = ++requestNo.current;
     const friendsPage = api(75);
-    const [f, a, b] = await Promise.all([
+    const [f, a, b, unread] = await Promise.all([
       friendsPage,
       api(8, {}, undefined, { layout: "desktop" }),
       view === "홈"
         ? friendsPage
         : api(tabs[view], {}, undefined, {
             ...(view === "최신" ? { sort } : {}),
+            ...(view === "알림" ? { unreadOnly: true } : {}),
             ...(cursor ? { cursor } : {}),
           }),
+      cloud && notice && view !== "알림"
+        ? api(tabs.알림, {}, undefined, { unreadOnly: true, limit: 50 }).catch(() => null)
+        : null,
     ]);
     if (seq !== requestNo.current) return;
     setFriends(f.items);
     setHome({
       ...a,
+      unreadCount: a.unreadCount ?? (view === "알림" ? b : unread)?.items?.length ?? 0,
       recentRooms: a.recentRooms ?? [],
     });
     if (view === "최신" && !cursor) {
       shortPage.current = { cursor: b.nextCursor, sort, loading: false };
       suggestions(b.items);
     }
-    list((old) => (cursor ? [...old, ...b.items] : b.items));
+    const visible =
+      view === "알림" ? b.items.filter((item: Data) => !item.readAt) : b.items;
+    list((old) => (cursor ? [...old, ...visible] : visible));
     more(b.nextCursor);
   }
   const roomAttempt = useRef(0);
@@ -845,6 +966,9 @@ export function Workspace() {
     selectStream("");
     setGrid(true);
     setSent([]);
+    issued(undefined);
+    showEmoji(false);
+    setPanel("");
     currentId.current = "";
     stop.current();
     stop.current = () => {};
@@ -860,7 +984,21 @@ export function Workspace() {
   }
   function watch(x: Data, sid: string) {
     run(async () => {
-      await enter(await api(15, x));
+      const current = await api(15, x);
+      if (!current.liveId) {
+        await promptAction("라이브가 끝났어요", "지금은 볼 수 없어요.");
+        return;
+      }
+      const snapshot = await api(35, current);
+      if (
+        !snapshot.streams?.some(
+          (s: Data) => s.streamId === sid && s.state === "live",
+        )
+      ) {
+        await promptAction("라이브가 끝났어요", "지금은 볼 수 없어요.");
+        return;
+      }
+      await enter(current);
       autoWatch.current = sid;
       selectStream(sid);
       setLive((old) => old && { ...old });
@@ -940,9 +1078,27 @@ export function Workspace() {
       fragment.delete("profile");
     }
     setPlan((await api(65)).plan);
+    if (!fragment.has("invite") && sessionStorage.getItem("plyt.join"))
+      fragment.set("invite", sessionStorage.getItem("plyt.join")!);
     if (fragment.has("invite")) {
       const token = fragment.get("invite");
+      if (sessionStorage.getItem("plyt.join") === token) {
+        sessionStorage.removeItem("plyt.join");
+        fragment.delete("invite");
+        await enter(await api(25, {}, { token }));
+        return;
+      }
       const preview = await api(83, {}, { token });
+      if (preview.roomId) {
+        const existing = (await api(10)).items.find(
+          (x: Data) => x.roomId === preview.roomId,
+        );
+        if (existing) {
+          fragment.delete("invite");
+          await enter(existing);
+          return;
+        }
+      }
       previewInvite({ ...preview, token });
       fragment.delete("invite");
     }
@@ -980,6 +1136,10 @@ export function Workspace() {
             new URLSearchParams(flow.fragment).forEach((value, key) =>
               fragment.set(key, value),
             );
+          if (oauth.get("recovery") === "1") {
+            recover(true);
+            return;
+          }
           await account(result.me);
           return;
         }
@@ -1035,6 +1195,23 @@ export function Workspace() {
         try {
           await api(5);
         } catch {
+          const token = fragment.get("invite");
+          if (token) {
+            try {
+              previewInvite({ ...(await api(83, {}, { token })), token });
+            } catch (error) {
+              if (
+                ["INVALID_INVITE", "INVITE_EXPIRED"].includes(
+                  (error as Error).message,
+                )
+              ) {
+                fragment.delete("invite");
+                fail(error);
+                return;
+              }
+              previewInvite({ title: "초대받은 대화방", token });
+            }
+          }
           return;
         }
         await account(await api(7));
@@ -1080,7 +1257,12 @@ export function Workspace() {
     const socket = realtime(
       { personal: uid, conversation: c, live: l },
       ({ type, payload: p }) => {
-        if (type === "room.deleted" && p.roomId === r) leave();
+        if (type === "file.deleted" && p.conversationId === c)
+          removeFile(p.fileId);
+        if (type === "room.deleted" && p.roomId === r) {
+          leave();
+          void promptAction("삭제된 대화방이에요", "홈으로 이동할게요.");
+        }
         if (type === "room.member" && p.roomId === r) {
           if (p.userId === uid && ["kick", "leave"].includes(p.action)) leave();
           else
@@ -1197,7 +1379,10 @@ export function Workspace() {
               },
             });
           setTimeout(
-            () => { if (currentId.current === p.streamId) paint.current({ remove: p.strokeId }); },
+            () => {
+              if (currentId.current === p.streamId)
+                paint.current({ remove: p.strokeId });
+            },
             Math.max(0, Date.parse(p.expiresAt) - Date.now()),
           );
         }
@@ -1491,12 +1676,44 @@ export function Workspace() {
       menu({
         item,
         kind,
-        left: Math.min(e.clientX, innerWidth - 290),
-        top: Math.max(6, Math.min(e.clientY, innerHeight - 285)),
+        left: Math.max(
+          8,
+          Math.min(e.clientX, innerWidth - (kind === "friend" ? 536 : 240)),
+        ),
+        top: Math.max(
+          6,
+          Math.min(e.clientY, innerHeight - (kind === "friend" ? 385 : 164)),
+        ),
       });
     },
   });
   const [drawer, setDrawer] = useState(false);
+  useEffect(() => {
+    const dismiss = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest(".roomTools"))
+        return;
+      document
+        .querySelector<HTMLDetailsElement>(".roomTools[open]")
+        ?.removeAttribute("open");
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector("dialog[open]"))
+        return;
+      document
+        .querySelector<HTMLDetailsElement>(".roomTools[open]")
+        ?.removeAttribute("open");
+      if (context) menu(undefined);
+      if (view === "알림") jump("홈");
+      showEmoji(false);
+      setPanel("");
+    };
+    window.addEventListener("pointerdown", dismiss);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [view, context]);
   const activeRoom = r && view === "홈" && !profile && !clip;
   const roomList: Data[] = [...(home.recentRooms ?? [])]
     .filter((x) => x.roomId)
@@ -1504,6 +1721,9 @@ export function Workspace() {
       (a, b) => Number(!!prefs[b.roomId]?.pin) - Number(!!prefs[a.roomId]?.pin),
     );
   if (r && !roomList.some((x) => x.roomId === r)) roomList.unshift(room!);
+  const onlineMembers = members.filter(
+    (m) => m.user.userId === uid || m.online,
+  );
   const liveNow = streams.filter((s) => s.state === "live");
   const showRooms = () => {
     setDrawer(false);
@@ -1526,8 +1746,17 @@ export function Workspace() {
     else run(() => enter(x));
   };
   return (
-    <main className={uid ? "v12 wire signedwire" : "v12 wire"}>
-      {!uid && <CoffeeStrip compact={onboarding} />}
+    <main
+      data-screen={
+        room && !l
+          ? "chat"
+          : !room && ["홈", "알림"].includes(view)
+            ? "home"
+            : undefined
+      }
+      className={uid ? "v12 wire signedwire" : "v12 wire"}
+    >
+      {!uid && !previewRoom && !onboarding && <CoffeeStrip />}
       {uid && (
         <>
           <header className={mobileQuery ? "topwire queryMode" : "topwire"}>
@@ -1585,15 +1814,21 @@ export function Workspace() {
                   say("검색 결과가 없어요.");
               })}
             </div>
+            {!room && (view === "홈" || view === "알림") && <CoffeeStrip />}
             <span className="topCoffee">
               <CoffeeStrip compact />
             </span>
             <button
+              aria-expanded={view === "알림"}
               aria-label="알림"
               className="bellwire"
               onClick={() => jump(view === "알림" ? "홈" : "알림")}
             >
-              <Icon name="bell" />
+              <img
+                src="/design/Property1BellProperty2Fill-9.svg"
+                width="22"
+                alt=""
+              />
               {notice && home.unreadCount > 0 && <em>{home.unreadCount}</em>}
             </button>
             <button aria-label="내 프로필" onClick={() => detail(me!.user)}>
@@ -1664,7 +1899,7 @@ export function Workspace() {
                 <Icon name="plus" />
               </button>
             </nav>
-            {activeRoom ? (
+            {activeRoom && (liveNow.length > 0 || drawer) ? (
               <div className="channelInfo">
                 <div className="channelTitle">
                   <button title={room!.title} onClick={showRooms}>
@@ -1783,36 +2018,43 @@ export function Workspace() {
                       <Icon name="plus" />
                     </button>
                   </div>
-                  {[...(home.recentRooms ?? [])]
-                    .sort(
-                      (a, b) =>
-                        Number(!!prefs[b.roomId]?.pin) -
-                        Number(!!prefs[a.roomId]?.pin),
-                    )
-                    .map((x: Data) => (
-                      <button
-                        key={x.roomId}
-                        {...contextProps("room", x)}
-                        className="sideItem"
-                        aria-current={r === x.roomId ? "page" : undefined}
-                        onClick={() =>
-                          r === x.roomId ? jump("홈") : run(() => enter(x))
-                        }
-                      >
-                        <i>
-                          <Icon name="game" />
-                        </i>
-                        <span>
-                          <strong>
-                            {x.title}
-                            {prefs[x.roomId]?.pin && <Icon name="pin" />}
-                          </strong>
-                          <small>
-                            {x.lastMessage || "대화를 시작해 보세요"}
-                          </small>
-                        </span>
-                        <small>
-                          {new Date(x.lastActivityAt).toLocaleTimeString(
+                  {roomList.map((x: Data) => (
+                    <button
+                      key={x.roomId}
+                      {...contextProps("room", x)}
+                      className="sideItem"
+                      aria-current={r === x.roomId ? "page" : undefined}
+                      onClick={() =>
+                        r === x.roomId ? jump("홈") : run(() => enter(x))
+                      }
+                    >
+                      <i>
+                        <img
+                          src={
+                            x.imageUrl ||
+                            (r === x.roomId
+                              ? "/design/Group11-42.svg"
+                              : "/design/Group10-8.svg")
+                          }
+                          alt=""
+                        />
+                      </i>
+                      <span>
+                        <strong>
+                          {x.title}
+                          {prefs[x.roomId]?.pin && (
+                            <img
+                              width="14"
+                              src="/design/IconPin-19.svg"
+                              alt="고정"
+                            />
+                          )}
+                        </strong>
+                        <small>{x.lastMessage || "메시지가 없어요"}</small>
+                      </span>
+                      <small>
+                        {x.lastActivityAt &&
+                          new Date(x.lastActivityAt).toLocaleTimeString(
                             "ko-KR",
                             {
                               hour: "2-digit",
@@ -1820,13 +2062,13 @@ export function Workspace() {
                               hour12: false,
                             },
                           )}
-                          {prefs[x.roomId]?.mute
-                            ? " · 무음"
-                            : x.unreadCount > 0 && <b>{x.unreadCount}</b>}
-                        </small>
-                      </button>
-                    ))}
-                  {!home.recentRooms?.length && (
+                        {prefs[x.roomId]?.mute
+                          ? " · 무음"
+                          : x.unreadCount > 0 && <b>{x.unreadCount}</b>}
+                      </small>
+                    </button>
+                  ))}
+                  {!roomList.length && (
                     <button className="muted" onClick={() => pop("방")}>
                       그룹 대화방 만들기
                     </button>
@@ -1908,6 +2150,7 @@ export function Workspace() {
                       autoFocus
                       onClick={() => toggleRoom(context.item.roomId, "pin")}
                     >
+                      <img src="/design/IconPin1-33.svg" alt="" />
                       {prefs[context.item.roomId]?.pin
                         ? "고정 해제"
                         : "맨 위에 고정하기"}
@@ -1916,6 +2159,7 @@ export function Workspace() {
                       title="이 브라우저에서 읽지 않은 메시지 배지 표시"
                       onClick={() => toggleRoom(context.item.roomId, "mute")}
                     >
+                      <img src="/design/Icon-34.svg" alt="" />
                       {prefs[context.item.roomId]?.mute
                         ? "알림 켜기"
                         : "알림 끄기"}
@@ -1925,6 +2169,26 @@ export function Workspace() {
                       onClick={() =>
                         run(async () => {
                           const roomId = context.item.roomId;
+                          const info = await api(15, { roomId });
+                          if (
+                            info.ownerId === uid &&
+                            (info.memberCount ??
+                              (await api(22, info)).items.length) > 1
+                          ) {
+                            if (
+                              await promptAction(
+                                "새 방장을 정해 주세요",
+                                "방장을 넘겨야 방에서 나갈 수 있어요.",
+                                "방장 넘기기",
+                              )
+                            ) {
+                              if (r !== roomId) {
+                                await enter(info);
+                                afterEnter("설정");
+                              } else setPanel("설정");
+                            }
+                            return;
+                          }
                           if (
                             !(await ask(
                               context.item.title + " 대화방을 나갈까요?",
@@ -1937,73 +2201,28 @@ export function Workspace() {
                         })
                       }
                     >
+                      <img src="/design/IconLogOut-35.svg" alt="" />
                       대화방 나가기
                     </button>
                   </>
                 ) : (
-                  <>
-                    <button autoFocus onClick={() => detail(context.item.user)}>
-                      <Face x={context.item.user} />
-                      <span>
-                        {context.item.user.name}
-                        <small>
-                          {context.item.live
-                            ? context.item.live.title + " · 게임 중"
-                            : context.item.online
-                              ? "접속 중"
-                              : "오프라인"}
-                        </small>
-                      </span>
-                    </button>
-                    {context.item.live && (
-                      <button
-                        onClick={() =>
-                          watch(context.item.live, context.item.streamId)
-                        }
-                      >
-                        <img className="radioLabel" src={radioIcon} alt="" />
-                        라이브 방송 바로가기
-                      </button>
-                    )}
-                    <button
-                      onClick={() =>
-                        run(async () =>
-                          enter(
-                            await api(
-                              30,
-                              {},
-                              { userId: context.item.user.userId },
-                            ),
-                          ),
-                        )
-                      }
-                    >
-                      <img src={dmIcon} alt="" />
-                      메시지 보내기
-                    </button>
-                    <button
-                      className="blockFriend"
-                      onClick={() =>
-                        run(async () => {
-                          if (
-                            await ask(
-                              context.item.user.name + "님을 차단할까요?",
-                            )
-                          ) {
-                            await api(73, context.item.user, { blocked: true });
-                            await refresh();
-                          }
-                        })
-                      }
-                    >
-                      <img src={banIcon} alt="" />
-                      차단하기
-                    </button>
-                    <button onClick={() => report(context.item.user)}>
-                      <img src={flagIcon} alt="" />
-                      신고하기
-                    </button>
-                  </>
+                  <FriendCard
+                    friend={context.item}
+                    rooms={roomList.filter((x) => x.ownerId === uid)}
+                    close={() => menu(undefined)}
+                    profile={() => detail(context.item.user)}
+                    watch={() =>
+                      watch(context.item.live, context.item.streamId)
+                    }
+                    report={() => report(context.item.user)}
+                    run={run}
+                    refresh={refresh}
+                    open={enter}
+                    create={() => {
+                      preselect(context.item.user.userId);
+                      pop("방");
+                    }}
+                  />
                 )}
               </div>
             </div>
@@ -2040,6 +2259,39 @@ export function Workspace() {
               <NavIcon n="프로필" />내 정보
             </button>
           </nav>
+          {pendingGame && (
+            <Sheet
+              title={pendingGame + " 라이브 시작하기"}
+              close={() => chooseGame("")}
+            >
+              <p>송출할 대화방을 선택해 주세요.</p>
+              {roomList.map((x) => (
+                <button
+                  key={x.roomId}
+                  onClick={() =>
+                    run(async () => {
+                      const game = pendingGame;
+                      chooseGame("");
+                      await enter(x);
+                      setGameName(game);
+                      publishPanel(true);
+                    })
+                  }
+                >
+                  {x.title}
+                </button>
+              ))}
+              <button
+                onClick={() => {
+                  queueGame(pendingGame);
+                  chooseGame("");
+                  pop("방");
+                }}
+              >
+                그룹 대화방 만들기
+              </button>
+            </Sheet>
+          )}
           {popup === "방" && (
             <NewRoom
               friends={friends}
@@ -2048,6 +2300,10 @@ export function Workspace() {
               close={() => pop("")}
               enter={async (x) => {
                 await enter(x);
+                if (newRoomGame) {
+                  setGameName(newRoomGame);
+                  publishPanel(true);
+                }
                 await refresh();
               }}
             />
@@ -2133,9 +2389,19 @@ export function Workspace() {
               e.preventDefault();
               const data = Object.fromEntries(new FormData(e.currentTarget));
               run(async () => {
+                if (!data.reason) {
+                  await promptAction(
+                    "신고 사유를 선택해 주세요",
+                    "사유를 골라야 신고할 수 있어요.",
+                  );
+                  return;
+                }
                 await api(89, reportUser, data);
                 report(undefined);
-                say("신고가 접수됐어요.");
+                await promptAction(
+                  "신고가 접수됐어요",
+                  "내용을 확인한 뒤 조치할게요.",
+                );
               });
             }}
           >
@@ -2147,12 +2413,12 @@ export function Workspace() {
               other: "기타",
             }).map(([reason, label]) => (
               <label key={reason}>
-                <input type="radio" name="reason" value={reason} required />
+                <input type="radio" name="reason" value={reason} />
                 {label}
               </label>
             ))}
             <textarea
-              placeholder="자세한 내용 (선택)"
+              placeholder="상세 내용 작성하기"
               name="detail"
               maxLength={500}
             />
@@ -2199,20 +2465,55 @@ export function Workspace() {
         </div>
       )}
       {previewRoom && (
-        <div className="shadeWire inviteWire">
+        <div
+          className="shadeWire inviteWire"
+          role="dialog"
+          aria-label="초대 링크로 입장"
+        >
           <b>PLYT</b>
           <section>
             <i>{previewRoom.title.slice(0, 2)}</i>
-            <p>그룹 대화방에 초대받았어요</p>
+            <p>
+              {previewRoom.inviter?.name
+                ? previewRoom.inviter.name + "님이 초대했어요"
+                : "그룹 대화방에 초대받았어요"}
+            </p>
             <h2>{previewRoom.title}</h2>
-            <p>멤버 {previewRoom.memberCount}명</p>
+            {previewRoom.memberCount != null && (
+              <p>
+                멤버 {previewRoom.memberCount}명{" "}
+                {previewRoom.onlineCount != null &&
+                  " · " + previewRoom.onlineCount + "명 접속 중"}
+              </p>
+            )}
             {btn("참여하기", async () => {
+              if (!uid) {
+                if (
+                  await promptAction(
+                    "로그인이 필요해요",
+                    "로그인하면 초대받은 방으로 바로 이동해요.",
+                    "로그인하기",
+                  )
+                ) {
+                  sessionStorage.setItem("plyt.join", previewRoom.token);
+                  previewInvite(undefined);
+                }
+                return;
+              }
               const room = await api(25, {}, { token: previewRoom.token });
               previewInvite(undefined);
               await enter(room);
               await refresh();
             })}
-            <button onClick={() => previewInvite(undefined)}>취소</button>
+            <button
+              onClick={() => {
+                fragment.delete("invite");
+                sessionStorage.removeItem("plyt.join");
+                previewInvite(undefined);
+              }}
+            >
+              취소
+            </button>
           </section>
         </div>
       )}
@@ -2263,10 +2564,11 @@ export function Workspace() {
           )}
         </div>
       )}
-      {!uid && ready && !clip && (
+      {!uid && ready && !clip && !previewRoom && (
         <Auth
           key={onboarding ? "profile" : "login"}
           profileOnly={onboarding}
+          recovery={recovery}
           done={account}
           fail={fail}
           social={["kakao", "google"].map((p) => oauthButton(p))}
@@ -2731,12 +3033,15 @@ export function Workspace() {
                         {profile.user.tag && <span>#{profile.user.tag}</span>}
                       </h2>
                       {profile.user.userId === uid &&
-                        btn(profile.user.tag ? "닉네임#태그 복사" : "ID 복사", async () => {
-                          await navigator.clipboard.writeText(
-                            profile.user.tag ? playerName(profile.user) : uid,
-                          );
-                          say("친구 추가용 ID를 복사했어요.");
-                        })}
+                        btn(
+                          profile.user.tag ? "닉네임#태그 복사" : "ID 복사",
+                          async () => {
+                            await navigator.clipboard.writeText(
+                              profile.user.tag ? playerName(profile.user) : uid,
+                            );
+                            say("친구 추가용 ID를 복사했어요.");
+                          },
+                        )}
                       {profile.bio && <small>{profile.bio}</small>}
                       <small>
                         <span>팔로워 {profile.followerCount}</span>{" "}
@@ -2853,6 +3158,13 @@ export function Workspace() {
                 <CoffeeStrip compact />
               </div>
             )}
+            {view === "알림" && (
+              <button
+                className="alertDismiss"
+                aria-label="알림 닫기"
+                onClick={() => jump("홈")}
+              />
+            )}
             {view !== "홈" && (
               <section className="feedwire" data-view={view}>
                 <div className="rowTitle">
@@ -2949,8 +3261,12 @@ export function Workspace() {
                     await enter((await api(14, {}, b)).room);
                     await refresh();
                   })}
-                {import.meta.env.VITE_DIRECT && view==="내 클립" && <Recordings/>}
-                {!rows.length && view!=="내 클립" && <p>아직 표시할 항목이 없어요.</p>}
+                {import.meta.env.VITE_DIRECT && view === "내 클립" && (
+                  <Recordings />
+                )}
+                {!rows.length && view !== "내 클립" && (
+                  <p>아직 표시할 항목이 없어요.</p>
+                )}
                 {viewingFeed ? (
                   <Cards
                     items={rows}
@@ -3006,29 +3322,67 @@ export function Workspace() {
                           </>
                         ) : x.notificationId ? (
                           <>
-                            {x.actor && userButton(x.actor)}{" "}
-                            {(
-                              {
-                                roomInvite: "방에 초대했어요",
-                                clipReady: "클립이 저장됐어요",
-                                liveStarted: "라이브를 시작했어요",
-                                follow: "팔로우했어요",
-                                like: "클립을 좋아해요",
-                                comment: "댓글을 남겼어요",
-                              } as Record<string, string>
-                            )[x.kind] || "새로운 소식"}
+                            {x.actor && <Face x={x.actor} />}
+                            <span className="alertText">
+                              {x.actor && <>{userButton(x.actor)}님이 </>}
+                              {(
+                                {
+                                  roomInvite: "방에 초대했어요",
+                                  clipReady: "클립이 저장됐어요",
+                                  liveStarted: "라이브를 시작했어요",
+                                  follow: "팔로우했어요",
+                                  like: "클립을 좋아해요",
+                                  comment: "댓글을 남겼어요",
+                                } as Record<string, string>
+                              )[x.kind] || "새로운 소식"}
+                            </span>
+                            {x.kind === "liveStarted" &&
+                              btn("보기", async () => {
+                                const live = home.liveFriends?.find(
+                                  (item: Data) =>
+                                    item.liveId === x.resourceId ||
+                                    item.roomId === x.resourceId,
+                                );
+                                const stream = live?.streams?.find(
+                                  (s: Data) => s.state === "live",
+                                );
+                                if (!stream) {
+                                  await promptAction(
+                                    "라이브가 끝났어요",
+                                    "지금은 볼 수 없어요.",
+                                  );
+                                  return;
+                                }
+                                watch(live, stream.streamId);
+                              })}
+                            {x.kind === "follow" && !x.readAt && x.actor && (
+                              <>
+                                {btn("맞팔로우", async () => {
+                                  await api(72, x.actor, { following: true });
+                                  await api(13, x);
+                                  await refresh();
+                                })}
+                                {btn("거절", async () => {
+                                  await api(13, x);
+                                  await refresh();
+                                })}
+                              </>
+                            )}
                             {x.kind === "roomInvite" &&
+                              !x.readAt &&
                               ["accept", "decline"].map((d) => (
                                 <span key={d}>
                                   {btn(
-                                    d === "accept" ? "수락" : "거절",
+                                    d === "accept" ? "참여" : "거절",
                                     async () => {
                                       const z = await api(
                                         26,
                                         { invitationId: x.resourceId },
                                         { decision: d },
                                       );
+                                      await api(13, x);
                                       if (z.room) await enter(z.room);
+                                      else await refresh();
                                     },
                                   )}
                                 </span>
@@ -3036,6 +3390,7 @@ export function Workspace() {
                             {x.kind === "clipReady" &&
                               btn("재생", () => open({ clipId: x.resourceId }))}
                             {!x.readAt &&
+                              !["follow", "roomInvite"].includes(x.kind) &&
                               btn("읽음", async () => {
                                 await api(13, x);
                                 await refresh();
@@ -3183,6 +3538,7 @@ export function Workspace() {
                     )}
                   </div>
                   <WireHome
+                    startGame={chooseGame}
                     home={{
                       ...home,
                       liveFriends: ranked(home.liveFriends ?? [], prefs),
@@ -3194,13 +3550,14 @@ export function Workspace() {
                           q,
                         });
                         searchResults(result.items);
+                        if (!result.items.length) say("검색 결과가 없어요.");
                       })
                     }
                     watch={watch}
                     popular={
                       popularClips.length ? (
                         <Cards
-                          items={popularClips.slice(0, 4)}
+                          items={popularClips.slice(0, 5)}
                           open={(x) => visit(x, true)}
                         />
                       ) : (
@@ -3240,13 +3597,21 @@ export function Workspace() {
                       <Face x={room.peer} />
                     ) : (
                       <i>
-                        <Icon name="game" />
+                        <img
+                          width="36"
+                          src={room.imageUrl || "/design/Group11-42.svg"}
+                          alt=""
+                        />
                       </i>
                     )}
-
                     <h2>
                       {room.title || room.peer.name}
-                      {r && <small>멤버 {members.length}명</small>}
+                      {r && (
+                        <small>
+                          멤버 {members.length}명 ·{" "}
+                          <span>{onlineMembers.length}명 접속 중</span>
+                        </small>
+                      )}
                     </h2>
                     <span className="channelCoffee">
                       <CoffeeStrip compact />
@@ -3257,9 +3622,10 @@ export function Workspace() {
                         setPanel(panel === "대화 검색" ? "" : "대화 검색")
                       }
                     >
-                      <Icon name="search" />
+                      <img width="20" src="/design/IconSearch1-45.svg" alt="" />
                     </button>
                     <button
+                      aria-pressed={panel === "파일 모아보기"}
                       aria-label="파일 모아보기"
                       onClick={() =>
                         setPanel(
@@ -3267,7 +3633,15 @@ export function Workspace() {
                         )
                       }
                     >
-                      <NavIcon n="파일" />
+                      <img
+                        width="20"
+                        src={
+                          panel === "파일 모아보기"
+                            ? "/design/IconFileText-59.svg"
+                            : "/design/IconFileText-46.svg"
+                        }
+                        alt=""
+                      />
                     </button>
                     {r && !l && (
                       <button
@@ -3280,30 +3654,115 @@ export function Workspace() {
                           publishPanel(true);
                         }}
                       >
+                        <img src="/design/IconRadio-44.svg" alt="" width="18" />{" "}
                         라이브 시작하기
                       </button>
                     )}
                     {r && (
                       <button
+                        hidden={!owner}
+                        aria-label="초대"
                         className="inviteMember"
                         onClick={() => setPanel("초대")}
                       >
-                        초대
+                        <img
+                          width="20"
+                          src={
+                            panel === "파일 모아보기"
+                              ? "/design/IconUser-60.svg"
+                              : "/design/IconUser-47.svg"
+                          }
+                          alt=""
+                        />
                       </button>
                     )}
                   </div>
-                  {panel === "초대" && (
+                  {panel === "설정" && (
+                    <Sheet title="방 설정" close={() => setPanel("")}>
+                      <h3>방 설정 · 멤버 {members.length}명</h3>
+                      {owner && (
+                        <>
+                          {btn("초대 링크", async () => {
+                            const a = await api(23, R);
+                            issued(a);
+                            setLink(a.url);
+                          })}
+                          {invite?.roomId === r &&
+                            btn("초대 철회", async () => {
+                              await api(27, invite!);
+                              issued(undefined);
+                              setLink("");
+                            })}
+                          {form(
+                            "방 이름 변경",
+                            ["title|새 이름"],
+                            async (b) => {
+                              setRoom(await api(16, R, b));
+                              await refresh();
+                            },
+                          )}
+                        </>
+                      )}
+                      {members.map((a) => (
+                        <div key={a.user.userId}>
+                          {userButton(a.user)} {a.role}
+                          {owner && a.user.userId !== uid && (
+                            <>
+                              {btn("양도", async () => {
+                                if (await ask("방장을 양도할까요?"))
+                                  await enter(
+                                    await api(17, R, {
+                                      userId: a.user.userId,
+                                    }),
+                                  );
+                              })}
+                              {btn("내보내기", async () => {
+                                if (await ask("멤버를 내보낼까요?")) {
+                                  await api(28, {
+                                    ...R,
+                                    userId: a.user.userId,
+                                  });
+                                  setMembers((await api(22, R)).items);
+                                }
+                              })}
+                            </>
+                          )}
+                        </div>
+                      ))}
+                    </Sheet>
+                  )}
+                  {owner && panel === "초대" && (
                     <Sheet
-                      title="대화방에 친구 초대"
+                      title={room.title + "에 초대"}
                       close={() => setPanel("")}
                     >
-                      {owner &&
-                        btn("초대 링크 복사", async () => {
-                          const a = await api(23, R);
-                          issued(a);
-                          setLink(a.url);
-                          await navigator.clipboard.writeText(a.url);
-                        })}
+                      {owner && (
+                        <>
+                          <p>초대 링크</p>
+                          <div className="friendInviteLink">
+                            <input
+                              aria-label="초대 링크"
+                              readOnly
+                              placeholder="초대 링크 주소"
+                              value={
+                                invite?.roomId === r ? (invite?.url ?? "") : ""
+                              }
+                            />
+                            {btn("복사", async () => {
+                              const a =
+                                invite?.roomId === r &&
+                                (!invite?.expires ||
+                                  Date.parse(invite.expires) > Date.now())
+                                  ? invite!
+                                  : await api(23, R);
+                              issued({ ...a, roomId: r });
+                              await navigator.clipboard.writeText(a.url);
+                              say("초대 링크를 복사했어요.");
+                            })}
+                          </div>
+                        </>
+                      )}
+                      <p className="inviteHeading">친구에게 바로 보내기</p>
                       {!friends.some(
                         (x) =>
                           !members.some((m) => m.user.userId === x.user.userId),
@@ -3318,15 +3777,20 @@ export function Workspace() {
                         .map((x) => (
                           <div className="friendRow" key={x.user.userId}>
                             <Face x={x.user} />
-                            {x.user.name}
-                            {sent.includes(x.user.userId)
-                              ? "초대 보냄"
-                              : btn("초대", async () => {
-                                  await api(24, R, {
-                                    recipientId: x.user.userId,
-                                  });
-                                  setSent((v) => [...v, x.user.userId]);
-                                })}
+                            <span>
+                              {x.user.name}
+                              <small>{x.online ? "접속 중" : "오프라인"}</small>
+                            </span>
+                            {sent.includes(x.user.userId) ? (
+                              <button disabled>보냄</button>
+                            ) : (
+                              btn("초대", async () => {
+                                await api(24, R, {
+                                  recipientId: x.user.userId,
+                                });
+                                setSent((v) => [...v, x.user.userId]);
+                              })
+                            )}
                           </div>
                         ))}
                     </Sheet>
@@ -3339,78 +3803,85 @@ export function Workspace() {
                     >
                       {r && (
                         <details className="roomTools">
-                          <summary title="방 설정" aria-label="방 설정">
-                            •••
+                          <summary title="더보기" aria-label="대화방 메뉴">
+                            <img
+                              width="20"
+                              src="/design/IconEllipsis-48.svg"
+                              alt=""
+                            />
                           </summary>
-                          <h3>방 설정 · 멤버 {members.length}명</h3>
-                          {owner && (
-                            <>
-                              {btn("초대 링크", async () => {
-                                const a = await api(23, R);
-                                issued(a);
-                                setLink(a.url);
-                              })}
-                              {invite?.roomId === r &&
-                                btn("초대 철회", async () => {
-                                  await api(27, invite!);
-                                  issued(undefined);
-                                  setLink("");
-                                })}
-                              {form(
-                                "방 이름 변경",
-                                ["title|새 이름"],
-                                async (b) => {
-                                  setRoom(await api(16, R, b));
-                                  await refresh();
-                                },
-                              )}
-                              {btn("방 삭제", async () => {
-                                if (
-                                  await ask(
-                                    "방을 삭제할까요? 7일 동안 복구할 수 있어요.",
-                                  )
-                                ) {
-                                  await api(19, R);
-                                  leave();
-                                  await refresh();
-                                }
-                              })}
-                            </>
-                          )}
-                          {r &&
-                            btn("방 탈퇴", async () => {
-                              if (await ask("이 방에서 탈퇴할까요?")) {
-                                await api(18, R, {});
-                                leave();
-                                await refresh();
+                          <div
+                            className="roomMenu"
+                            onClick={(e) =>
+                              (e.currentTarget.closest("details")!.open = false)
+                            }
+                          >
+                            <button
+                              hidden={!owner}
+                              onClick={() => setPanel("초대")}
+                            >
+                              <img src="/design/IconUserPlus-55.svg" alt="" />
+                              친구 초대
+                            </button>
+                            <button onClick={() => setPanel("설정")}>
+                              <img src="/design/IconSettings-56.svg" alt="" />방
+                              설정
+                            </button>
+                            <button
+                              onClick={() =>
+                                run(async () => {
+                                  if (owner && members.length > 1) {
+                                    if (
+                                      await promptAction(
+                                        "새 방장을 정해 주세요",
+                                        "방장을 넘겨야 방에서 나갈 수 있어요.",
+                                        "방장 넘기기",
+                                      )
+                                    )
+                                      setPanel("설정");
+                                    return;
+                                  }
+                                  if (
+                                    await promptAction(
+                                      "방에서 나갈까요?",
+                                      "나가면 이전 대화를 다시 볼 수 없어요.",
+                                      "나가기",
+                                    )
+                                  ) {
+                                    await api(18, R, {});
+                                    leave();
+                                    await refresh();
+                                  }
+                                })
                               }
-                            })}
-                          {members.map((a) => (
-                            <div key={a.user.userId}>
-                              {userButton(a.user)} {a.role}
-                              {owner && a.user.userId !== uid && (
-                                <>
-                                  {btn("양도", async () => {
-                                    if (await ask("방장을 양도할까요?"))
-                                      await enter(
-                                        await api(17, R, {
-                                          userId: a.user.userId,
-                                        }),
-                                      );
-                                  })}
-                                  {btn("내보내기", async () => {
-                                    if (await ask("멤버를 내보낼까요?")) {
-                                      await api(28, {
-                                        ...R,
-                                        userId: a.user.userId,
-                                      });
-                                      setMembers((await api(22, R)).items);
+                            >
+                              <img src="/design/IconLogOut-57.svg" alt="" />
+                              대화방 탈퇴하기
+                            </button>
+                            {owner && (
+                              <button
+                                className="danger"
+                                onClick={() =>
+                                  run(async () => {
+                                    if (
+                                      await promptAction(
+                                        "대화방을 삭제할까요?",
+                                        "모든 멤버가 대화와 파일에 접근할 수 없게 돼요.",
+                                        "삭제하기",
+                                      )
+                                    ) {
+                                      await api(19, R);
+                                      leave();
+                                      await refresh();
                                     }
-                                  })}
-                                </>
-                              )}
-                            </div>
-                          ))}
+                                  })
+                                }
+                              >
+                                <img src="/design/IconTrash2-58.svg" alt="" />
+                                대화방 삭제
+                              </button>
+                            )}
+                          </div>
                         </details>
                       )}
                       {r && (
@@ -3470,7 +3941,14 @@ export function Workspace() {
                                 ref={video}
                                 playsInline
                                 autoPlay
-                                controlsList={document.fullscreenEnabled && connected && !edit && !replay ? "nofullscreen" : undefined}
+                                controlsList={
+                                  document.fullscreenEnabled &&
+                                  connected &&
+                                  !edit &&
+                                  !replay
+                                    ? "nofullscreen"
+                                    : undefined
+                                }
                                 controls={!replay}
                                 muted={host || !!edit}
                               />
@@ -3483,7 +3961,8 @@ export function Workspace() {
                                   emit={ink}
                                   listen={listen}
                                   locked={
-                                    host || !drawingMenu ||
+                                    host ||
+                                    !drawingMenu ||
                                     !(
                                       primary?.drawingEnabled ??
                                       live?.drawingEnabled
@@ -3587,16 +4066,34 @@ export function Workspace() {
                                     </>
                                   )}
                                   {document.fullscreenEnabled && (
-                                    <button onClick={() => {
-                                      const stage = video.current?.parentElement;
-                                      if (stage) void stage.requestFullscreen().catch(() => say("전체 화면을 열 수 없어요."));
-                                    }}>댓글·그림 전체 화면</button>
+                                    <button
+                                      onClick={() => {
+                                        const stage =
+                                          video.current?.parentElement;
+                                        if (stage)
+                                          void stage
+                                            .requestFullscreen()
+                                            .catch(() =>
+                                              say("전체 화면을 열 수 없어요."),
+                                            );
+                                      }}
+                                    >
+                                      댓글·그림 전체 화면
+                                    </button>
                                   )}
                                   {host && source && video.current && (
-                                    <HostMonitor key={streamId} video={video.current} stream={source.stream} />
+                                    <HostMonitor
+                                      key={streamId}
+                                      video={video.current}
+                                      stream={source.stream}
+                                    />
                                   )}
                                   {host && primary?.drawingEnabled && (
-                                    <button onClick={() => ink({clear:true})}>그림 전체 지우기</button>
+                                    <button
+                                      onClick={() => ink({ clear: true })}
+                                    >
+                                      그림 전체 지우기
+                                    </button>
                                   )}
                                   <button
                                     aria-pressed={floatOn}
@@ -3609,8 +4106,17 @@ export function Workspace() {
                                   </button>
                                 </>
                               )}
-                              {import.meta.env.VITE_DIRECT && connected && video.current && <DirectTools key={streamId} host={!!source} video={video.current}/>}
-                              {!import.meta.env.VITE_DIRECT && connected &&
+                              {import.meta.env.VITE_DIRECT &&
+                                connected &&
+                                video.current && (
+                                  <DirectTools
+                                    key={streamId}
+                                    host={!!source}
+                                    video={video.current}
+                                  />
+                                )}
+                              {!import.meta.env.VITE_DIRECT &&
+                                connected &&
                                 !edit &&
                                 live?.state === "live" &&
                                 (replay && video.current ? (
@@ -3625,7 +4131,8 @@ export function Workspace() {
                                 ) : (
                                   btn("다시보기", async () => setReplay(true))
                                 ))}
-                              {!import.meta.env.VITE_DIRECT && !edit &&
+                              {!import.meta.env.VITE_DIRECT &&
+                                !edit &&
                                 btn("클립 만들기", async () => {
                                   const requestId = ++editRequest.current;
                                   const snapshot = await api(53, L, undefined, {
@@ -4146,13 +4653,77 @@ export function Workspace() {
                         </>
                       )}
                     </div>
+                    {r && !l && (
+                      <aside className="memberPane">
+                        <header>
+                          멤버
+                          <button
+                            hidden={!owner}
+                            aria-label="친구 초대"
+                            onClick={() => setPanel("초대")}
+                          >
+                            <img
+                              src="/design/IconPlus-18.svg"
+                              width="16"
+                              alt=""
+                            />
+                          </button>
+                        </header>
+                        {[true, false].map((online) => {
+                          const group = members.filter(
+                            (m) =>
+                              Boolean(m.user.userId === uid || m.online) === online,
+                          );
+                          return (
+                            <div key={String(online)} hidden={!group.length}>
+                              <small>
+                                {online ? "온라인" : "오프라인"} {group.length}
+                              </small>
+                              {group.map((m) => (
+                                <button
+                                  key={m.user.userId}
+                                  onClick={() => detail(m.user)}
+                                >
+                                  <Face x={m.user} />
+                                  <span>
+                                    {m.user.name}
+                                    <small className={online ? "online" : ""}>
+                                      {online ? "접속 중" : "오프라인"}
+                                    </small>
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          );
+                        })}
+                      </aside>
+                    )}
                     <div className="chatwire">
                       <h3>채팅</h3>
                       <ChatTools
+                        deleted={deletedFiles}
+                        removeFile={removeFile}
+                        locate={(m) =>
+                          setChat((old) =>
+                            old.some((x) => x.messageId === m.messageId)
+                              ? old
+                              : [...old, m].sort((a, b) => a.seq - b.seq),
+                          )
+                        }
                         id={c}
                         room={r}
                         me={me!}
-                        rename={setMe}
+                        rename={(next) => {
+                          setMe(next);
+                          setMembers((old) =>
+                            old.map((m) =>
+                              m.user.userId === uid
+                                ? { ...m, user: next.user }
+                                : m,
+                            ),
+                          );
+                          say(next.user.name + " 님으로 닉네임을 변경했어요.");
+                        }}
                         key={c}
                         members={r ? members : [me!, { user: room.peer }]}
                         open={(x) => visit(x)}
@@ -4167,59 +4738,86 @@ export function Workspace() {
                           )
                         }
                       />
-                      <div className="history" ref={historyBox}>
-                        {chat.map((m) => (
-                          <div
-                            key={m.messageId}
-                            id={m.messageId}
-                            className={
-                              m.author.userId === uid ? "msg mine" : "msg"
-                            }
-                          >
-                            {m.author.userId !== uid && (
-                              <>
-                                <Face x={m.author} />
-                                {userButton(m.author)}
-                              </>
-                            )}
-                            <span>
-                              {m.fileId ? (
-                                <Download msg={m} fail={fail} />
-                              ) : (
-                                m.text
+                      <div
+                        className="history"
+                        ref={historyBox}
+                        aria-label="대화 내역"
+                      >
+                        {chat.map((m, i) => (
+                          <Fragment key={m.messageId}>
+                            {m.createdAt &&
+                              (!i ||
+                                new Date(
+                                  chat[i - 1].createdAt,
+                                ).toDateString() !==
+                                  new Date(m.createdAt).toDateString()) && (
+                                <div className="dayDivider">
+                                  <time>
+                                    {new Date(m.createdAt).toLocaleDateString(
+                                      "ko-KR",
+                                      { dateStyle: "long" },
+                                    )}
+                                  </time>
+                                </div>
                               )}
-                            </span>
-                            {m.createdAt && (
-                              <time dateTime={m.createdAt}>
-                                {new Date(m.createdAt).toLocaleTimeString(
-                                  "ko-KR",
-                                  {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                    hour12: false,
-                                  },
+                            <div
+                              key={m.messageId}
+                              id={m.messageId}
+                              className={
+                                m.author.userId === uid ? "msg mine" : "msg"
+                              }
+                            >
+                              {m.author.userId !== uid && (
+                                <>
+                                  <Face x={m.author} />
+                                  {userButton(m.author)}
+                                </>
+                              )}
+                              <span>
+                                {m.fileId ? (
+                                  <Download msg={m} fail={fail} />
+                                ) : (
+                                  m.text
                                 )}
-                              </time>
-                            )}
-                            {m.author.userId === uid &&
-                              (r ? members.map((a) => a.user) : [room.peer])
-                                .filter(
-                                  (u) =>
-                                    u &&
-                                    reads[u.userId] >= m.seq &&
-                                    (chat.find(
-                                      (n) =>
-                                        n.seq > m.seq &&
-                                        n.author.userId === uid,
-                                    )?.seq ?? Infinity) > reads[u.userId],
-                                )
-                                .map((u) => (
-                                  <small key={u.userId}>
-                                    {u.name}님이 읽었습니다
-                                  </small>
-                                ))}
-                            {m.clipId && btn("클립 열기", () => open(m))}
-                          </div>
+                              </span>
+                              {m.createdAt && (
+                                <time dateTime={m.createdAt}>
+                                  {new Date(m.createdAt).toLocaleTimeString(
+                                    "ko-KR",
+                                    {
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                      hour12: false,
+                                    },
+                                  )}
+                                </time>
+                              )}
+                              {m.author.userId === uid &&
+                                (r ? members.map((a) => a.user) : [room.peer])
+                                  .filter(
+                                    (u) =>
+                                      u &&
+                                      u.userId !== uid &&
+                                      reads[u.userId] >= m.seq &&
+                                      (chat.find(
+                                        (n) =>
+                                          n.seq > m.seq &&
+                                          n.author.userId === uid,
+                                      )?.seq ?? Infinity) > reads[u.userId],
+                                  )
+                                  .map((u) => (
+                                    <small key={u.userId}>
+                                      <img
+                                        width="14"
+                                        src="/design/IconCheck-51.svg"
+                                        alt=""
+                                      />{" "}
+                                      {u.name} 읽음
+                                    </small>
+                                  ))}
+                              {m.clipId && btn("클립 열기", () => open(m))}
+                            </div>
+                          </Fragment>
                         ))}
                       </div>
                       {panel === "보내기" && (
@@ -4261,9 +4859,21 @@ export function Workspace() {
                             )
                           }
                         >
-                          <Icon name="plus" />
+                          <img
+                            width="20"
+                            src="/design/IconPlus1-52.svg"
+                            alt=""
+                          />
                         </button>
                         {form("전송", ["text|메시지 보내기"], async (b) => {
+                          if (
+                            ["/닉네임", "랜덤 닉네임", "/랜덤"].includes(
+                              String(b.text).trim(),
+                            )
+                          ) {
+                            setPanel("랜덤 닉네임");
+                            return;
+                          }
                           const clientEventId = crypto.randomUUID();
                           const socket = wire.current;
                           if (await socket?.message(b.text, clientEventId))

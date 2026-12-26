@@ -436,6 +436,12 @@ async def api(req):
     elif op==67:
         item=await rpc(token,67,p)
         result=dict(clip=item,playbackUrl=opaque(dict(userId=u,clipId=item['id'],roomId=p.get('roomId')) )+'/video.mp4')
+    elif op==113:
+        # The identity comes from the bearer token, never the client payload.
+        removed=await remote('/rest/v1/rpc/plyt_remove_attachment',payload={
+            'sender':u,'conversation':p['conversationId'],'attachment':p['fileId']})
+        await discard(removed['objectKey'])
+        result={'done':True}
     elif op==31:
         await rpc(token,31,p)
         key=(await worker('resolve',userId=u,roomId=p['conversationId'],fileId=p['fileId']))['objectKey']

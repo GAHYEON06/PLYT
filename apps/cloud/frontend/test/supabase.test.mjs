@@ -6,6 +6,7 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
   const original = globalThis.fetch;
   const server = await createServer({
     configFile: false,
+    cacheDir: "node_modules/.vite-supabase-test",
     envDir: false,
     server: { middlewareMode: true, hmr: false },
     appType: "custom",
@@ -23,7 +24,7 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
   let following = false;
   const user = { id: "me", user_metadata: { plyt_name: "Tester" } };
   try {
-    globalThis.location = { origin: "http://localhost:5173" };
+    globalThis.location = { origin: "http://localhost:3000" };
     globalThis.fetch = async (input, init) => {
       const url = String(input);
       if (url.includes("/auth/v1/signup")) return Response.json(user);
@@ -79,6 +80,16 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
       throw Error("unexpected RPC " + op);
     };
     const { request } = await server.ssrLoadModule("/src/v12.ts");
+    for (const provider of ["google", "kakao"]) {
+      const { authorizationUrl } = await request(3, {
+        provider,
+        intent: "login",
+      });
+      assert.equal(
+        new URL(authorizationUrl).searchParams.get("redirect_to"),
+        "http://localhost:3000",
+      );
+    }
     const credentials = {
       email: "test@example.org",
       password: "mock-only",

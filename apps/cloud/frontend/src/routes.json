@@ -1,4 +1,5 @@
 {
+ "113": ["DELETE","/conversations/{conversationId}/files/{fileId}",false,"200"],
  "1": [
   "POST",
   "/auth/register",

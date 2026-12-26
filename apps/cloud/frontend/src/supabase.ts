@@ -19,6 +19,8 @@ export function makeAdapter(
   redirect?: string,
   gateway?: (op: number, data: Data) => Promise<any>,
 ) {
+  // ONLINE.md registers the bare localhost origin. Workspace handles both / and /v1.
+  const webReturn = origin === "http://localhost:3000" ? origin : origin + "/v1";
   async function rpc(op: number, p: Data = {}): Promise<any> {
     const { data, error } = await db!.rpc("plyt_api", { op, p });
     if (error)
@@ -252,7 +254,7 @@ export function makeAdapter(
       const { data, error } = await auth.signInWithOAuth({
         provider: params.provider,
         options: {
-          redirectTo: redirect ?? origin + "/v1",
+          redirectTo: redirect ?? webReturn,
           skipBrowserRedirect: true,
         },
       });
@@ -277,7 +279,7 @@ export function makeAdapter(
           ? await auth.signUp({
               ...credentials,
               options: {
-                emailRedirectTo: origin + "/v1",
+                emailRedirectTo: webReturn,
                 data: {},
               },
             })
@@ -294,7 +296,7 @@ export function makeAdapter(
     if (op === 3 && params.intent === "link") {
       const { data, error } = await auth.linkIdentity({
         provider: params.provider,
-        options: { redirectTo: origin + "/v1", skipBrowserRedirect: true },
+        options: { redirectTo: webReturn, skipBrowserRedirect: true },
       });
       if (error) throw error;
       return { authorizationUrl: data.url };
@@ -310,7 +312,7 @@ export function makeAdapter(
       if (res.error) throw res.error;
       return { authorizationUrl: origin + "/v1" };
     }
-    if (op === 110 || op === 111 || op === 112) return bridge(op, body ?? {});
+    if (op === 110 || op === 111 || op === 112 || op === 113) return bridge(op, body ?? {});
     if (body instanceof FormData) {
       if (op === 32) body.set("conversationId", params.conversationId);
       const item = await bridge(op, body);
@@ -589,6 +591,16 @@ export const { cloudRequest, cloudUpdates } = makeAdapter(
   "",
 );
 
+export async function requestReset(email:string) {
+  if (!db) throw Error("현재 서버에서는 비밀번호 재설정을 지원하지 않아요.");
+  const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/v1?recovery=1"});
+  if(error) throw error;
+}
+export async function changePassword(password:string) {
+  if(!db) throw Error("로그인이 필요해요.");
+  const {error}=await db.auth.updateUser({password});
+  if(error) throw error;
+}
 export async function liveToken() {
   const token = (await db!.auth.getSession()).data.session?.access_token;
   if (!token) throw Error("LOGIN_REQUIRED");

@@ -1,3 +1,6 @@
+import { promptAction } from "./Dialog";
+import { Fragment } from "react";
+import { cloud } from "./supabase";
 import { nickname } from "./discovery";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Face, Icon } from "./Wire";
@@ -53,6 +56,9 @@ export function Cards({
         <div className="tile" key={x.clipId}>
           <button aria-label={x.title} onClick={() => open(x)}>
             <div className="coverwire">
+              {x.thumbnailUrl && (
+                <img className="blurCover" src={x.thumbnailUrl} alt="" />
+              )}
               {x.thumbnailUrl && <img src={x.thumbnailUrl} alt="" />}
               <Icon name="play" />
               <time>
@@ -65,7 +71,17 @@ export function Cards({
           <small>
             {x.author.name}
             <span>
-              <Icon name="eye" /> {x.viewCount ?? "—"} <Icon name="heart" />{" "}
+              <img
+                className="clipMetric"
+                src="/design/IconEye-21.svg"
+                alt="조회"
+              />{" "}
+              {x.viewCount ?? "—"}{" "}
+              <img
+                className="clipMetric"
+                src="/design/IconHeart-22.svg"
+                alt="좋아요"
+              />{" "}
               {x.likeCount}
             </span>
           </small>
@@ -126,6 +142,9 @@ export function NavIcon({ n }: { n: string }) {
   );
 }
 export function ChatTools({
+  removeFile,
+  deleted,
+  locate,
   id,
   room,
   members,
@@ -137,6 +156,9 @@ export function ChatTools({
   setPanel,
   me,
 }: {
+  removeFile: (file: string) => void;
+  deleted: ReadonlySet<string>;
+  locate: Action;
   id: string;
   room?: string;
   members: Data[];
@@ -156,17 +178,40 @@ export function ChatTools({
     [nick, suggest] = useState(""),
     [loading, wait] = useState(false);
   const seq = useRef(0);
+  const [searching, pending] = useState(false);
+  useEffect(() => {
+    if (panel === "랜덤 닉네임") suggest(nickname());
+  }, [panel]);
+  function jumpTo(m: Data) {
+    locate(m);
+    close();
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const el = document.getElementById(m.messageId);
+        if (!el) {
+          fail(Error("메시지를 찾을 수 없어요."));
+          return;
+        }
+        el.scrollIntoView({ block: "center" });
+        el.animate(
+          [{ background: "#ffff6533" }, { background: "transparent" }],
+          { duration: 1800 },
+        );
+      }),
+    );
+  }
   const close = () => setPanel("");
   const files = panel === "파일 모아보기";
   const search = async (next = "") => {
     const n = ++seq.current;
+    pending(true);
     try {
       const a =
         panel === "내 클립"
           ? await api(58, {}, undefined, next ? { cursor: next } : {})
           : await api(31, { conversationId: id }, undefined, {
               search: term,
-              author,
+              ...(author ? { author } : {}),
               files: files || filter === "파일" ? "1" : "0",
               ...(next ? { cursor: next } : {}),
             });
@@ -181,7 +226,9 @@ export function ChatTools({
         more(a.nextCursor);
       }
     } catch (e) {
-      fail(e as Data);
+      if (seq.current === n) fail(e as Data);
+    } finally {
+      if (seq.current === n) pending(false);
     }
   };
   useEffect(() => {
@@ -200,19 +247,51 @@ export function ChatTools({
     change(files ? "사진 · 영상" : "메시지 내용");
   }, [panel]);
   function pick() {
-    suggest(nickname());
+    let next = nickname();
+    while (next === nick) next = nickname();
+    suggest(next);
     setPanel("랜덤 닉네임");
   }
   async function upload(f: File) {
     if (loading) return;
     wait(true);
     try {
-      if (!f.size || f.size > 2000000)
-        throw Error("파일은 2MB까지 보낼 수 있어요.");
+      if (!f.size || f.size > 2000000) {
+        await promptAction(
+          "파일이 너무 커요",
+          "파일은 2MB까지 보낼 수 있어요.",
+        );
+        return;
+      }
+      if (
+        !/\.(pdf|docx|pptx|xlsx|csv|txt|jpe?g|webp|png|mp4|webm)$/i.test(f.name)
+      ) {
+        await promptAction(
+          "보낼 수 없는 파일이에요",
+          "지원하는 파일 형식인지 확인해 주세요.",
+        );
+        return;
+      }
       const data = new FormData();
       data.append("file", f);
       data.append("clientEventId", crypto.randomUUID());
-      newMessage(await api(32, { conversationId: id }, data));
+      const key = crypto.randomUUID();
+      for (;;) {
+        try {
+          newMessage(await api(32, { conversationId: id }, data, {}, key));
+          break;
+        } catch (e) {
+          if (!(e instanceof TypeError)) throw e;
+          if (
+            !(await promptAction(
+              "파일을 보내지 못했어요",
+              "인터넷 연결을 확인해 주세요.",
+              "다시 시도",
+            ))
+          )
+            return;
+        }
+      }
       close();
     } catch (e) {
       fail(e as Data);
@@ -225,7 +304,13 @@ export function ChatTools({
       <div className="attachmenu">
         {["사진 · 영상", "파일"].map((x, i) => (
           <label key={x}>
-            {i ? <NavIcon n="파일" /> : <Icon name="play" />}
+            <img
+              width="20"
+              alt=""
+              src={
+                i ? "/design/IconPaperclip-65.svg" : "/design/IconImage1-64.svg"
+              }
+            />
             {x}
             <input
               hidden
@@ -246,14 +331,14 @@ export function ChatTools({
         ))}
         {room && (
           <button onClick={() => setPanel("내 클립")}>
-            <Icon name="play" />내 클립
+            <img width="20" src="/design/IconFilm-66.svg" alt="" />내 클립
           </button>
         )}
         <button onClick={pick}>
-          <NavIcon n="프로필" />
+          <img width="20" src="/design/IconShuffle-67.svg" alt="" />
           랜덤 닉네임
         </button>
-        <small>{loading ? "전송 중…" : "최대 2MB"}</small>
+        {loading && <small>전송 중…</small>}
       </div>
     );
   if (panel === "랜덤 닉네임")
@@ -262,16 +347,31 @@ export function ChatTools({
         <button className="exitWire" aria-label="창 닫기" onClick={close}>
           ×
         </button>
-        <b>플리트 봇</b>
-        <p>새 프로필 닉네임으로 어때요?</p>
+        <b>
+          <i>
+            <img width="28" src="/design/Group12-68.svg" alt="" />
+          </i>
+          플리트 봇
+        </b>
+        <p>이런 닉네임은 어때요?</p>
         <h2>{nick}</h2>
         <button
           className="accent"
           onClick={async () => {
             try {
+              if (
+                !nick ||
+                !(await promptAction(
+                  "닉네임을 바꿀까요?",
+                  nick + " 로 바뀌어요.",
+                  "바꾸기",
+                ))
+              )
+                return;
               if (!(await api(82, {}, { name: nick })).available)
                 throw Error("다른 닉네임을 입력해 주세요.");
               rename(await api(80, {}, { name: nick }));
+
               close();
             } catch (e) {
               fail(e as Data);
@@ -280,7 +380,7 @@ export function ChatTools({
         >
           이걸로 바꾸기
         </button>{" "}
-        <button onClick={pick}>다시 뽑기</button>
+        <button onClick={pick}>다시 돌리기</button>
         <small>{me.user.name}님의 모든 대화방에 적용돼요.</small>
       </div>
     );
@@ -313,85 +413,150 @@ export function ChatTools({
     m.fileId && /\.(png|jpe?g|webp|webm|mp4)$/i.test(m.text);
   const filtered = items.filter(
     (m) =>
-      !files ||
-      (filter === "클립"
-        ? m.clipId
-        : filter === "링크"
-          ? !m.fileId && !m.clipId
-          : filter === "파일"
-            ? m.fileId && !media(m)
-            : media(m)),
+      !deleted.has(m.fileId) &&
+      (!files
+        ? filter !== "파일" || !!m.fileId
+        : filter === "클립"
+          ? m.clipId
+          : filter === "링크"
+            ? !m.fileId && !m.clipId && /https?:\/\//i.test(m.text)
+            : filter === "파일"
+              ? m.fileId && !media(m)
+              : media(m)),
   );
   return (
     <div className={files ? "chatDrawer galleryPane" : "chatDrawer"}>
-      <button className="exitWire" onClick={close}>
-        ×
+      <button className="exitWire" aria-label="서랍 닫기" onClick={close}>
+        <img width="18" src="/design/IconX-62.svg" alt="" />
       </button>
-      <h2>{panel}</h2>
-      <input
-        placeholder="검색어 입력"
-        maxLength={100}
-        value={term}
-        onChange={(e) => query(e.target.value)}
-      />
+      <h2>{files ? "대화방 서랍" : "대화 검색"}</h2>
+      {!files && (
+        <input
+          className="messageSearch"
+          autoFocus
+          placeholder="검색어 입력"
+          maxLength={100}
+          value={term}
+          onChange={(e) => query(e.target.value)}
+        />
+      )}
       <nav>
         {(files
           ? ["사진 · 영상", "파일", "링크", "클립"]
           : ["메시지 내용", "파일"]
         ).map((t) => (
-          <button key={t} aria-pressed={t === filter} onClick={() => change(t)}>
+          <button key={t} aria-pressed={filter === t} onClick={() => change(t)}>
             {t}
           </button>
         ))}
       </nav>
-      <small>보낸 사람</small>
-      <select
-        aria-label="보낸 사람"
-        value={author}
-        onChange={(e) => by(e.target.value)}
-      >
-        <option value="">전체</option>
-        {members.map((m) => (
-          <option key={m.user.userId} value={m.user.userId}>
-            {m.user.name}
-          </option>
-        ))}
-      </select>
-      {!filtered.length && <p>표시할 항목이 없어요.</p>}
-      {filtered.map((m) => (
-        <div className="resultItem" key={m.messageId}>
-          <small>
-            {m.author.name} · {new Date(m.createdAt).toLocaleString("ko-KR")}
-          </small>
-          {m.fileId ? (
-            <>
-              <Download msg={m} fail={fail} />
-              {media(m) && <MediaPreview msg={m} fail={fail} />}
-            </>
-          ) : m.clipId ? (
-            <button onClick={() => open(m)}>클립 보기</button>
-          ) : (
-            <button
-              onClick={() => {
-                const item = document.getElementById(m.messageId);
-                if (!item) {
-                  fail(Error("이전 대화는 검색 결과에서 확인해 주세요."));
-                  return;
-                }
-                close();
-                item.scrollIntoView({ block: "center" });
-                item.animate(
-                  [{ background: "#ffff6533" }, { background: "transparent" }],
-                  { duration: 1800 },
-                );
-              }}
-            >
-              {m.text}
+      {!files && (
+        <>
+          <small>보낸 사람</small>
+          <nav aria-label="보낸 사람">
+            <button aria-pressed={!author} onClick={() => by("")}>
+              전체
             </button>
-          )}
-        </div>
-      ))}
-      {cursor && <button onClick={() => search(cursor)}>더 보기</button>}
+            {members.map(({ user }) => (
+              <button
+                key={user.userId}
+                aria-pressed={author === user.userId}
+                onClick={() => by(user.userId)}
+              >
+                {user.name}
+              </button>
+            ))}
+          </nav>
+          <small>결과 {filtered.length}개</small>
+        </>
+      )}
+      {searching ? (
+        <p>불러오는 중…</p>
+      ) : (
+        !filtered.length &&
+        !cursor && (
+          <p>{files ? "표시할 항목이 없어요." : "검색 결과가 없어요."}</p>
+        )
+      )}
+      {filtered.map((m, i) => {
+        const date = new Date(m.createdAt).toLocaleDateString("ko-KR");
+        const link = m.text?.match(/https?:\/\/[^\s]+/i)?.[0];
+        const index = term
+          ? m.text?.toLowerCase().indexOf(term.toLowerCase())
+          : -1;
+        return (
+          <Fragment key={m.messageId}>
+            {files &&
+              (!i ||
+                date !==
+                  new Date(filtered[i - 1].createdAt).toLocaleDateString(
+                    "ko-KR",
+                  )) && <small>{date}</small>}
+            <div className="resultItem">
+              <small className="resultMeta">
+                {!files && <Face x={m.author} />}
+                {m.author.name}
+                <time>{date}</time>
+              </small>
+              {!files ? (
+                <button onClick={() => jumpTo(m)}>
+                  {index >= 0 ? (
+                    <>
+                      {m.text.slice(0, index)}
+                      <mark>{m.text.slice(index, index + term.length)}</mark>
+                      {m.text.slice(index + term.length)}
+                    </>
+                  ) : (
+                    m.text || "클립"
+                  )}
+                </button>
+              ) : m.fileId ? (
+                <>
+                  {media(m) && <MediaPreview msg={m} fail={fail} />}
+                  <Download msg={m} fail={fail} />
+                  {cloud && m.author.userId === me.user.userId && (
+                    <button
+                      className="deleteAttachment"
+                      onClick={async () => {
+                        if (
+                          !(await promptAction(
+                            "파일을 삭제할까요?",
+                            "삭제한 파일은 되돌릴 수 없어요.",
+                            "삭제하기",
+                          ))
+                        )
+                          return;
+                        try {
+                          await api(113, m, {
+                            conversationId: id,
+                            fileId: m.fileId,
+                          });
+                          removeFile(m.fileId);
+                        } catch (e) {
+                          fail(e as Data);
+                        }
+                      }}
+                    >
+                      삭제
+                    </button>
+                  )}
+                </>
+              ) : m.clipId ? (
+                <button onClick={() => open(m)}>클립 보기</button>
+              ) : (
+                <a href={link} target="_blank" rel="noreferrer">
+                  {link}
+                </a>
+              )}
+            </div>
+          </Fragment>
+        );
+      })}
+      {cursor && (
+        <button disabled={searching} onClick={() => search(cursor)}>
+          더 보기
+        </button>
+      )}
     </div>
   );
 }
@@ -416,7 +581,9 @@ export function Download({ msg, fail }: { msg: Data; fail: Action }) {
         }
       }}
     >
-      ↓ {msg.text} · {Math.ceil(msg.size / 1000)} KB
+      <img width="18" src="/design/IconFileText1-69.svg" alt="다운로드" />{" "}
+      {msg.text}
+      {Number.isFinite(msg.size) && " · " + Math.ceil(msg.size / 1000) + " KB"}
     </button>
   );
 }
@@ -522,6 +689,7 @@ export function EffectSettings({ fail }: { fail: Action }) {
 function MediaPreview({ msg, fail }: { msg: Data; fail: Action }) {
   const [url, show] = useState("");
   const [loading, wait] = useState(false);
+  const [expanded, expand] = useState(false);
   const video = /\.(webm|mp4)$/i.test(msg.text);
   useEffect(
     () => () => {
@@ -533,15 +701,36 @@ function MediaPreview({ msg, fail }: { msg: Data; fail: Action }) {
     return video ? (
       <video controls src={url} />
     ) : (
-      <img src={url} alt={msg.text} />
+      <>
+        <button className="previewAttachment" onClick={() => expand(true)}>
+          <img src={url} alt={msg.text} />
+        </button>
+        {expanded && (
+          <Sheet title={msg.text} close={() => expand(false)}>
+            <img
+              style={{
+                maxHeight: "72vh",
+                maxWidth: "100%",
+                aspectRatio: "auto",
+                objectFit: "contain",
+              }}
+              src={url}
+              alt={msg.text}
+            />
+          </Sheet>
+        )}
+      </>
     );
   return (
     <button
+      className="previewAttachment"
+      aria-label={msg.text + " 미리보기"}
       disabled={loading}
       onClick={async () => {
         wait(true);
         try {
           const d = await api(31, msg, undefined, { fileId: msg.fileId });
+          if (!video) expand(true);
           const ext = msg.text.split(".").pop().toLowerCase();
           const type =
             (video ? "video/" : "image/") + (ext === "jpg" ? "jpeg" : ext);
@@ -560,7 +749,11 @@ function MediaPreview({ msg, fail }: { msg: Data; fail: Action }) {
         }
       }}
     >
-      미리보기
+      {loading ? (
+        "여는 중…"
+      ) : (
+        <img src="/design/IconImage-63.svg" alt="" width="22" />
+      )}
     </button>
   );
 }
