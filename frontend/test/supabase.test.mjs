@@ -19,6 +19,8 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
     },
   });
   let profile, sent;
+  const friendId = crypto.randomUUID();
+  let following = false;
   const user = { id: "me", user_metadata: { plyt_name: "Tester" } };
   try {
     globalThis.location = { origin: "http://localhost:5173" };
@@ -36,6 +38,13 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
       if (url.includes("/auth/v1/user")) return Response.json(user);
       assert.equal(url, "https://example.supabase.co/rest/v1/rpc/plyt_api");
       const { op, p } = JSON.parse(init.body);
+      if (op === 72 || op === 78) {
+        assert.equal(p.userId, friendId);
+        if (op === 78)
+          return Response.json({ userId: friendId, name: "Friend", following });
+        following = p.following;
+        return Response.json({ done: true });
+      }
       if (op === 7)
         return profile
           ? Response.json(profile)
@@ -79,6 +88,10 @@ test("Supabase Auth, profile bootstrap, rooms and chat use the v1.3 RPC", async 
       (await request(80, {}, { name: "Tester" })).user.name,
       "Tester",
     );
+    const target = { userId: friendId };
+    assert.equal((await request(78, target)).user.userId, friendId);
+    await request(72, target, { following: true });
+    assert.equal((await request(78, target)).following, true);
     const { room } = await request(14, {}, { title: "방" });
     assert.equal(room.conversationId, "room");
     assert.equal(
