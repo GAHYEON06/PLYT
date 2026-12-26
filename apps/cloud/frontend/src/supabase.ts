@@ -312,7 +312,12 @@ export function makeAdapter(
       if (res.error) throw res.error;
       return { authorizationUrl: origin + "/v1" };
     }
-    if (op === 110 || op === 111 || op === 112 || op === 113) return bridge(op, body ?? {});
+    if (op === 113)
+      return bridge(op, {
+        conversationId: params.conversationId ?? body?.conversationId,
+        fileId: params.fileId ?? body?.fileId,
+      });
+    if (op === 110 || op === 111 || op === 112) return bridge(op, body ?? {});
     if (body instanceof FormData) {
       if (op === 32) body.set("conversationId", params.conversationId);
       const item = await bridge(op, body);
