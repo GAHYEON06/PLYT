@@ -9,6 +9,7 @@ import flagIcon from "./plyt-icons/22236-Flag.svg";
 import dmIcon from "./plyt-icons/22236-MessageCircle1.svg";
 import { ranked, mergeReads, type Prefs } from "./discovery";
 import { DesktopPanel } from "./DesktopPanel";
+import { AddFriend, friendTarget } from "./AddFriend";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { cloud, cloudRequest } from "./supabase";
 import { request as api, realtime, rtc, type Data } from "./v12";
@@ -312,6 +313,7 @@ export function Workspace() {
   const [profileClips, showClips] = useState<Data[]>([]);
   const [renameClip, renameTarget] = useState<Data>();
   const [friendInvite, inviteFriend] = useState("");
+  const [friendInput, addFriend] = useState<string>();
   const [reportUser, report] = useState<Data>();
   const [missionMark, markMission] = useState("");
   const [authorCard, toggleAuthor] = useState(false);
@@ -944,18 +946,26 @@ export function Workspace() {
       previewInvite({ ...preview, token });
       fragment.delete("invite");
     }
-    if (
-      fragment.has("friend") &&
-      (await ask(
-        "초대자의 프로필을 볼까요? 초대 후 가입한 경우 초대자를 팔로우합니다.",
-      ))
-    ) {
-      const z = await api(77, {}, { token: fragment.get("friend") });
-      if (z.inviterId) setProfile(await api(78, { userId: z.inviterId }));
-      else say("초대한 친구를 팔로우했어요.");
+    if (fragment.has("friend")) {
+      addFriend(
+        location.origin +
+          "/#friend=" +
+          encodeURIComponent(fragment.get("friend")!),
+      );
       fragment.delete("friend");
     }
   }
+  useEffect(() => {
+    const handleFriendLink = () => {
+      const token = new URLSearchParams(location.hash.slice(1)).get("friend");
+      if (!token) return;
+      if (uid) addFriend(location.href);
+      else fragment.set("friend", token);
+      history.replaceState(null, "", "/v1");
+    };
+    window.addEventListener("hashchange", handleFriendLink);
+    return () => window.removeEventListener("hashchange", handleFriendLink);
+  }, [uid]);
   useEffect(() => {
     history.replaceState(null, "", "/v1");
     run(async () => {
@@ -1559,6 +1569,12 @@ export function Workspace() {
             </button>
             <div className="searchwire">
               {form("검색", ["q|클립, 친구 검색"], async ({ q }) => {
+                if (friendTarget(q) || q.includes("#friend=")) {
+                  addFriend(q.trim());
+                  showQuery(false);
+                  searchResults([]);
+                  return;
+                }
                 const [friends, clips] = await Promise.all(
                   ["friends", "clips"].map((type) =>
                     api(84, {}, undefined, { type, q }),
@@ -2063,9 +2079,25 @@ export function Workspace() {
           </form>
         </Sheet>
       )}
+      {uid && friendInput !== undefined && (
+        <AddFriend
+          key={friendInput}
+          initial={friendInput}
+          uid={uid}
+          close={() => addFriend(undefined)}
+          refresh={() => run(() => refresh())}
+          viewProfile={(user) => {
+            addFriend(undefined);
+            detail(user);
+          }}
+        />
+      )}
       {friendInvite && (
         <Sheet title="PLYT로 친구 초대" close={() => inviteFriend("")}>
-          <p>링크를 공유해 친구를 초대해 보세요.</p>
+          <p>
+            상대방이 링크를 수락하면 나를 팔로우해요. 서로 팔로우하면 친구가
+            돼요.
+          </p>
           <div className="friendInviteLink">
             <input
               readOnly
@@ -2080,6 +2112,14 @@ export function Workspace() {
           {btn("새 초대 링크 만들기", async () =>
             inviteFriend((await api(76)).url),
           )}
+          <button
+            onClick={() => {
+              inviteFriend("");
+              addFriend("");
+            }}
+          >
+            받은 링크나 ID로 추가
+          </button>
         </Sheet>
       )}
       {reportUser && (
@@ -2815,6 +2855,11 @@ export function Workspace() {
                           ? "클립 보관함"
                           : view}
                   </h2>
+                  {view === "친구" && (
+                    <button className="accent" onClick={() => addFriend("")}>
+                      친구 추가
+                    </button>
+                  )}
                   {view === "친구" &&
                     btn("친구 초대", async () =>
                       inviteFriend((await api(76)).url),
@@ -2839,7 +2884,7 @@ export function Workspace() {
                 <nav>
                   {(view === "최신" || view === "팔로잉"
                     ? ["최신", "팔로잉"]
-                    : view === "친구" || view === "DM"
+                    : view === "친구" || view === "DM" || view === "대화방"
                       ? ["친구", "DM", "대화방"]
                       : [view]
                   ).map((t) => (
@@ -2854,6 +2899,40 @@ export function Workspace() {
                   {btn("새로고침", () => refresh())}
                   <button onClick={() => jump("홈")}>닫기</button>
                 </nav>
+                {view === "친구" && (
+                  <div className="friendIdentity">
+                    <label htmlFor="my-friend-id">내 고유 ID</label>
+                    <input
+                      id="my-friend-id"
+                      readOnly
+                      value={uid}
+                      onFocus={(e) => e.target.select()}
+                    />
+                    {btn("ID 복사", async () => {
+                      await navigator.clipboard.writeText(uid);
+                      say("내 고유 ID를 복사했어요.");
+                    })}
+                    {["followers", "following"].map((direction) => (
+                      <span key={direction}>
+                        {btn(
+                          direction === "followers" ? "팔로워" : "팔로잉",
+                          async () => {
+                            const result = await api(74, {}, undefined, {
+                              direction,
+                            });
+                            showPeople(result.items);
+                            if (!result.items.length)
+                              say(
+                                direction === "followers"
+                                  ? "아직 팔로워가 없어요."
+                                  : "아직 팔로잉하는 사람이 없어요.",
+                              );
+                          },
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {view === "대화방" && (
                   <div className="mobileRoomSearch">
                     <input
