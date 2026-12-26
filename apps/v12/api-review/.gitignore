@@ -1,0 +1,39 @@
+# Build products
+build/
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/local.properties
+android/**/build/
+*.obj
+*.pdb
+*.ilk
+*.apk
+# Runtime database, private setup key, credentials
+data/
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+# Platform files
+.DS_Store
+Thumbs.db
+
+/web/
+qa-server/
+qa-state.json
+*.sqlite*
+owner-setup-key.txt
+
+__pycache__/
+.venv/
+
+# Windows local credentials, media runtime and exports
+*.dpapi
+*.pem
+*.pfx
+*.dump
+*.key
+*.log
+backend/v12/dist/

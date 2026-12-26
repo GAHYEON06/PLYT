@@ -1,0 +1,42 @@
+<!doctype html><title>PLYT Test Arcade 421</title> <button>Start</button
+><canvas width="640" height="360"></canvas>
+<script>
+  const ctx = document.querySelector("canvas").getContext("2d");
+  let px = 280,
+    x = 100,
+    y = 50,
+    vy = 3,
+    vx = 2,
+    score = 0;
+  onmousemove = (e) => (px = e.offsetX - 40);
+  document.querySelector("button").onclick = () => {
+    const ac = new AudioContext(),
+      tone = ac.createOscillator(),
+      gain = ac.createGain();
+    window.ac = ac;
+    window.tone = tone;
+    gain.gain.value = 0.15;
+    tone.connect(gain).connect(ac.destination);
+    tone.start();
+    setInterval(() => {
+      x += vx;
+      y += vy;
+      if (x < 4 || x > 635) vx = -vx;
+      if (y < 4) vy = 3;
+      if (y >= 338 && y <= 342 && x >= px && x <= px + 80) {
+        vy = -3;
+        score++;
+      }
+      if (y > 360) {
+        y = 4;
+        score = 0;
+      }
+      ctx.fillStyle = "#193144";
+      ctx.fillRect(0, 0, 640, 360);
+      ctx.fillStyle = "#94fbc3";
+      ctx.fillRect(px, 345, 80, 10);
+      ctx.fillRect(x, y, 8, 8);
+      ctx.fillText(score, 15, 18);
+    }, 33);
+  };
+</script>

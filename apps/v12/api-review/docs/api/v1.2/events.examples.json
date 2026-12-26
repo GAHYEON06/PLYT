@@ -1,0 +1,292 @@
+[
+  {
+    "clientEventId": "00000000-0000-4000-8000-000000001326",
+    "type": "session.auth",
+    "payload": {
+      "ticket": "opaque-example-value"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "session.ready",
+    "payload": {
+      "connectionId": "00000000-0000-4000-8000-000000001245",
+      "heartbeatSec": 25
+    }
+  },
+  {
+    "clientEventId": "00000000-0000-4000-8000-000000001326",
+    "type": "subscription.add",
+    "payload": {
+      "topic": "conversation",
+      "resourceId": "00000000-0000-4000-8000-000000001045"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "subscription.ready",
+    "payload": {
+      "topic": "conversation",
+      "resourceId": "00000000-0000-4000-8000-000000001045"
+    }
+  },
+  {
+    "clientEventId": "00000000-0000-4000-8000-000000001326",
+    "type": "subscription.remove",
+    "payload": {
+      "topic": "conversation",
+      "resourceId": "00000000-0000-4000-8000-000000001045"
+    }
+  },
+  {
+    "clientEventId": "00000000-0000-4000-8000-000000001326",
+    "type": "message.send",
+    "payload": {
+      "conversationId": "00000000-0000-4000-8000-000000001480",
+      "text": "좋은 경기!"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "message.created",
+    "payload": {
+      "messageId": "00000000-0000-4000-8000-000000000914",
+      "conversationId": "00000000-0000-4000-8000-000000001480",
+      "seq": 1,
+      "author": {
+        "userId": "00000000-0000-4000-8000-000000000620",
+        "name": "플레이어01",
+        "avatarUrl": "https://media.example.test/signed-resource"
+      },
+      "kind": "text",
+      "text": "좋은 경기!",
+      "createdAt": "2026-12-18T09:00:00Z"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "conversation.read",
+    "payload": {
+      "conversationId": "00000000-0000-4000-8000-000000001480",
+      "userId": "00000000-0000-4000-8000-000000000620",
+      "lastReadSeq": 1
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "notification.created",
+    "payload": {
+      "notificationId": "00000000-0000-4000-8000-000000001460",
+      "kind": "roomInvite",
+      "resourceId": "00000000-0000-4000-8000-000000001045",
+      "createdAt": "2026-12-18T09:00:00Z"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "presence.changed",
+    "payload": {
+      "userId": "00000000-0000-4000-8000-000000000620",
+      "online": true
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "room.member",
+    "payload": {
+      "roomId": "00000000-0000-4000-8000-000000000618",
+      "userId": "00000000-0000-4000-8000-000000000620",
+      "action": "join"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "room.deleted",
+    "payload": {
+      "roomId": "00000000-0000-4000-8000-000000000618",
+      "restoreUntil": "2026-12-25T09:00:00Z"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "live.changed",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "roomId": "00000000-0000-4000-8000-000000000618",
+      "publisher": {
+        "userId": "00000000-0000-4000-8000-000000000620",
+        "name": "플레이어01",
+        "avatarUrl": "https://media.example.test/signed-resource"
+      },
+      "state": "live",
+      "startedAt": "2026-12-18T09:00:00Z",
+      "viewerCount": 1,
+      "drawingEnabled": true
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "live.viewers",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "viewerCount": 1
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "mission.changed",
+    "payload": {
+      "missionId": "00000000-0000-4000-8000-000000000943",
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "author": {
+        "userId": "00000000-0000-4000-8000-000000000620",
+        "name": "플레이어01",
+        "avatarUrl": "https://media.example.test/signed-resource"
+      },
+      "text": "좋은 경기!",
+      "state": "pending",
+      "version": 1
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "effect.play",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "missionId": "00000000-0000-4000-8000-000000000943",
+      "result": "success",
+      "effect": "ink",
+      "expiresAt": "2026-12-18T09:05:00Z"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "cheer.created",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "cheerId": "00000000-0000-4000-8000-000000000692",
+      "sender": {
+        "userId": "00000000-0000-4000-8000-000000000620",
+        "name": "플레이어01",
+        "avatarUrl": "https://media.example.test/signed-resource"
+      },
+      "assetUrl": "https://media.example.test/signed-resource"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "drawing.settings",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "enabled": true,
+      "ttlSec": 30
+    }
+  },
+  {
+    "clientEventId": "00000000-0000-4000-8000-000000001326",
+    "type": "drawing.stroke",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "strokeId": "00000000-0000-4000-8000-000000000837",
+      "points": [
+        {
+          "x": 0.4,
+          "y": 0.4
+        }
+      ],
+      "color": "#52f4d0",
+      "width": 5
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "drawing.created",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "strokeId": "00000000-0000-4000-8000-000000000837",
+      "authorId": "00000000-0000-4000-8000-000000000832",
+      "points": [
+        {
+          "x": 0.4,
+          "y": 0.4
+        }
+      ],
+      "color": "#52f4d0",
+      "width": 5,
+      "expiresAt": "2026-12-18T09:00:30Z"
+    }
+  },
+  {
+    "clientEventId": "00000000-0000-4000-8000-000000001326",
+    "type": "drawing.remove",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "strokeId": "00000000-0000-4000-8000-000000000837"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "drawing.removed",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605",
+      "strokeId": "00000000-0000-4000-8000-000000000837"
+    }
+  },
+  {
+    "clientEventId": "00000000-0000-4000-8000-000000001326",
+    "type": "drawing.clear",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "drawing.cleared",
+    "payload": {
+      "liveId": "00000000-0000-4000-8000-000000000605"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "clip.job",
+    "payload": {
+      "jobId": "00000000-0000-4000-8000-000000000488",
+      "status": "queued"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "ack",
+    "payload": {
+      "clientEventId": "00000000-0000-4000-8000-000000001326"
+    }
+  },
+  {
+    "eventId": "00000000-0000-4000-8000-000000000719",
+    "createdAt": "2026-12-18T09:00:00Z",
+    "type": "error",
+    "payload": {
+      "code": "FORBIDDEN",
+      "message": "연결을 확인해 주세요."
+    }
+  }
+]

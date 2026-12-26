@@ -1,0 +1,8 @@
+*.xcodeproj/
+DerivedData/
+build/
+.DS_Store
+/AppIcon.png
+*.p12
+*.mobileprovision
+*.xcuserstate

@@ -1,0 +1,32 @@
+<section id="request"><h2>계정 및 관련 데이터 삭제 요청</h2>
+<p>앱 설치 없이 신청할 수 있습니다. 아래에서 웹에 로그인한 뒤 이 탭으로 돌아와 계정을 확인하세요. 기존 회원 탈퇴를 먼저 하면 로그인할 수 없습니다.</p>
+<a href="/v1" target="_blank" rel="noopener">PLYT 웹 로그인 ↗</a>
+<button type="button" id="check" class="cta">로그인 계정 확인</button>
+<form hidden id="send"><label><input required type="checkbox"> <b id="account"></b> 계정과 프로필, 파일, 클립, 메시지, 댓글 등 관련 데이터의 삭제를 요청합니다.</label><p><button class="cta">삭제 요청 접수하기</button></p></form>
+<p role="status" id="result"></p>
+운영팀이 본인 계정과 삭제 범위를 검토한 뒤 처리합니다. 접수 즉시 삭제되지는 않습니다. 접수 관리에 필요한 계정 식별자, 접수번호, 신청 시각과 요청 범위는 비공개로 저장합니다. 처리 기한과 요청 기록의 보관 기간은 아직 정해지지 않았습니다.</section>
+<script>
+const check=document.querySelector('#check'),form=document.querySelector('#send'),statusBox=document.querySelector('#result');
+let token,receipt;
+async function post(path,data){
+ const response=await fetch('/api/v1/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(data?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(data||{})});
+ const json=await response.json();
+ if(!response.ok||!json.ok)throw Error(response.status===401?'로그인 후 계정을 다시 확인해 주세요.':'접수 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+ return json
+}
+check.onclick=async()=>{
+ check.disabled=true;form.hidden=true;form.reset();statusBox.textContent='계정 확인 중…';
+ try{
+ const session=await post('auth/refresh');token=session.data.accessToken;
+ const info=await post('deletion-request',{action:'identify'});
+ document.querySelector('#account').textContent=[session.data.me?.user?.name,info.account].filter(Boolean).join(' · ');
+ receipt=info.receipt;form.hidden=false;statusBox.textContent='';
+ }catch(e){statusBox.textContent=e.message}finally{check.disabled=false}
+};
+form.onsubmit=async e=>{
+ e.preventDefault();check.disabled=true;form.hidden=true;statusBox.textContent='접수 중…';
+ try{const result=await post('deletion-request',{action:'request',receipt});statusBox.textContent='삭제 요청이 접수되었습니다. 접수번호 '+result.receipt+' 를 보관하세요. 중복 신청은 같은 번호로 표시됩니다.';check.hidden=true}
+ catch(e){statusBox.textContent=e.message+' 계정 확인부터 다시 진행해 주세요.'}
+ finally{token=null;check.disabled=false}
+};
+</script>

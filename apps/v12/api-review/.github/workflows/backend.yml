@@ -1,0 +1,158 @@
+name: PLYT Backend CI
+
+on:
+  push:
+    branches: [back, back-main]
+  pull_request:
+    branches: [back, back-main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: C++17 / PostgreSQL 16 / Redis / API
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++ cmake make libssl-dev libpq-dev libhiredis-dev libwebsockets-dev python3-websockets pkg-config redis-server postgresql-16 postgresql-client-16
+          pwsh --version
+
+      - name: Build release server and database tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DPLYT_PG_TESTS=ON -DPLYT_REDIS_TESTS=ON
+          cmake --build build --parallel 2
+
+      - name: Check API errors, request IDs, redaction and log rotation
+        run: python3 backend/tests/api_contract.py
+
+      - name: Test isolated Redis TTL, concurrency, outage and recovery
+        run: python3 backend/tests/redis_integration.py
+
+      - name: Test WebSocket rooms and cross-node Redis Pub/Sub
+        run: /usr/bin/python3 backend/tests/websocket.py
+
+      - name: Test migrations, transactions and HTTP integration on disposable PostgreSQL
+        run: pg_virtualenv -v 16 bash backend/tests/ci.sh
+
+  media:
+    name: FFmpeg / replay / clips / thumbnail
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Install FFmpeg and ffprobe
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+      - name: Verify 120-second HLS, protected edits, MP4, A/V sync and JPEG
+        run: python3 media/test_pipeline.py -v
+
+  webrtc:
+    name: WebRTC / live relay / FFmpeg
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: plyt_media_test
+          POSTGRES_PASSWORD: local-ci
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+    env:
+      PLYT_MEDIA_DSN: postgresql://postgres:local-ci@127.0.0.1:5432/plyt_media_test
+      PLYT_AUTH_BIN: build/auth/plyt-server
+      PLYT_ACCOUNT_URL: http://127.0.0.1:19182
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Install media runtime
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-venv libssl-dev libpq-dev libhiredis-dev libwebsockets-dev pkg-config
+          /usr/bin/python3 -m venv build/rtc
+          build/rtc/bin/pip install --only-binary=:all: -r media/webrtc/requirements.txt
+          build/rtc/bin/pip check
+          cmake -S . -B build/auth
+          cmake --build build/auth --target plyt-server --parallel 2
+      - name: Send and receive WebRTC tracks, record live HLS and extract clip
+        run: timeout 90 build/rtc/bin/python -u media/webrtc/test_e2e.py
+      - name: Verify Redis sessions, invitations, kick, clip ownership and protected HLS
+        run: timeout 90 build/rtc/bin/python -u media/webrtc/test_access.py
+      - name: Two independent rooms, 120s buffers, Postgres metadata and Redis counts
+        run: LONG_REPLAY=1 timeout 210 build/rtc/bin/python -u media/webrtc/test_rooms.py
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 8c7aa8f9f53db1de23e4be33ab4a7cd5c379cb5d
+          path: build/front
+          persist-credentials: false
+      - name: Build React with replay integration
+        run: |
+          cp media/webrtc/media-rooms.mjs build/front/frontend/lab/
+          git -C build/front apply "$PWD/media/webrtc/front.patch"
+          cd build/front/frontend
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+      - name: Verify live HLS, 120s rewind, simultaneous PiP, return and saved clips in Chrome
+        run: |
+          python3 media/webrtc/install_player.py
+          export NODE_PATH="$PWD/build/front/frontend/node_modules"
+          export REACT_URL=http://127.0.0.1:5187/
+          export PLYT_API_TARGET=http://127.0.0.1:19182
+          mkdir -p build/room-auth
+          PORT=19182 build/auth/plyt-server "$PWD/build/room-auth" >build/auth.log 2>&1 &
+          auth=$!
+          (cd build/front/frontend && exec node "$NODE_PATH/vite/bin/vite.js" --host 127.0.0.1 --port 5187 --strictPort) &
+          vite=$!
+          build/rtc/bin/python media/webrtc/server.py &
+          pid=$!
+          trap 'kill "$pid" "$vite" "$auth" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:18085/status
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "${REACT_URL}api/health"
+          LONG_REPLAY=1 timeout 220 node media/webrtc/test_player.cjs
+
+  windows-studio:
+    name: Windows / WebRTC / HLS / two rooms
+    runs-on: windows-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare Windows dependencies
+        run: |
+          py -3.12 -m venv .venv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          choco install ffmpeg -y --no-progress
+      - name: Test native streaming, rewind and clips with Chrome
+        env:
+          LONG_REPLAY: "1"
+          REPLAY_TARGET_MS: "180000"
+        run: .\PLYT-Windows.cmd --test

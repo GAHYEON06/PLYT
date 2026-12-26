@@ -1,0 +1,12 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>PLYT · 친구와 함께 플레이</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f1114;color:#f2f3f5;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}main{padding:30px 24px 52px;width:min(100%,468px)}header{display:flex;align-items:center;justify-content:space-between}b{color:#ffff68;font:bold 28px Arial;letter-spacing:-1px}small{font-size:12px;color:#acb0bc}i{display:inline-block;width:7px;height:7px;background:#8cecac;border-radius:50%;margin-right:6px}section{position:relative;background:radial-gradient(ellipse at 50% 100%,#454732,#1d2025 70%);border-radius:28px;margin:36px 0 28px;display:grid;place-items:center;height:190px;overflow:hidden}svg{width:170px;transform:rotate(-11deg)}h1{font-size:30px;letter-spacing:-1.2px;margin:0 0 10px;line-height:1.3}p{color:#acb0bc;font-size:15px;line-height:1.65;margin:0 0 30px;word-break:keep-all}a{display:block;text-align:center;text-decoration:none;font-weight:700;background:#22252c;color:white;border-radius:15px;padding:16px;margin:12px 0}#open{background:#ffff68;color:#101114}#web{background:none;color:#d2d6df}footer{line-height:1.6;text-align:center;font-size:12px;color:#9297a3}
+</style><main><header><b>PLYT</b><small><i></i>온라인</small></header>
+<section><svg viewBox="0 0 200 130" fill="none" stroke="#ffff68" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M48 24Q19 24 14 88Q10 130 43 111L70 86H130L157 111Q190 130 186 88Q181 24 152 24Z"/><path d="M40 56H72M56 40V72"/><circle cx="135" cy="63" r="4"/><circle cx="155" cy="45" r="4"/></svg></section>
+<h1 id="title">친구와 함께 플레이</h1><p id="lead">친구의 게임을 실시간으로 보고, 기억에 남는 순간을 클립으로 공유하세요.</p>
+<a id="open" href="plyt-mobile://open/home">PLYT 앱 열기</a><a href="/PLYT.apk" download>Android 앱 다운로드</a><a id="web" href="/v1">웹에서 시작하기 →</a>
+<footer>Android 8.0 이상 · 라이브 송출과 시청은 앱에서 이용하세요.<br>앱 설치 후 이 링크를 다시 열어 주세요.</footer></main>
+<script>
+const m=location.hash.match(/^#(invite|friend|share)=([a-zA-Z0-9_-]{10,180})$/);
+if(m){document.getElementById('title').textContent={invite:'대화방에 초대받았어요',friend:'친구가 초대했어요',share:'친구가 보낸 클립'}[m[1]];document.getElementById('lead').textContent=m[1]=='invite'?'로그인 후 방 이름을 확인하고 참여하세요. 대화방 초대는 발급 후 10분 동안 유효해요.':'아래 버튼을 눌러 앱이나 웹에서 열어 보세요.';document.getElementById('web').href='/v1'+m[0];document.getElementById('open').href='plyt-mobile://open/'+m[1]+'?token='+m[2]}
+</script></html>

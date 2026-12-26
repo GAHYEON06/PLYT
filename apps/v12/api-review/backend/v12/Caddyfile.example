@@ -1,0 +1,7 @@
+{$PLYT_PUBLIC_HOST} {
+    reverse_proxy 127.0.0.1:18129 {
+        header_up Host {host}
+        header_up X-Plyt-Proxy {$PLYT_PROXY_KEY}
+        header_up X-Plyt-Client {remote_host}
+    }
+}

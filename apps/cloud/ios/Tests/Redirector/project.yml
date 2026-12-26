@@ -1,0 +1,24 @@
+name: Redirector
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  Redirector:
+    type: application
+    platform: iOS
+    sources: [Redirector.swift]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.plyt.testing.redirector
+        SUPPORTED_PLATFORMS: iphonesimulator
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+    info:
+      path: Info.plist
+      properties:
+        UILaunchScreen: {}
+schemes:
+  Redirector:
+    build:
+      targets:
+        Redirector: all

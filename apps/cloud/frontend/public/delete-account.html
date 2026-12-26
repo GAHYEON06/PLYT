@@ -1,0 +1,35 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>계정 삭제 및 회원 탈퇴 | PLYT</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#15161b;color:#f7f7fa;font:16px/1.8 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}main{max-width:820px;padding:0 22px 60px;margin:auto}header,nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}header{padding:26px 0;justify-content:space-between;border-bottom:1px solid #393a42}a,small,strong{color:#fcfe81}header a{text-decoration:none;font-size:14px;color:#c6c7d0}header>a{font:bold italic 30px system-ui;letter-spacing:-2px}a[aria-current],header>a{color:#fcfe81}h1{line-height:1.25;font-size:clamp(29px,6vw,46px);margin:12px 0;letter-spacing:-.05em}article{padding:48px 0 24px}section,footer{border-top:1px solid #363740;padding:24px 0;color:#c8c9d2}h2{font-size:20px;margin:0 0 10px;color:white}small{font-weight:700;margin-right:12px}p{color:#c8c9d2}button{border:0;font:inherit;cursor:pointer;margin:12px 6px}#result{overflow-wrap:anywhere;color:#fcfe81}.cta{display:inline-block;background:#fcfe81;color:#17181b;font-weight:bold;text-decoration:none;padding:10px 18px;border-radius:12px}ol{padding-left:24px}footer{font-size:14px}@media(max-width:480px){nav{gap:10px}nav a{font-size:13px}}</style>
+<main><header><a href="/v1">PLYT</a><nav><a href="/privacy" >개인정보처리방침</a><a href="/terms" >서비스 이용약관</a><a href="/delete-account" aria-current="page">계정 삭제</a></nav></header><article><small>시행일 2026년 12월 24일</small><h1>계정 삭제 및 회원 탈퇴</h1><p>PLYT와 PLYT Cloud는 같은 온라인 계정을 사용합니다. 앱을 삭제했더라도 웹에서 직접 탈퇴할 수 있습니다.</p></article><section id="request"><h2>계정 및 관련 데이터 삭제 요청</h2>
+<p>앱 설치 없이 신청할 수 있습니다. 아래에서 웹에 로그인한 뒤 이 탭으로 돌아와 계정을 확인하세요. 기존 회원 탈퇴를 먼저 하면 로그인할 수 없습니다.</p>
+<a href="/v1" target="_blank" rel="noopener">PLYT 웹 로그인 ↗</a>
+<button type="button" id="check" class="cta">로그인 계정 확인</button>
+<form hidden id="send"><label><input required type="checkbox"> <b id="account"></b> 계정과 프로필, 파일, 클립, 메시지, 댓글 등 관련 데이터의 삭제를 요청합니다.</label><p><button class="cta">삭제 요청 접수하기</button></p></form>
+<p role="status" id="result"></p>
+운영팀이 본인 계정과 삭제 범위를 검토한 뒤 처리합니다. 접수 즉시 삭제되지는 않습니다. 접수 관리에 필요한 계정 식별자, 접수번호, 신청 시각과 요청 범위는 비공개로 저장합니다. 처리 기한과 요청 기록의 보관 기간은 아직 정해지지 않았습니다.</section>
+<script>
+const check=document.querySelector('#check'),form=document.querySelector('#send'),statusBox=document.querySelector('#result');
+let token,receipt;
+async function post(path,data){
+ const response=await fetch('/api/v1/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(data?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(data||{})});
+ const json=await response.json();
+ if(!response.ok||!json.ok)throw Error(response.status===401?'로그인 후 계정을 다시 확인해 주세요.':'접수 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+ return json
+}
+check.onclick=async()=>{
+ check.disabled=true;form.hidden=true;form.reset();statusBox.textContent='계정 확인 중…';
+ try{
+ const session=await post('auth/refresh');token=session.data.accessToken;
+ const info=await post('deletion-request',{action:'identify'});
+ document.querySelector('#account').textContent=[session.data.me?.user?.name,info.account].filter(Boolean).join(' · ');
+ receipt=info.receipt;form.hidden=false;statusBox.textContent='';
+ }catch(e){statusBox.textContent=e.message}finally{check.disabled=false}
+};
+form.onsubmit=async e=>{
+ e.preventDefault();check.disabled=true;form.hidden=true;statusBox.textContent='접수 중…';
+ try{const result=await post('deletion-request',{action:'request',receipt});statusBox.textContent='삭제 요청이 접수되었습니다. 접수번호 '+result.receipt+' 를 보관하세요. 중복 신청은 같은 번호로 표시됩니다.';check.hidden=true}
+ catch(e){statusBox.textContent=e.message+' 계정 확인부터 다시 진행해 주세요.'}
+ finally{token=null;check.disabled=false}
+};
+</script>
+<section><h2><small>01</small>기존 회원 탈퇴와의 차이</h2><strong>현재 회원 탈퇴는 계정과 모든 개인정보의 완전 삭제를 지원하지 않습니다.</strong> 탈퇴 후에는 다시 로그인할 수 없습니다. 지우고 싶은 클립이나 댓글은 탈퇴 전에 각 항목의 삭제 메뉴에서 먼저 정리하세요.</section><section><h2><small>02</small>기존 웹 회원 탈퇴만 진행하기</h2><ol><li>아래 버튼으로 PLYT 웹을 열고 탈퇴할 계정으로 다시 로그인하세요.</li><li>로그인 후 5분 안에 <b>내 정보 → 계정 관리 → 회원 탈퇴</b>를 선택하세요.</li><li>안내 내용을 확인하고 현재 닉네임을 정확하게 입력한 뒤 탈퇴를 확정하세요.</li></ol><a class="cta" href="/v1">PLYT 웹에서 시작하기 ↗</a></section><section><h2><small>03</small>Android 앱에서 탈퇴하기</h2>내 정보 오른쪽 위의 설정 버튼을 누르고 <b>회원 탈퇴</b>를 선택하세요. 확인 창에서 계속 진행한 뒤 현재 닉네임을 입력하세요. 시간이 지났다는 안내가 나오면 로그아웃 후 다시 로그인하세요.</section><section><h2><small>04</small>삭제되거나 초기화되는 정보</h2>팔로우 관계, 초대, 방 참여 기록과 연결 정보를 삭제하고 닉네임을 대체합니다. 소개와 프로필 사진 연결, 효과 설정을 초기화합니다.</section><section><h2><small>05</small>남는 정보</h2>인증 계정은 차단 상태로 유지되고 탈퇴 식별 기록이 남습니다. 기존 메시지와 댓글은 유지되며 클립은 비공개로 바뀝니다. 업로드 원본의 삭제는 보장되지 않습니다. 남는 자료의 보관 기한은 확정되지 않았습니다. 전체 삭제는 탈퇴 전 위 신청 양식을 이용하세요. 로그인 불가 시 별도 접수 창구는 준비 중입니다.</section><footer>PLYT 운영팀 · 개인정보 보호책임자 PLYT<br>만 14세 이상 이용 가능</footer></main></html>

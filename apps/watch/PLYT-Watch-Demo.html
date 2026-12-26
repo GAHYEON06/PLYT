@@ -1,0 +1,58 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PLYT · Watch together</title><style>*{box-sizing:border-box}body{margin:0;background:#0d1018;color:#edf0fa;font:16px 'Segoe UI',sans-serif}button,input{font:inherit}button{cursor:pointer;background:#252b3e;color:white;border:1px solid #384058;border-radius:10px;padding:11px 16px}button:hover,button.active{background:#7462e8}header{padding:22px 30px;border-bottom:1px solid #282e40;display:flex;align-items:center;gap:20px}header strong{font-size:27px;letter-spacing:3px}small,.muted{color:#929db7}header small{margin-left:auto}.layout{display:grid;grid-template-columns:220px 1fr;min-height:90vh}aside{padding:24px 18px;border-right:1px solid #282e40}h2{font-size:18px}aside p{padding:12px;background:#191e2d;border-radius:10px}.dot{color:#72e5b5}main{padding:28px;min-width:0}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.top h1{font-size:27px;margin:0 0 8px}.screens{display:grid;grid-template-columns:1fr 1fr;gap:20px}.card{background:#181e2c;border:1px solid #30374a;border-radius:16px;overflow:hidden}.label{padding:16px;display:flex;justify-content:space-between}.scene{position:relative;aspect-ratio:16/10;background:#152c2c;overflow:hidden}canvas{width:100%;height:100%;display:block;touch-action:none}.pets{position:absolute;right:12px;top:40%;display:grid;gap:15px;font-size:25px;pointer-events:none}.pets span{animation:float 3s infinite alternate}.pets span:nth-child(2){animation-delay:1s}@keyframes float{to{transform:translateY(-12px)}}.overlay{position:absolute;top:12px;left:12px;max-width:75%;pointer-events:none}.bubble{background:#111a2cdd;padding:9px 13px;border-radius:10px;margin-bottom:7px;font-size:14px}.tools{padding:14px;display:flex;gap:8px;flex-wrap:wrap}.bottom{margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}.chat{height:130px;overflow:auto;padding:16px}.chat p{margin:0 0 12px}.chat b{color:#a79aff;margin-right:12px}form{display:flex;gap:10px;padding:14px}input{min-width:0;flex:1;background:#0d1422;color:white;border:1px solid #374057;border-radius:8px;padding:12px}.guide{padding:20px;line-height:1.8}.primary{background:#7965ed}dialog{background:#181e2c;color:white;border:1px solid #525c78;border-radius:16px;width:min(560px,95vw)}dialog::backdrop{background:#000a}video{width:100%;border-radius:10px}.status{color:#7ce4c4;font-size:14px;margin-top:12px}@media(max-width:1000px){.layout{grid-template-columns:1fr}aside{display:none}.screens,.bottom{grid-template-columns:1fr}header small{display:none}main{padding:18px}}</style>
+<header><strong>PLYT</strong><span class="muted">함께 보는 플레이</span><small>인터랙션 프로토타입 · 한 기기에서 체험</small></header><div class="layout"><aside><h2>우리의 아지트</h2><p>♫ 오늘도 한 판</p><div class="muted">참여자 · 데모</div><p>🦊 가현 <span class="dot">공유 중</span></p><p>🐈 민준 · 관전</p><p>🐰 서연 · 관전</p><p>🐥 하린 · 관전</p><small>음성 통화와 친구 접속은 데모 상태예요.</small></aside><main><div class="top"><div><h1>친구 화면 속으로</h1><span class="muted">화면에 그려 보고, 플레이어에게 반응을 보내세요.</span></div><button id="full">플레이어 확대</button></div><div class="screens"><section class="card"><div class="label"><b>게임 관전</b><small>가현의 모험</small></div><div class="scene"><canvas id="viewer" width="960" height="600"></canvas></div><div class="tools"><button id="pen" class="active">✎ 그림 켜짐</button><button id="clear">그림 지우기</button><button id="emoji">👏 응원</button><button id="gift">🎁 무료 선물</button></div></section><section class="card" id="playerCard"><div class="label"><b>플레이어 화면</b><small>반응 실시간 반영</small></div><div class="scene"><canvas id="player" width="960" height="600"></canvas><div class="overlay" id="overlay"></div><div class="pets"><span>🐈</span><span>🐰</span><span>🐥</span></div></div><div class="tools"><button class="primary" id="clip">● 5초 클립 녹화</button><button id="hide">캐릭터 숨기기</button><small id="recordState" role="status"></small></div></section></div><div class="bottom"><section class="card"><div class="label"><b>친구 채팅</b><small>관전자 → 플레이어</small></div><div class="chat" id="chat"><p><b>서연</b>저기 상자 있어! 그림으로 알려 줘 ✨</p></div><form id="form"><input id="message" maxlength="120" placeholder="친구에게 메시지 보내기" aria-label="메시지" required><button>전송</button></form></section><section class="card guide"><b>같이 체험해 봐요</b><p>왼쪽 게임 화면을 드래그하면 오른쪽에도 같은 그림이 나타나요. 응원과 선물도 보내 보세요.</p><small>게임은 Canvas 데모 장면이에요. 클립은 버튼을 누른 뒤 5초간 게임과 그림을 녹화해 WebM으로 저장해요. 실제 게임 공유·음성·결제·SNS 연동은 후속 개발 범위예요.</small><div class="status" id="notice" role="status">친구들의 반응을 기다리는 중</div></section></div></main></div><dialog id="modal"><h2>우리의 하이라이트</h2><video id="preview" controls playsinline></video><p class="muted">5초 데모 클립 · 게임 장면과 그림 포함</p><button id="download" class="primary">클립 다운로드</button> <button id="close">닫기</button></dialog><script>const viewer = document.querySelector('#viewer');
+const player = document.querySelector('#player');
+const paths = [];
+let drawing = false;
+let penEnabled = true;
+let currentPath;
+let clipUrl;
+let recording = false;
+function drawScene(canvas, time) {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#173436'; ctx.fillRect(0, 0, 960, 600);
+  const glow = ctx.createRadialGradient(720, 200, 15, 720, 200, 450);
+  glow.addColorStop(0, '#536d49'); glow.addColorStop(1, '#10282e');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, 960, 600);
+  ctx.fillStyle = '#677269'; ctx.beginPath();ctx.moveTo(260,600);ctx.lineTo(600,200);ctx.lineTo(780,200);ctx.lineTo(530,600);ctx.fill();
+  for(let i=0;i<23;i++) {
+    const x=(i*173)%960, y=(i*89)%570;
+    if(x>260 && x<760) continue;
+    ctx.fillStyle='#132c29';ctx.fillRect(x,y,13,95);
+    ctx.fillStyle=i%2?'#23463a':'#315344';ctx.beginPath();ctx.arc(x+7,y,42,0,Math.PI*2);ctx.fill();
+  }
+  ctx.font='82px Segoe UI Emoji';ctx.fillText('🏰',520,140);ctx.fillText('🧙',370,460);ctx.fillText('🧰',690,250);
+  ctx.fillStyle='#ffe6a2';ctx.font='24px Segoe UI';ctx.fillText('잊혀진 숲',34,50);
+  ctx.fillStyle='#172329';ctx.fillRect(34,70,170,12);ctx.fillStyle='#68d4a4';ctx.fillRect(34,70,145,12);
+  for(let i=0;i<12;i++){ctx.globalAlpha=.4+.4*Math.sin(time/700+i);ctx.beginPath();ctx.arc(680+(i*23)%140,140+(i*31)%130,2,0,Math.PI*2);ctx.fillStyle='#ffdc8b';ctx.fill();}ctx.globalAlpha=1;
+  ctx.strokeStyle='#6ff7d3';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
+  for(const path of paths){ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}
+}
+function animate(time){drawScene(viewer,time);drawScene(player,time);requestAnimationFrame(animate);}requestAnimationFrame(animate);
+function point(event){const r=viewer.getBoundingClientRect();return {x:(event.clientX-r.left)*960/r.width,y:(event.clientY-r.top)*600/r.height};}
+viewer.onpointerdown=e=>{if(!penEnabled)return;drawing=true;currentPath=[point(e)];paths.push(currentPath);if(paths.length>150)paths.shift();viewer.setPointerCapture(e.pointerId);};
+viewer.onpointermove=e=>{if(drawing)currentPath.push(point(e));};
+viewer.onpointerup=viewer.onpointercancel=()=>{drawing=false;};
+document.querySelector('#pen').onclick=e=>{penEnabled=!penEnabled;e.currentTarget.classList.toggle('active',penEnabled);e.currentTarget.textContent=penEnabled?'✎ 그림 켜짐':'✎ 그림 꺼짐';};
+document.querySelector('#clear').onclick=()=>{paths.length=0;};
+function react(message){const el=document.createElement('div');el.className='bubble';el.textContent=message;document.querySelector('#overlay').append(el);setTimeout(()=>el.remove(),4500);document.querySelector('#notice').textContent='플레이어에게 전달됨 · '+message;}
+document.querySelector('#form').onsubmit=e=>{e.preventDefault();const input=document.querySelector('#message');const value=input.value.trim();if(!value)return;const line=document.createElement('p');const name=document.createElement('b');name.textContent='나';line.append(name,document.createTextNode(value));const chat=document.querySelector('#chat');chat.append(line);chat.scrollTop=chat.scrollHeight;react('💬 '+value);input.value='';};
+document.querySelector('#emoji').onclick=()=>react('👏👏👏 친구들이 응원해요!');
+document.querySelector('#gift').onclick=()=>react('🎁 응원 선물 도착! · 무료 데모');
+document.querySelector('#hide').onclick=e=>{const pets=document.querySelector('.pets');pets.hidden=!pets.hidden;pets.style.display=pets.hidden?'none':'grid';e.currentTarget.textContent=pets.hidden?'캐릭터 보이기':'캐릭터 숨기기';};
+document.querySelector('#full').onclick=async()=>{try{await document.querySelector('#playerCard').requestFullscreen();}catch{react('이 브라우저에서는 확대를 지원하지 않아요.');}};
+document.querySelector('#clip').onclick=()=>{
+ if(recording)return;
+ const button=document.querySelector('#clip'),state=document.querySelector('#recordState');
+ if(!window.MediaRecorder||!player.captureStream){state.textContent='Chrome 또는 Edge에서 녹화를 사용해 주세요.';return;}
+ let stream;
+ try{
+ stream=player.captureStream(30);const recorder=new MediaRecorder(stream);const chunks=[];
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+ recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());recording=false;button.disabled=false;state.textContent='녹화 완료';if(clipUrl)URL.revokeObjectURL(clipUrl);clipUrl=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));document.querySelector('#preview').src=clipUrl;document.querySelector('#modal').showModal();};
+ recorder.start();recording=true;button.disabled=true;state.textContent='5초 녹화 중…';setTimeout(()=>{if(recorder.state==='recording')recorder.stop();},5000);
+ }catch{stream?.getTracks().forEach(t=>t.stop());state.textContent='녹화를 시작하지 못했어요.';recording=false;button.disabled=false;}
+};
+document.querySelector('#download').onclick=()=>{if(!clipUrl)return;const a=document.createElement('a');a.href=clipUrl;a.download='plyt-highlight.webm';a.click();};
+document.querySelector('#close').onclick=()=>{document.querySelector('#preview').pause();document.querySelector('#modal').close();};
+</script></html>
+

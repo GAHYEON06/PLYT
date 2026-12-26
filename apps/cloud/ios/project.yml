@@ -1,0 +1,69 @@
+name: PLYT
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  WebRTC:
+    url: https://github.com/stasel/WebRTC.git
+    exactVersion: 159.0.0
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.2"
+    CURRENT_PROJECT_VERSION: 8
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_ENTITLEMENTS: PLYT.entitlements
+targets:
+  PLYT:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.plyt.mobile.cloud
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: PLYT
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        NSMicrophoneUsageDescription: 친구와 라이브 음성 대화를 할 때 사용합니다.
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [plyt-cloud]
+          - CFBundleURLName: com.plyt.mobile.cloud.ios.google
+            CFBundleTypeRole: Editor
+            CFBundleURLSchemes: [com.plyt.mobile.cloud.ios]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    dependencies:
+      - package: WebRTC
+      - target: PLYTBroadcast
+        embed: true
+  PLYTBroadcast:
+    type: app-extension
+    platform: iOS
+    sources: [Broadcast, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.plyt.mobile.cloud.broadcast
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: Broadcast/Info.plist
+      properties:
+        CFBundleDisplayName: PLYT Live
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    dependencies:
+      - package: WebRTC
+        embed: false
+schemes:
+  PLYT:
+    build:
+      targets:
+        PLYT: all

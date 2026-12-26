@@ -1,0 +1,176 @@
+{
+  "complete": true,
+  "cleaned": true,
+  "samples": [
+    {
+      "savedClips": 2,
+      "seconds": 5.0,
+      "endMs": 4000,
+      "windowMs": 4000,
+      "segments": 2,
+      "files": 5,
+      "diskMiB": 0.08,
+      "workerTreeMiB": 166.97
+    },
+    {
+      "savedClips": 4,
+      "seconds": 24.5,
+      "endMs": 22000,
+      "windowMs": 22000,
+      "segments": 11,
+      "files": 17,
+      "diskMiB": 0.33,
+      "workerTreeMiB": 170.35
+    },
+    {
+      "savedClips": 6,
+      "seconds": 48.8,
+      "endMs": 46000,
+      "windowMs": 46000,
+      "segments": 24,
+      "files": 27,
+      "diskMiB": 0.54,
+      "workerTreeMiB": 169.8
+    },
+    {
+      "savedClips": 8,
+      "seconds": 69.0,
+      "endMs": 68000,
+      "windowMs": 68000,
+      "segments": 34,
+      "files": 36,
+      "diskMiB": 0.72,
+      "workerTreeMiB": 171.01
+    },
+    {
+      "savedClips": 10,
+      "seconds": 86.6,
+      "endMs": 84000,
+      "windowMs": 84000,
+      "segments": 42,
+      "files": 48,
+      "diskMiB": 0.97,
+      "workerTreeMiB": 173.92
+    },
+    {
+      "savedClips": 12,
+      "seconds": 111.6,
+      "endMs": 110000,
+      "windowMs": 110000,
+      "segments": 55,
+      "files": 59,
+      "diskMiB": 1.2,
+      "workerTreeMiB": 173.41
+    },
+    {
+      "savedClips": 14,
+      "seconds": 132.1,
+      "endMs": 130000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 173.3
+    },
+    {
+      "savedClips": 16,
+      "seconds": 150.8,
+      "endMs": 148000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 159.97
+    },
+    {
+      "savedClips": 18,
+      "seconds": 171.1,
+      "endMs": 170000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 163.34
+    },
+    {
+      "savedClips": 20,
+      "seconds": 190.6,
+      "endMs": 188000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 153.85
+    },
+    {
+      "savedClips": 22,
+      "seconds": 207.1,
+      "endMs": 206000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 155.1
+    },
+    {
+      "savedClips": 24,
+      "seconds": 223.5,
+      "endMs": 222000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 155.52
+    },
+    {
+      "savedClips": 26,
+      "seconds": 240.1,
+      "endMs": 238000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 155.87
+    },
+    {
+      "savedClips": 28,
+      "seconds": 257.1,
+      "endMs": 256000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 157.04
+    },
+    {
+      "savedClips": 30,
+      "seconds": 273.6,
+      "endMs": 272000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 153.59
+    },
+    {
+      "savedClips": 32,
+      "seconds": 290.2,
+      "endMs": 288000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 153.27
+    },
+    {
+      "savedClips": 34,
+      "seconds": 306.5,
+      "endMs": 304000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 155.2
+    }
+  ]
+}

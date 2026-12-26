@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLYT · 로컬 방송실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d0e16;color:#f6f6ff;font:16px/1.6 system-ui,sans-serif}
+main{width:min(94%,1030px);margin:4vh auto}header,nav,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}strong{font:italic 900 29px Arial;color:#c4acff}small{color:#b0abc6;letter-spacing:1px}
+h1{font-size:clamp(24px,4vw,36px);margin:24px 0 8px}p{margin:6px 0 20px;color:#c4c1d3}
+section{position:relative;background:radial-gradient(ellipse,#2b2250,#141424);border-radius:18px;overflow:hidden;border:1px solid #35344a}
+video{width:100%;aspect-ratio:16/9;max-height:50vh;display:block}#empty{position:absolute;inset:0;display:grid;place-content:center;color:#c9b6fb;pointer-events:none}
+[hidden]{display:none!important}button,a{background:#25263b;color:white;border:1px solid #44445a;border-radius:11px;padding:12px 18px;font:inherit;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.45;cursor:default}#publish{background:#bba1ff;color:#161124;font-weight:750}#stop{color:#ff9baf;margin-left:auto}
+nav,footer{margin:16px 0}footer{font-size:14px;color:#b6aacd}output{color:#85e4c3}aside{font-size:14px;color:#bbb7cb;overflow-wrap:anywhere}
+</style>
+<main><header><strong>▶ PLYT</strong><small>LOCAL STUDIO &nbsp; / &nbsp; WebRTC</small></header>
+<h1>로컬 방송실</h1>
+<p>공유를 시작하면 선택한 화면과 공유한 소리가 이 컴퓨터에 녹화됩니다. 시청하려면 다른 탭에서 같은 주소를 여세요.</p>
+<section><video playsinline autoplay controls></video><div id="empty">화면을 공유하거나 진행 중인 방송을 시청하세요.</div></section>
+<footer><output id="state" aria-live="polite">대기 중</output><span id="stats">서버 확인 중</span></footer>
+<nav><button id="publish">화면 공유 시작</button><button id="view">방송 시청</button><a href="/" target="_blank" rel="noopener">새 탭 열기 ↗</a><button id="stop" disabled>연결 종료</button></nav>
+<aside>소리를 보내려면 공유 선택창에서 오디오 공유를 켜세요. 지원하지 않는 화면은 영상만 전송됩니다. 마이크는 사용하지 않습니다. 종료 후에도 녹화 파일이 남습니다.</aside>
+<aside id="path"></aside><iframe title="다시보기와 클립" src="/replay/" style="width:100%;height:900px;border:0;margin-top:24px"></iframe></main>
+<script>
+const $=s=>document.querySelector(s), video=$('video')
+let pc, capture, key, busy=false
+function state(text){$('#state').textContent=text}
+function controls(on){
+  $('#publish').disabled=$('#view').disabled=on
+  $('#stop').disabled=!on
+}
+async function post(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  if(!r.ok)throw Error(r.status===409?'이미 방송 중이거나 아직 송출자가 없습니다.':'연결 실패 · '+r.status)
+  return r.json()
+}
+async function stop(){
+  const old=key
+  key=null
+  const prev=pc
+  pc=null
+  if(prev)prev.close()
+  capture?.getTracks().forEach(t=>t.stop())
+  capture=null
+  video.srcObject=null
+  $('#empty').hidden=false
+  state('연결 종료')
+  if(old)try{await post('/leave',{key:old})}catch{state('서버 종료 응답을 확인하지 못했습니다.')}
+  controls(false)
+}
+async function start(role){
+  if(busy||pc)return
+  busy=true
+  controls(true)
+  $('#stop').disabled=true
+  state('연결 준비 중')
+  try{
+    const sender=role==='publish'
+    const conn=pc=new RTCPeerConnection({iceServers:[]})
+    video.muted=sender
+    if(sender){
+      capture=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{max:30}},audio:true})
+      video.srcObject=capture
+      for(const track of capture.getTracks())conn.addTransceiver(track,{direction:'sendonly',streams:[capture]})
+      capture.getVideoTracks()[0].onended=()=>{if(pc===conn)stop()}
+    }else{
+      const stream=new MediaStream()
+      video.srcObject=stream
+      conn.ontrack=e=>{stream.addTrack(e.track);video.play().catch(()=>state('재생 버튼을 눌러 주세요.'))}
+      for(const kind of ['video','audio'])conn.addTransceiver(kind,{direction:'recvonly'})
+    }
+    conn.onconnectionstatechange=()=>{
+      if(conn!==pc)return
+      if(conn.connectionState==='connected')state(sender?'송출 연결됨':'시청 연결됨')
+      if(conn.connectionState==='failed'||conn.connectionState==='closed')stop()
+    }
+    await conn.setLocalDescription(await conn.createOffer())
+    if(conn.iceGatheringState!=='complete')await new Promise(resolve=>{
+      conn.onicegatheringstatechange=()=>{if(conn.iceGatheringState==='complete')resolve()}
+      setTimeout(resolve,4000)
+    })
+    if(pc!==conn)return
+    const answer=await post('/offer/'+role,{sdp:conn.localDescription.sdp})
+    if(pc!==conn){await post('/leave',{key:answer.key});return}
+    key=answer.key
+    await conn.setRemoteDescription({type:'answer',sdp:answer.sdp})
+    $('#empty').hidden=true
+    $('#stop').disabled=false
+  }catch(e){await stop();state(e.name==='NotAllowedError'?'화면 공유가 취소되었습니다.':e.message)}
+  finally{busy=false}
+}
+$('#publish').onclick=()=>start('publish')
+$('#view').onclick=()=>start('view')
+$('#stop').onclick=stop
+window.addEventListener('pagehide',()=>{if(key)navigator.sendBeacon('/leave',new Blob([JSON.stringify({key})],{type:'application/json'}))})
+async function refresh(){
+  try{
+    const s=await (await fetch('/status')).json()
+    const label={starting:'녹화 준비',recording:'녹화 중',failed:'녹화 오류',finished:'녹화 종료',idle:'녹화 대기'}
+    $('#stats').textContent=[s.live?'방송 중':'대기', '시청 '+s.viewers+'명',label[s.recording],s.audio?'오디오 연결':'오디오 없음'].join(' · ')
+    $('#path').textContent=s.streamId?'저장 폴더 · data/media/'+s.streamId:''
+  }catch{$('#stats').textContent='서버 연결 확인 필요'}
+}
+refresh();setInterval(refresh,2000)
+</script></html>

@@ -1,0 +1,1049 @@
+/* 44:21442 — shared desktop navigation */
+.v12.wire {
+  --base: #0f1114;
+  --panel: #17191e;
+  --field: #22252c;
+  --line: #343944;
+  --yellow: #ffff68;
+  --muted: #a9afbc;
+  --soft: #2b303a;
+  color: #f2f3f5;
+}
+.wire .sideDetail section {
+  padding: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wire .sideDetail .rowTitle {
+  margin: 0;
+  padding: 4px 8px;
+}
+.wire .sideDetail .rowTitle button:first-child {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  padding: 0;
+}
+.wire .sideDetail .rowTitle button[aria-label] {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+}
+.sideDetail .rowTitle .wi {
+  width: 17px;
+  height: 17px;
+}
+.wire .sideDetail .sideItem {
+  margin: 0;
+  padding: 10px;
+  border-radius: 16px;
+  line-height: 21px;
+  font-weight: 500;
+  overflow: hidden;
+}
+.wire .sideItem i {
+  width: 44px;
+  height: 44px;
+  background: var(--line);
+  border-radius: 15px;
+}
+.wire .sideItem[aria-current] i {
+  background: var(--yellow);
+}
+.wire .sideItem strong {
+  font-weight: 500;
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wire .sideItem strong svg {
+  display: inline-block;
+  color: var(--yellow);
+  margin-left: 5px;
+  width: 13px;
+  height: 13px;
+}
+.wire .sideItem small {
+  line-height: 18px;
+  font-weight: 400;
+  margin-top: 1px;
+}
+.wire .sideDetail section + section .sideItem {
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 12px;
+}
+.wire .sideItem .facewire {
+  width: 36px;
+  height: 36px;
+  font-size: 12px;
+  border-radius: 50%;
+}
+.wire .sideItem[data-live="true"] .facewire {
+  border: 2px solid var(--yellow);
+}
+.wire .facewire {
+  background: var(--line);
+}
+.wire .tile small span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.wire .tile small .wi {
+  width: 14px;
+  height: 14px;
+}
+.wire .profileBanner {
+  padding: 26px;
+  border-radius: 28px;
+  margin: 0 0 20px;
+  gap: 22px;
+}
+.wire .profileBanner h2 {
+  font-size: 28px;
+  line-height: 38px;
+}
+.wire .profileBanner small span {
+  padding: 6px 12px;
+  line-height: 18px;
+  border-radius: 12px;
+  margin-right: 10px;
+}
+.wire .profileBanner button {
+  padding: 10px 18px;
+  gap: 8px;
+  line-height: 21px;
+}
+.wire .profileDetail:not(.fullSettings) > .exitWire {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 16px;
+  z-index: 2;
+}
+.mobileProfileLabel,
+.mobileRoomSearch {
+  display: none;
+}
+.wire .friendName {
+  margin-right: auto;
+}
+.wire .friendName small {
+  padding-left: 5px;
+}
+.wire .roomListItem {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: transparent;
+  width: 100%;
+  border: 0;
+  text-align: left;
+}
+.wire .roomListItem i,
+.newRoomIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--line);
+  color: white;
+}
+.newRoomIcon {
+  margin: 0 auto 16px;
+  width: 84px;
+  height: 84px;
+}
+.wire .nickField {
+  position: relative;
+  margin: 15px 0;
+}
+.wire .nickField span {
+  float: right;
+}
+.wire .nickField > div {
+  position: relative;
+  margin: 5px 0;
+}
+.wire .nickField input {
+  margin: 0;
+  width: 100%;
+  height: 46px;
+  padding-right: 90px;
+}
+.wire .nickField button {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  height: 32px;
+  width: auto;
+  font-size: 12px;
+  padding: 4px 10px;
+}
+.wire .nickField small[role="status"] {
+  position: static;
+  background: none;
+  padding: 0;
+  transform: none;
+  color: #ff757a;
+}
+.wire .nickField small.nickOk {
+  color: #4dd78e;
+}
+.wire .photoWire,
+.wire .editPhoto {
+  display: block;
+  background: none;
+  text-align: center;
+  border: none;
+  cursor: pointer;
+  margin: 12px auto;
+}
+.wire .photoWire i {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  background: var(--soft);
+  border-radius: 50%;
+  overflow: hidden;
+  margin: 0 auto 14px;
+}
+.wire .photoWire img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wire .photoWire span,
+.wire .editPhoto {
+  width: fit-content;
+  padding: 8px 14px;
+  background: var(--field);
+  border-radius: 12px;
+}
+.wire .editActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.wire .editActions button {
+  flex: 1;
+}
+.wire .editActions button:first-child {
+  background: var(--field);
+  color: white;
+}
+.advancedPhoto {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.wire .shareProfile {
+  width: min(520px, 94vw);
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  border-radius: 24px 24px 0 0;
+  padding: 24px;
+}
+.shareOwner {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  align-items: center;
+  background: var(--field);
+  border-radius: 14px;
+}
+.wire .authorMini {
+  position: absolute;
+  bottom: 100%;
+  z-index: 4;
+  width: min(300px, 90vw);
+  padding: 16px;
+  background: var(--field);
+  border-radius: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.authorMini b {
+  flex: 1;
+}
+.wire .viewerActions {
+  position: relative;
+}
+.missionMark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 25% 30%, black 10%, transparent 10.5%),
+    radial-gradient(circle at 50% 56%, black 15%, transparent 15.5%),
+    radial-gradient(circle at 70% 30%, black 13%, transparent 13.5%),
+    radial-gradient(circle at 18% 77%, black 8%, transparent 8.5%),
+    radial-gradient(circle at 83% 72%, black 9%, transparent 9.5%);
+  font-weight: bold;
+  font-size: 26px;
+  color: white;
+  z-index: 7;
+  pointer-events: none;
+}
+.missionMark.success {
+  background: #000b;
+  color: var(--yellow);
+}
+.wire .missionMark .wi {
+  width: 80px;
+  height: 80px;
+}
+@media (max-width: 850px) {
+  .wire .mobileProfileLabel {
+    display: block;
+    margin: 0 0 18px;
+  }
+  .wire .profileBanner {
+    padding: 20px;
+    border-radius: 22px;
+    gap: 12px;
+    flex-direction: column;
+    text-align: center;
+  }
+  .wire .profileBanner .facewire {
+    width: 80px;
+    height: 80px;
+  }
+  .wire .profileBanner > div {
+    margin: 0;
+  }
+  .wire .profileBanner h2 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .wire .profileBanner small span {
+    margin: 2px;
+    padding: 6px 9px;
+  }
+  .wire .profileBanner[data-self="true"] > button:not(.accent) {
+    position: absolute;
+    top: 10px;
+    right: 42px;
+    font-size: 0;
+    gap: 0;
+    padding: 8px;
+    background: none;
+  }
+  .wire .profileBanner[data-self="true"] > button:first-of-type {
+    right: 78px;
+  }
+  .wire .profileBanner[data-self="true"] button.accent {
+    width: 100%;
+    justify-content: center;
+  }
+  .mobileRoomSearch {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .mobileRoomSearch input {
+    flex: 1;
+    min-width: 0;
+  }
+  .wire .feedwire[data-view="대화방"] > form {
+    display: none;
+  }
+  .wire .tile small span {
+    gap: 2px;
+  }
+}
+/* Panels, popovers and playback controls */
+.wire:has(.authwire:not([data-step="0"])) .coffeeStrip,
+.wire:has(.inviteWire) .coffeeStrip {
+  display: none;
+}
+.wire .shadeWire {
+  background: #000b;
+}
+.wire .shadeWire section {
+  border-radius: 22px;
+  padding: 28px;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.wire .shadeWire section:has(.reportForm, .newRoomIcon),
+.wire .shadeWire section[aria-label="대화방에 친구 초대"] {
+  width: min(480px, 95vw);
+}
+.wire .reportForm label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0;
+  width: 100%;
+  background: var(--field);
+  border: 1px solid transparent;
+  padding: 12px 16px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.wire .reportForm input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--yellow);
+}
+.wire .reportForm label:has(:checked) {
+  border-color: var(--yellow);
+}
+.wire .reportForm textarea {
+  background: var(--field);
+  color: white;
+  padding: 14px;
+  border: 0;
+  border-radius: 12px;
+  height: 80px;
+  resize: vertical;
+}
+.wire .settingsDetail h3 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 20px 0 14px;
+}
+.wire .settingsDetail legend {
+  display: none;
+}
+.wire .settingsDetail fieldset p {
+  margin: 0;
+}
+.providers > div,
+.accountActions,
+.planRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.providers > div {
+  justify-content: space-between;
+  padding: 10px;
+}
+.accountActions {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--panel);
+}
+.accountActions button:last-child {
+  margin-left: auto;
+}
+.wire .sidePopup.friend button:nth-child(2):not(.danger) {
+  background: var(--yellow);
+  color: var(--base);
+}
+.wire .alertsWire > .feedwire:not([hidden]) {
+  width: min(420px, 94vw);
+  right: clamp(8px, 3vw, 40px);
+  padding: 20px;
+  border-radius: 20px;
+}
+.wire .alertsWire nav {
+  display: none;
+}
+.wire .alertsWire article {
+  background: var(--field);
+}
+.wire .wirebody > .feedwire[data-view="친구"] article {
+  padding: 14px 18px;
+  border-radius: 18px;
+}
+.wire .roomTools {
+  position: absolute;
+  right: 16px;
+  top: -56px;
+  z-index: 22;
+}
+.wire .roomTools summary {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  list-style: none;
+  margin: 0;
+  background: var(--field);
+  border-radius: 50%;
+  color: white;
+}
+.wire .roomTools[open] {
+  top: 0;
+  padding: 14px;
+  background: var(--field);
+  border-radius: 16px;
+  box-shadow: 0 12px 36px #0007;
+  width: min(260px, 90vw);
+  max-height: 65dvh;
+  overflow: auto;
+}
+.wire .roomTools[open] summary {
+  float: right;
+}
+.wire .roomTools[open] input {
+  width: 100%;
+}
+.wire .roomTools[open] h3 {
+  font-size: 14px;
+}
+.wire .roomheadwire:has(.inviteMember) {
+  padding-right: 72px;
+}
+.wire .roomheadwire .inviteMember {
+  order: 1;
+}
+.wire .roomheadwire .accent {
+  order: 2;
+}
+.wire .roomgridwire:not(.idlewire) .roomTools {
+  right: 354px;
+}
+.wire .roomgridwire:not(.idlewire) .roomTools:not([open]) {
+  top: -46px;
+}
+.wire .roomwire:has(.idlewire .galleryPane) .roomheadwire {
+  padding-right: 72px;
+}
+.wire .idlewire:has(.galleryPane) {
+  padding-right: 0;
+}
+.wire .idlewire .chatDrawer.galleryPane {
+  inset: 0;
+  max-width: none;
+  width: 100%;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
+  align-content: start;
+  gap: 12px;
+}
+.galleryPane > :not(.resultItem) {
+  grid-column: 1/-1;
+}
+.galleryPane > .exitWire {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.galleryPane .resultItem {
+  background: var(--field);
+  padding: 12px;
+  border-radius: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.galleryPane .resultItem :is(button, img, video) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.botCard,
+.liveSend {
+  position: absolute;
+  bottom: 80px;
+  left: 18px;
+  z-index: 12;
+  background: var(--field);
+  border-radius: 16px;
+  padding: 18px;
+  max-width: calc(100% - 36px);
+  box-shadow: 0 10px 28px #0005;
+}
+.botCard b {
+  color: var(--yellow);
+}
+.wire .liveSend button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+}
+.liveSend button:hover small {
+  color: inherit;
+}
+.wire .shadeWire section[aria-label="송출할 화면 선택"] {
+  width: min(680px, 94vw);
+}
+.wire .shadeWire section[aria-label="송출할 화면 선택"] fieldset {
+  border: 0;
+  padding: 0;
+  margin: 10px 0;
+}
+.captureOptions {
+  display: flex;
+  gap: 12px;
+  margin: 14px 0;
+}
+.captureOptions span {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 22px 8px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+.wire
+  .shadeWire
+  section:is([aria-label^="라이브를"], [aria-label^="내 송출을"])
+  > button:not(.exitWire) {
+  width: 48%;
+  margin-right: 2%;
+  background: var(--field);
+  color: white;
+}
+.wire
+  .shadeWire
+  section:is([aria-label^="라이브를"], [aria-label^="내 송출을"])
+  > button:last-child {
+  color: #ff7979;
+  border: 1px solid #fa474e88;
+}
+.wire .missionSheet {
+  width: min(360px, 100%);
+  padding: 16px;
+  border-radius: 16px;
+  margin: 10px 0;
+}
+.wire .missionSheet form {
+  display: grid;
+  gap: 10px;
+}
+.wire .missionSheet form input {
+  width: 100%;
+  height: 62px;
+}
+.wire .missionSheet h3 {
+  margin: 6px 0;
+}
+.wire .roomgridwire:not(.idlewire) .stage12:not(.mini12)::after {
+  content: "LIVE";
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  font-weight: bold;
+  font-size: 11px;
+  background: #fa474e;
+  color: white;
+  border-radius: 5px;
+  padding: 3px 7px;
+  pointer-events: none;
+}
+.wire .multiStage.focusStreams {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  max-width: 100%;
+  align-items: center;
+}
+.wire .multiStage.focusStreams .stage12 {
+  grid-area: 1/1/3/2;
+}
+.wire .multiStage.focusStreams .otherStreams.grouped > div:nth-of-type(n) {
+  grid-column: 2;
+  width: 100%;
+  min-width: 0;
+}
+.wire .multiStage.focusStreams .otherStreams.grouped > div > form {
+  display: none;
+}
+.wire .multiStage.focusStreams .otherStreams.grouped > button {
+  grid-column: 1;
+}
+.wire .multiStage.focusStreams .otherStreams.grouped article > b {
+  font-size: 10px;
+}
+.wire .streamwire .tools {
+  border-radius: 24px;
+}
+.wire .clipEditor12 {
+  border-radius: 22px;
+  background: var(--panel);
+  padding: 22px;
+}
+@media (min-width: 851px) {
+  .wire .roomheadwire:has(.inviteMember) > button:first-child {
+    display: none;
+  }
+  .wire .roomgridwire:not(.idlewire) .chatwire {
+    position: sticky;
+  }
+  .wire .roomgridwire:not(.idlewire) .streamwire {
+    position: static;
+  }
+  .wire .roomgridwire:not(.idlewire) .roomTools:not([open]) {
+    right: 16px;
+  }
+  .wire .manyLive .roomgridwire:not(.idlewire) .roomTools:not([open]) {
+    top: -46px;
+  }
+  .wire .roomwire:has(.chatDrawer:not(.galleryPane)) .roomheadwire {
+    padding-right: 378px;
+  }
+}
+@media (max-width: 850px) {
+  .wire .roomgridwire .roomTools:not([open]) {
+    position: static;
+  }
+  .wire .roomgridwire .roomTools[open] {
+    top: 0;
+    right: 10px;
+  }
+  .wire .roomgridwire .roomTools summary {
+    height: 28px;
+    width: 32px;
+    margin-left: auto;
+  }
+  .wire .roomwire:has(.idlewire) .roomheadwire .accent {
+    order: 1;
+  }
+  .wire .roomwire:has(.idlewire) .roomheadwire .inviteMember {
+    order: 2;
+  }
+  .wire .roomheadwire:has(.inviteMember) {
+    padding-right: 12px;
+  }
+  .wire .profileDetail:not(.fullSettings) {
+    top: 0;
+    padding: 14px 16px 82px;
+    z-index: 42;
+  }
+  .wire:has(.profileDetail:not(.fullSettings)) .topwire {
+    display: none;
+  }
+  .wire .authwire[data-step="0"] h2 {
+    display: none;
+  }
+  .wire .mobileSwitch {
+    display: none;
+  }
+  .wire .feedwire[data-view="대화방"] nav {
+    display: none;
+  }
+  .wire .roomgridwire:not(.idlewire) .chatwire {
+    position: relative;
+  }
+  .wire .roomgridwire:not(.idlewire) .roomTools:not([open]) {
+    position: static;
+  }
+  .wire .settingsDetail {
+    gap: 10px;
+  }
+  .wire .captureOptions span {
+    font-size: 11px;
+    text-align: center;
+    padding: 12px 3px;
+  }
+}
+.wire .detailShade .reportForm label input[type="radio"] {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}
+.wire .friendInviteLink {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.wire .friendInviteLink input {
+  flex: 1;
+  min-width: 0;
+}
+.wire .friendInviteLink button {
+  background: var(--yellow);
+  color: var(--base);
+}
+.wire .verticalViewer .viewerActions {
+  position: static;
+}
+.wire .verticalViewer .authorMini {
+  bottom: 165px;
+}
+@media (max-width: 850px) {
+  .wire .verticalViewer .socialRail {
+    top: clamp(40px, 12vh, 100px);
+    z-index: 2;
+  }
+  .wire .verticalViewer .authorMini {
+    bottom: 140px;
+  }
+  .wire .verticalViewer .commentBox {
+    z-index: 3;
+  }
+  .wire .verticalViewer:has(.commentBox) .socialRail {
+    top: 40px;
+  }
+  .wire.signedwire:has(.feedwire[data-view="대화방"]) .topwire,
+  .wire.signedwire:has(
+      .roomwire:not([hidden]) .roomgridwire:not(.idlewire)
+    ):not(:has(.profileDetail))
+    .topwire {
+    display: none;
+  }
+  .wire.signedwire:has(.feedwire[data-view="대화방"]),
+  .wire.signedwire:has(.roomwire:not([hidden]) .roomgridwire:not(.idlewire)) {
+    padding-top: 0;
+  }
+  .wire .roomgridwire:not(.idlewire) {
+    flex-direction: column;
+  }
+  .wire .roomwire:has(.roomgridwire:not(.idlewire)) {
+    margin: 0;
+    border-radius: 0;
+  }
+  .wire .roomgridwire:not(.idlewire) .streamwire {
+    padding: 0 0 6px;
+  }
+  .wire .roomgridwire:not(.idlewire) .streamwire > .roomTools:not([open]) {
+    position: absolute;
+    top: -45px;
+    right: 4px;
+  }
+  .wire .roomgridwire:not(.idlewire) .actionsWire {
+    padding: 0 10px;
+  }
+  .wire .roomgridwire:not(.idlewire) .chatwire {
+    height: max(280px, calc(100dvh - 500px));
+    padding: 10px 14px;
+  }
+}
+.wire .shareClip,
+.wire .clipEditor12 {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  right: auto;
+  transform: translate(-50%, -50%);
+  z-index: 78;
+  box-shadow: 0 0 0 100vmax #000b;
+  width: min(480px, 94vw);
+  padding: 25px;
+  max-height: 92dvh;
+  overflow: auto;
+  border-radius: 22px;
+}
+.wire .shareClip button:first-child {
+  width: auto;
+  float: right;
+}
+.wire .shareClip input {
+  width: 72%;
+}
+.wire .shareClip button:not(:first-child) {
+  display: inline-block;
+  width: auto;
+}
+.wire .shareCover {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: 200px;
+  background: var(--soft);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.wire .shareCover img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wire .shareCover svg {
+  position: relative;
+  width: 36px;
+  height: 36px;
+}
+.wire .clipEditor12 {
+  width: min(860px, 94vw);
+  text-align: left;
+}
+.wire .clipEditor12 video {
+  width: 100%;
+  max-height: 40dvh;
+  border-radius: 14px;
+}
+.wire .clipEditor12 input[type="range"] {
+  accent-color: var(--yellow);
+}
+.wire .clipEditor12 strong {
+  color: var(--yellow);
+}
+.wire .stage12.mini12 {
+  right: min(355px, 33vw);
+  bottom: 26%;
+  border: 2px solid var(--yellow);
+  border-radius: 12px;
+}
+.wire .giveTabs {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  background: var(--field);
+  border-radius: 14px;
+  margin: 10px 0;
+}
+.wire .giveTabs button {
+  flex: 1;
+}
+.wire .giveTabs button:disabled,
+.wire .shadeWire section:has(.giveTabs) button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+.wire .shadeWire section:has(.giveTabs) {
+  width: min(460px, 94vw);
+}
+@media (max-width: 850px) {
+  .wire .stage12.mini12 {
+    right: 12px;
+    top: 135px;
+    bottom: auto;
+  }
+  .wire .clipEditor12 {
+    padding: 16px;
+  }
+}
+.wire .tile .clipMenu {
+  position: absolute;
+  right: 8px;
+  bottom: 26px;
+  z-index: 2;
+}
+.clipMenu summary {
+  list-style: none;
+  cursor: pointer;
+  color: white;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: #0f1114c9;
+}
+.wire .tile .clipMenu[open] {
+  z-index: 5;
+}
+.clipMenu div {
+  position: absolute;
+  right: 0;
+  width: 170px;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 7px;
+  box-shadow: 0 12px 36px #0006;
+}
+.wire .tile .clipMenu div button {
+  width: 100%;
+  display: block;
+  padding: 10px 12px;
+  text-align: left;
+}
+.wire .tile .clipMenu div button:hover {
+  background: var(--line);
+}
+.wire .tile .clipMenu div button:last-child {
+  color: #ff7373;
+}
+.wire
+  .multiStage.focusStreams:has(.otherStreams.grouped > div:nth-of-type(2))
+  .otherStreams.grouped
+  > div:nth-of-type(2):last-of-type {
+  grid-area: 2/2;
+  width: 100%;
+}
+.wire .multiStage.focusStreams .otherStreams.grouped > div:first-of-type {
+  grid-area: 1/2;
+}
+.wire .multiStage.focusStreams .otherStreams.grouped > button {
+  grid-area: 3/1;
+}
+.wire .multiStage.focusStreams:has(.grouped > div:nth-of-type(2)) {
+  max-width: 100%;
+}
+.wire .roomgridwire:not(.idlewire) .actionsWire {
+  position: relative;
+}
+.wire .actionsWire > .missionSheet {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 15;
+  background: var(--panel);
+  box-shadow: 0 14px 42px #0009;
+  max-height: min(50vh, 340px);
+  overflow: auto;
+}
+.wire .manyLive .actionsWire > .missionSheet {
+  left: auto;
+  right: 0;
+  width: min(440px, 100%);
+}
+.wire .missionSheet .exitWire {
+  height: 30px;
+}
+.wire .actionsWire .missionSheet select {
+  max-width: 100%;
+}
+.wire .clipEditor12 form {
+  flex-wrap: wrap;
+}
+.wire .profileBanner[data-self="false"] button:has(.wi) {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .wire .profileBanner[data-self="false"] {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .wire .profileBanner[data-self="false"] > div {
+    width: 100%;
+  }
+  .wire .roomwire .streamwire .actionsWire > .missionSheet {
+    bottom: auto;
+    top: 100%;
+    max-height: 40dvh;
+  }
+}
+/* Keep the live inset within the upper right of the replay picture, clear of transport controls. */
+.wire .streamwire:has(.replay12) {
+  position: relative;
+  container-type: inline-size;
+}
+.wire .streamwire:has(.replay12) .stage12.mini12 {
+  position: absolute;
+  width: min(30cqw, 230px);
+  top: 32px;
+  right: 32px;
+  bottom: auto;
+  pointer-events: none;
+}
+.wire .stage12.mini12::after {
+  background: #fa474e;
+  color: white;
+}
+@media(max-width:850px){
+ .wire .streamwire:has(.replay12) .stage12.mini12{top:12px;right:12px}
+}
+.wire .roomgridwire:not(.idlewire) .streamwire:has(.replay12) {
+  position: relative;
+}
+.wire .roomgridwire:not(.idlewire) .streamwire:has(.replay12) .roomTools:not([open]) {
+  top: -46px;
+}

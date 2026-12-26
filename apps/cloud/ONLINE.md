@@ -1,0 +1,46 @@
+# PLYT Online 시험 배포
+
+[웹앱](https://plyt-cloud-06.vercel.app/v1) · [상태 확인](https://plyt-cloud-06.vercel.app/online) · [비공개 iOS 저장소](https://github.com/GAHYEON06/PLYT-iOS-Cloud)
+
+## 사용하기
+
+이메일 계정이나 Google로 로그인한다. 새 대화방을 만들고 초대 링크를 공유한다. Android에서는 대화방 메뉴의 초대 링크 입력도 가능하다. PC Chrome에서 라이브 시작하기를 누르고 공유할 창이나 탭을 선택한다. 시청자는 같은 방에서 시청하기를 누른다. 웹은 작은 화면을 여러 개 볼 수 있고, 휴대폰 앱은 방송을 선택해 전환한다. 초대 링크와 다운로드 주소를 공개 게시하지 않는다.
+
+iPhone과 iPad에서는 iOS 또는 iPadOS 17 이상이 필요하다. PLYT를 열고 ‘Google로 시작하기’를 누른 후 시스템 인증 창에서 Google 계정을 선택한다. 처음 사용하는 계정에는 닉네임 설정이 표시될 수 있다. 1.1에서는 인증 후 홈이 나타난다. 앱을 완전히 닫은 뒤 다시 열어 로그인 유지 여부를 확인한다.
+
+### iPhone과 iPad에서 PLYT 1.1 사용하기
+
+- 홈에서 라이브 중인 친구와 인기 클립을 확인한다. 대화방과 친구가 왼쪽에 보이는 넓은 창에서는 위쪽 탐색 메뉴를 사용한다. 창을 좁히면 화면 아래에 홈, 대화, 친구, 내 정보가 나타난다.
+- 대화방 옆 + 메뉴에서 그룹을 만들거나 초대 링크로 참여한다. 대화 목록에서 방을 길게 누르면 해당 기기에 고정된다. 친구의 DM 버튼으로 개인 대화를 시작할 수 있다.
+- 대화방 돋보기는 최근 메시지 50개를 검색한다. 문서 아이콘으로 공유 항목을 모아 본다. 라이브가 있으면 ‘보러 가기’로 관전하며 채팅할 수 있다. 개인 서명판에는 화면 송출 확장이 없다.
+- 내 정보에서 내 클립과 비공개 녹화를 연다. 닉네임과 소개를 수정하거나 프로필을 공유할 수 있다. 홈에서 숏츠를 선택하면 위아래로 넘겨 볼 수 있다.
+- 후원 계좌는 로컬에서 서명하기 전 Info.plist의 PLYTCoffee에 설정한다. 설치 파일을 가진 사람은 이 값을 볼 수 있다. 계좌가 없는 일반 빌드는 웹앱으로 안내한다. 복사 버튼은 송금을 실행하지 않는다.
+- 무료 개인 개발용 프로비저닝은 발급일로부터 7일 후에 만료된다. [Sideloadly 자동 갱신](https://sideloadly.io/faq.html)은 자동 갱신 등록과 PC의 USB 또는 Wi-Fi 연결이 필요하다. 웹 버전은 Safari에서 [PLYT](https://plyt-cloud-06.vercel.app/v1)를 열고 공유 → 홈 화면에 추가를 선택한다.
+
+온라인 Android 시험판은 앱 이름이 PLYT Online이고 패키지가 com.plyt.mobile.cloud.internet이다. 구형 PLYT Cloud는 개발용이다. 후원 계좌는 android/local.properties의 plyt.account에서 APK에 포함되며 설치한 사람이 볼 수 있다. 로그인 화면과 상단 커피 후원, 내 정보의 설정에서 후원 창을 연다. 계좌번호 복사와 설치된 은행 앱 선택까지만 지원한다. 자동 이체나 입금 확인은 없다.
+
+웹에서 클립 녹화를 누르면 지금부터 최대 15초를 녹화한다. 다운로드하거나 비공개로 저장할 수 있다. 파일당 4MB, 사용자당 5개를 기준으로 업로드를 제한한다. 웹의 내 클립에서 관리한다. Android의 내 정보와 iOS 클립 화면에서 같은 계정의 녹화본 목록을 조회한다. 기기별 재생 코덱 지원이 다를 수 있다. 공개 숏츠 및 기존 서버 편집본과 분리된 보관함이다.
+
+## 운영 설정
+
+- [Supabase URL 설정](https://supabase.com/dashboard/project/tlztstoqrouyffmikjgq/auth/url-configuration)의 기본 Site URL은 `https://plyt-cloud-06.vercel.app/v1`이다. 이 웹 주소와 PLYT Online 전용 `com.plyt.mobile.cloud.internet://oauth/**`, 구버전 호환용 `plyt-cloud://oauth/**`, 개발용 `http://localhost:3000`을 복귀 주소로 등록했다.
+- Android는 PLYT Online 0.4.2 이상을 사용한다. Google이나 카카오로 로그인할 때 브라우저에서 앱 열기 확인을 요청하면 PLYT Online을 연다. 개발용 PLYT Cloud를 함께 설치할 수 있다. 5분 안에 인증을 끝내지 못하면 로그인 화면에서 다시 시작한다.
+- iOS의 Google 복귀 주소 허용 패턴은 `com.plyt.mobile.cloud.ios://oauth/google*`이다. 로그인 시작 요청은 `client`에 `ios-online`을 전달한다. 앱은 콜백 경로, 5분 만료 시간과 요청별 state를 확인한다. 인증에 필요한 임시 쿠키와 세션 갱신 정보는 각각 Keychain을 사용한다.
+- Google과 카카오에 등록할 Supabase 콜백은 `https://tlztstoqrouyffmikjgq.supabase.co/auth/v1/callback`이다. Google 클라이언트 ID는 웹을 먼저 두고 Android를 쉼표로 구분한다. 웹 클라이언트의 시크릿은 [Supabase 로그인 제공자 설정](https://supabase.com/dashboard/project/tlztstoqrouyffmikjgq/auth/providers)에서만 관리한다.
+- 서버 배포 전 frontend에서 `node release/prepare.mjs` 실행 후 `node release/test-oauth.mjs`를 실행한다. 로컬 테스트 서버와 실제 Supabase SDK를 사용해 로그인 시작부터 PKCE 코드 교환, 세션 발급과 프로필 조회까지 검증한다. 실제 사용자 계정이 필요 없다.
+- 백엔드는 Vercel의 plyt-cloud-06 프로젝트에 배포했다. 서버에는 SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY 환경 변수가 필요하다. 마지막 값은 서버 전용이다. 웹 브라우저는 Supabase에 직접 인증하고 공개 RPC에 접근한다. 모바일은 /api/v1 및 /api/ws를 사용한다. 개인 후원 계좌는 웹 빌드에서 제외한다.
+- 이 프로젝트는 단기 소규모 테스트용이다. 상업 서비스로 사용하기 전에 호스팅 플랜 조건을 확인한다. 미디어는 STUN을 사용한 WebRTC 직접 연결이며 상대방에게 네트워크 주소가 보일 수 있다. 친구끼리만 테스트한다. TURN과 SFU가 없어 일부 이동통신망 및 기업망에서 실패할 수 있다. 방송당 기존 DB의 시청자 제한은 4명이다. WSS는 270초마다 재연결하므로 순간 중단이 발생할 수 있다. 장시간 안정성 및 부하를 별도로 검증해야 한다.
+- 서버 FFmpeg/HLS, 자동 되감기, Windows 원본 창 오버레이는 기존 로컬 모드에 남아 있다. 온라인 환경에서 웹 방송 음성 및 마이크는 기기 권한을 따른다. 시청자의 말하기는 방송자에게 보내는 기능이다. iOS 방송 확장은 화면 영상만 보내며 게임 내부 오디오와 마이크를 전송하지 않는다.
+
+## 다시 빌드하기
+
+1. Windows에서 Node 24와 Android SDK 37을 사용한다. frontend에서 npm.cmd ci 실행 후 .env.example을 참고해 로컬 설정을 준비한다. 기존 DB의 SQL은 다시 실행하지 않는다.
+2. frontend에서 npm.cmd test를 실행한다. PowerShell에서 $env:VITE_DIRECT='1' 및 $env:VITE_TOSS_ACCOUNT=' ' 설정 후 npm.cmd run build, node release/prepare.mjs 순으로 실행한다. .publish의 프로젝트 연결을 확인하고 해당 폴더에서만 Vercel CLI로 배포한다. 테스트는 node --env-file=.env.local release/test.mjs 로 실행한다. 임시 테스트 계정을 만들고 정리하는 통합 테스트다.
+3. Android Studio에서 android를 열고 internet 변형을 선택한다. 명령줄은 .\gradlew.bat :app:assembleInternet 을 사용한다. 개발 키로 서명된 직접 설치용이며 Play 스토어 배포용 서명 키가 아니다. QA 기기 테스트는 -PonlineTest :app:installInternetQA :app:installInternetQAAndroidTest 로 별도 설치한다.
+4. iOS 저장소에서 XcodeGen으로 xcodegen generate 후 PLYT.xcodeproj를 연다. GitHub Actions는 수동 실행 방식이다. PLYT-Simulator.zip은 시뮬레이터용이다. Tests/simulator.sh는 별도 테스트 앱인 Redirector에서 모의 로그인 결과를 전송한다. iPhone에서는 백그라운드 복귀를, iPad에서는 종료 상태에서 링크로 다시 열리는지 확인한다. 두 기기 모두 잘못된 링크 거부와 재실행 시 Keychain 세션 복원을 검사한다. 실제 Google 계정 인증과 시스템 인증 창에서의 복귀는 실기기에서 따로 확인한다.
+5. 두 실기기용 IPA는 모두 설치 전에 서명해야 한다. PLYT-Login-Unsigned.ipa는 개인 서명용으로 화면 방송 확장을 제외했다. 방송 확장이 포함된 PLYT-Unsigned.ipa에는 Apple 개발 팀의 서명, App Group group.com.plyt.mobile.cloud 및 두 타깃의 프로비저닝이 필요하다. TestFlight에는 업로드하지 않았다.
+
+개발용으로 서명한 앱을 실행하려면 기기의 설정 → 개인정보 보호 및 보안 → 보안 → 개발자 모드에서 기기 보안이 낮아진다는 경고를 읽고 계속할지 결정한다. 계속하려면 재시동 후 잠금을 해제하고 켜기를 선택해 기기 암호로 확인한다. 항목이 보이지 않으면 개발용으로 서명한 앱을 설치한 뒤 설정을 다시 확인한다. [Apple 개발자 모드 안내](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) · [개발자 모드 메뉴가 표시되는 조건](https://developer.apple.com/videos/play/wwdc2022/110344/)
+
+개인 서명한 PLYT를 열 때 개발자를 신뢰할 수 없다는 알림이 뜨면 인터넷에 연결한 상태에서 설정 → 일반 → VPN 및 기기 관리 → 개발자 앱을 확인한다. 서명할 때 사용한 본인의 Apple 계정과 앱 목록의 PLYT가 모두 일치할 때만 해당 개발자를 신뢰한다. 이 설정은 같은 개발자가 서명한 다른 앱에도 영향을 줄 수 있다. 모르는 조직이나 계정이 표시되면 진행하지 않는다. [Sideloadly의 기기 신뢰 안내](https://sideloadly.io/faq.html)
+

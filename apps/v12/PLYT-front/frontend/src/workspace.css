@@ -1,0 +1,158 @@
+.v12 {
+  display: block;
+  max-width: 1150px;
+  margin: auto;
+  padding: 24px;
+  color: #e7edf6;
+  background: #10121a;
+  min-height: 100vh;
+}
+.v12 header,
+.v12 nav,
+.v12 form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 12px 0;
+}
+.v12 a,
+.v12 strong,
+.v12 [role="status"] {
+  color: #52f4d0;
+}
+.v12 .layout {
+  display: grid;
+  grid-template-columns: minmax(250px, 2fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.v12 section {
+  display: block;
+  background: #181d29;
+  padding: 18px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.v12 article,
+.v12 .history > div {
+  padding: 12px 0;
+  border-bottom: 1px solid #343d4d;
+}
+.v12 input,
+.v12 button {
+  font: inherit;
+  margin: 3px;
+  background: #252d3f;
+  color: white;
+  border: 1px solid #394357;
+  border-radius: 9px;
+  padding: 9px 12px;
+  max-width: 100%;
+}
+.v12 button:hover,
+.v12 button[aria-pressed="true"],
+.v12 form button {
+  background: #52f4d0;
+  color: #081c22;
+}
+.v12 img,
+.v12 video {
+  position: static;
+  height: auto;
+  width: 100%;
+  display: block;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  background: #080a10;
+}
+.v12 .stage12 {
+  position: relative;
+}
+.v12 .stage12.mini12 {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  width: min(32vw, 300px);
+  z-index: 20;
+  border: 2px solid #52f4d0;
+}
+.v12 img.reaction12 {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 80px;
+  aspect-ratio: 1;
+  background: transparent;
+  pointer-events: none;
+  z-index: 2;
+}
+.v12 .stage12 canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16/9;
+}
+.v12 .tools {
+  top: auto;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+}
+.v12 .history {
+  max-height: 360px;
+  overflow: auto;
+}
+@media (max-width: 740px) {
+  .v12 .layout {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .v12 {
+    padding: 12px;
+  }
+}
+.v12 .replay12 {
+  padding: 12px;
+  border-radius: 12px;
+  background: #141923;
+}
+.v12 .replayBar12 {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 10px 0;
+}
+.v12 .replayBar12 strong, .v12 .replayBar12 input {
+  color: #52f4d0;
+  accent-color: #52f4d0;
+}
+.v12 .replayBar12 input {
+  flex: 1 1 100px;
+  min-width: 80px;
+  padding: 0;
+}
+.v12 .stage12.mini12::after {
+  content: "LIVE";
+  background: #52f4d0;
+  color: #080a10;
+  padding: 3px 6px;
+  font: bold 11px sans-serif;
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.v12 .clipEditor12 { padding: 14px; background: #141923; border-radius: 12px; }
+.v12 .clipEditor12 strong { color: #52f4d0; }
+.v12 .clipEditor12 label { display: block; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.v12 .clipEditor12 input[type=range] { display:block; width:100%; accent-color:#52f4d0; padding:0; }
+.v12 .clipEditor12 [role=alert] { color:#ffad99; }
+
+.v12 .desktop12 {padding:16px; border:1px solid #42516b; background:#151f30; border-radius:14px; margin:12px 0}
+.v12 .desktop12 strong {font: bold 20px monospace; letter-spacing:2px; color:#52f4d0}
+.v12 .desktop12 div {border-top:1px solid #42516b; margin:12px 0}
+.v12 .desktop12 small {color:#add0e0}

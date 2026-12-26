@@ -1,0 +1,1068 @@
+{
+  "complete": true,
+  "cleaned": true,
+  "samples": [
+    {
+      "seconds": 5.0,
+      "endMs": 4000,
+      "windowMs": 4000,
+      "segments": 2,
+      "files": 3,
+      "diskMiB": 0.04,
+      "workerTreeMiB": 159.27
+    },
+    {
+      "seconds": 20.0,
+      "endMs": 18000,
+      "windowMs": 18000,
+      "segments": 9,
+      "files": 10,
+      "diskMiB": 0.19,
+      "workerTreeMiB": 161.55
+    },
+    {
+      "seconds": 35.1,
+      "endMs": 34000,
+      "windowMs": 34000,
+      "segments": 17,
+      "files": 18,
+      "diskMiB": 0.35,
+      "workerTreeMiB": 161.23
+    },
+    {
+      "seconds": 50.1,
+      "endMs": 48000,
+      "windowMs": 48000,
+      "segments": 24,
+      "files": 25,
+      "diskMiB": 0.5,
+      "workerTreeMiB": 163.0
+    },
+    {
+      "seconds": 65.1,
+      "endMs": 64000,
+      "windowMs": 64000,
+      "segments": 32,
+      "files": 33,
+      "diskMiB": 0.66,
+      "workerTreeMiB": 163.53
+    },
+    {
+      "seconds": 80.2,
+      "endMs": 78000,
+      "windowMs": 78000,
+      "segments": 39,
+      "files": 40,
+      "diskMiB": 0.81,
+      "workerTreeMiB": 164.4
+    },
+    {
+      "seconds": 95.2,
+      "endMs": 94000,
+      "windowMs": 94000,
+      "segments": 47,
+      "files": 48,
+      "diskMiB": 0.97,
+      "workerTreeMiB": 163.27
+    },
+    {
+      "seconds": 110.3,
+      "endMs": 108000,
+      "windowMs": 108000,
+      "segments": 54,
+      "files": 55,
+      "diskMiB": 1.11,
+      "workerTreeMiB": 164.58
+    },
+    {
+      "seconds": 125.3,
+      "endMs": 124000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 165.86
+    },
+    {
+      "seconds": 140.4,
+      "endMs": 138000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 165.97
+    },
+    {
+      "seconds": 155.4,
+      "endMs": 154000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 160.95
+    },
+    {
+      "seconds": 170.5,
+      "endMs": 168000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 149.39
+    },
+    {
+      "seconds": 186.4,
+      "endMs": 184000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 149.14
+    },
+    {
+      "seconds": 202.9,
+      "endMs": 202000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 146.41
+    },
+    {
+      "seconds": 218.4,
+      "endMs": 216000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 139.53
+    },
+    {
+      "seconds": 234.1,
+      "endMs": 232000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 137.39
+    },
+    {
+      "seconds": 249.8,
+      "endMs": 248000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 136.01
+    },
+    {
+      "seconds": 265.0,
+      "endMs": 264000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 143.68
+    },
+    {
+      "seconds": 282.4,
+      "endMs": 280000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 145.49
+    },
+    {
+      "seconds": 299.7,
+      "endMs": 298000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 148.33
+    },
+    {
+      "seconds": 315.7,
+      "endMs": 314000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 149.92
+    },
+    {
+      "seconds": 330.7,
+      "endMs": 330000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 150.36
+    },
+    {
+      "seconds": 345.8,
+      "endMs": 344000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 150.39
+    },
+    {
+      "seconds": 360.9,
+      "endMs": 360000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 150.85
+    },
+    {
+      "seconds": 375.9,
+      "endMs": 374000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 151.31
+    },
+    {
+      "seconds": 391.0,
+      "endMs": 390000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 152.19
+    },
+    {
+      "seconds": 406.1,
+      "endMs": 404000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 149.74
+    },
+    {
+      "seconds": 421.2,
+      "endMs": 420000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 143.57
+    },
+    {
+      "seconds": 436.2,
+      "endMs": 434000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 137.14
+    },
+    {
+      "seconds": 451.3,
+      "endMs": 450000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 134.19
+    },
+    {
+      "seconds": 466.4,
+      "endMs": 464000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 133.65
+    },
+    {
+      "seconds": 481.5,
+      "endMs": 480000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.21
+    },
+    {
+      "seconds": 496.6,
+      "endMs": 494000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 130.91
+    },
+    {
+      "seconds": 511.7,
+      "endMs": 510000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.14
+    },
+    {
+      "seconds": 526.9,
+      "endMs": 524000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.93
+    },
+    {
+      "seconds": 548.4,
+      "endMs": 546000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 145.95
+    },
+    {
+      "seconds": 564.3,
+      "endMs": 562000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 62,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 144.69
+    },
+    {
+      "seconds": 581.9,
+      "endMs": 580000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 146.01
+    },
+    {
+      "seconds": 598.5,
+      "endMs": 596000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 62,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 148.76
+    },
+    {
+      "seconds": 614.2,
+      "endMs": 612000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 149.2
+    },
+    {
+      "seconds": 630.0,
+      "endMs": 628000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 150.22
+    },
+    {
+      "seconds": 645.8,
+      "endMs": 644000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 149.26
+    },
+    {
+      "seconds": 660.9,
+      "endMs": 660000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 150.01
+    },
+    {
+      "seconds": 676.0,
+      "endMs": 674000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 151.34
+    },
+    {
+      "seconds": 691.0,
+      "endMs": 690000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 151.27
+    },
+    {
+      "seconds": 706.1,
+      "endMs": 704000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 141.01
+    },
+    {
+      "seconds": 721.2,
+      "endMs": 720000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 141.22
+    },
+    {
+      "seconds": 736.3,
+      "endMs": 734000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 136.81
+    },
+    {
+      "seconds": 751.4,
+      "endMs": 750000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 134.62
+    },
+    {
+      "seconds": 767.3,
+      "endMs": 766000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 130.0
+    },
+    {
+      "seconds": 782.4,
+      "endMs": 780000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.01
+    },
+    {
+      "seconds": 797.5,
+      "endMs": 796000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.66
+    },
+    {
+      "seconds": 812.6,
+      "endMs": 810000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.93
+    },
+    {
+      "seconds": 827.7,
+      "endMs": 826000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.8
+    },
+    {
+      "seconds": 842.8,
+      "endMs": 842000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 132.24
+    },
+    {
+      "seconds": 857.8,
+      "endMs": 856000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 133.2
+    },
+    {
+      "seconds": 872.9,
+      "endMs": 872000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 130.05
+    },
+    {
+      "seconds": 888.0,
+      "endMs": 886000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 130.63
+    },
+    {
+      "seconds": 903.0,
+      "endMs": 902000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 130.98
+    },
+    {
+      "seconds": 918.1,
+      "endMs": 916000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 129.59
+    },
+    {
+      "seconds": 933.2,
+      "endMs": 932000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 130.23
+    },
+    {
+      "seconds": 948.3,
+      "endMs": 946000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 131.05
+    },
+    {
+      "seconds": 964.1,
+      "endMs": 962000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 126.82
+    },
+    {
+      "seconds": 979.2,
+      "endMs": 978000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 126.26
+    },
+    {
+      "seconds": 994.3,
+      "endMs": 992000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 126.89
+    },
+    {
+      "seconds": 1009.4,
+      "endMs": 1008000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 127.39
+    },
+    {
+      "seconds": 1024.5,
+      "endMs": 1022000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.13
+    },
+    {
+      "seconds": 1039.6,
+      "endMs": 1038000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 129.19
+    },
+    {
+      "seconds": 1054.7,
+      "endMs": 1052000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.97
+    },
+    {
+      "seconds": 1070.8,
+      "endMs": 1070000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 150.62
+    },
+    {
+      "seconds": 1085.8,
+      "endMs": 1084000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 150.83
+    },
+    {
+      "seconds": 1100.9,
+      "endMs": 1100000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 151.47
+    },
+    {
+      "seconds": 1116.0,
+      "endMs": 1114000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 151.57
+    },
+    {
+      "seconds": 1131.1,
+      "endMs": 1130000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 152.2
+    },
+    {
+      "seconds": 1146.1,
+      "endMs": 1144000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 153.03
+    },
+    {
+      "seconds": 1161.2,
+      "endMs": 1160000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 151.73
+    },
+    {
+      "seconds": 1176.3,
+      "endMs": 1174000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 151.9
+    },
+    {
+      "seconds": 1191.4,
+      "endMs": 1190000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 152.22
+    },
+    {
+      "seconds": 1206.5,
+      "endMs": 1204000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 152.75
+    },
+    {
+      "seconds": 1221.6,
+      "endMs": 1220000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.25,
+      "workerTreeMiB": 148.37
+    },
+    {
+      "seconds": 1236.7,
+      "endMs": 1234000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.25,
+      "workerTreeMiB": 149.05
+    },
+    {
+      "seconds": 1252.8,
+      "endMs": 1252000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 150.51
+    },
+    {
+      "seconds": 1267.8,
+      "endMs": 1266000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 151.11
+    },
+    {
+      "seconds": 1282.9,
+      "endMs": 1282000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 132.38
+    },
+    {
+      "seconds": 1297.9,
+      "endMs": 1296000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 133.46
+    },
+    {
+      "seconds": 1313.0,
+      "endMs": 1312000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 133.6
+    },
+    {
+      "seconds": 1328.1,
+      "endMs": 1326000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 134.55
+    },
+    {
+      "seconds": 1343.1,
+      "endMs": 1342000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 135.5
+    },
+    {
+      "seconds": 1358.2,
+      "endMs": 1356000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 135.55
+    },
+    {
+      "seconds": 1373.2,
+      "endMs": 1372000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 135.62
+    },
+    {
+      "seconds": 1388.3,
+      "endMs": 1386000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 134.3
+    },
+    {
+      "seconds": 1403.4,
+      "endMs": 1402000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 134.93
+    },
+    {
+      "seconds": 1418.4,
+      "endMs": 1416000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 127.5
+    },
+    {
+      "seconds": 1433.6,
+      "endMs": 1432000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.55
+    },
+    {
+      "seconds": 1449.1,
+      "endMs": 1448000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.9
+    },
+    {
+      "seconds": 1464.5,
+      "endMs": 1462000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 62,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 127.94
+    },
+    {
+      "seconds": 1479.8,
+      "endMs": 1478000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.28
+    },
+    {
+      "seconds": 1495.3,
+      "endMs": 1494000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.21
+    },
+    {
+      "seconds": 1510.6,
+      "endMs": 1508000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 62,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 128.51
+    },
+    {
+      "seconds": 1525.8,
+      "endMs": 1524000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.33
+    },
+    {
+      "seconds": 1540.9,
+      "endMs": 1540000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.43
+    },
+    {
+      "seconds": 1556.3,
+      "endMs": 1554000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 129.32
+    },
+    {
+      "seconds": 1571.5,
+      "endMs": 1570000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 127.75
+    },
+    {
+      "seconds": 1586.8,
+      "endMs": 1586000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.87
+    },
+    {
+      "seconds": 1602.0,
+      "endMs": 1600000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 129.32
+    },
+    {
+      "seconds": 1617.3,
+      "endMs": 1616000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 127.71
+    },
+    {
+      "seconds": 1632.6,
+      "endMs": 1630000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 62,
+      "diskMiB": 1.26,
+      "workerTreeMiB": 127.94
+    },
+    {
+      "seconds": 1647.8,
+      "endMs": 1646000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.53
+    },
+    {
+      "seconds": 1663.0,
+      "endMs": 1662000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 129.17
+    },
+    {
+      "seconds": 1678.2,
+      "endMs": 1676000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 126.9
+    },
+    {
+      "seconds": 1693.5,
+      "endMs": 1692000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 127.96
+    },
+    {
+      "seconds": 1708.8,
+      "endMs": 1708000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 129.17
+    },
+    {
+      "seconds": 1723.9,
+      "endMs": 1722000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 128.98
+    },
+    {
+      "seconds": 1739.1,
+      "endMs": 1738000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 129.52
+    },
+    {
+      "seconds": 1754.2,
+      "endMs": 1752000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 130.41
+    },
+    {
+      "seconds": 1769.6,
+      "endMs": 1768000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.46
+    },
+    {
+      "seconds": 1785.2,
+      "endMs": 1784000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 131.39
+    },
+    {
+      "seconds": 1800.9,
+      "endMs": 1800000,
+      "windowMs": 120000,
+      "segments": 60,
+      "files": 61,
+      "diskMiB": 1.24,
+      "workerTreeMiB": 132.51
+    }
+  ]
+}

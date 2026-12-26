@@ -1,0 +1,1528 @@
+.wire.signedwire {
+  --left: 312px;
+  --panel: #191a20;
+  --yellow: #ffff65;
+  --soft: #292b34;
+}
+.wire .sideDetail {
+  position: fixed;
+  left: 12px;
+  top: calc(var(--top) + 12px);
+  bottom: 12px;
+  width: 288px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.wire .sideDetail section {
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 18px;
+}
+.wire .rowTitle,
+.wire .friendRow,
+.wire .sideItem,
+.wire .effectRow,
+.wire .profileBanner,
+.wire .viewerActions,
+.wire .composer,
+.checkFriend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.rowTitle {
+  margin-bottom: 12px;
+}
+.wire .rowTitle h2,
+.wire .rowTitle > :first-child,
+.profileBanner > div,
+.effectRow > div {
+  margin: 0 auto 0 0;
+}
+.wire .sideDetail button,
+.wire .tile button,
+.wire .friendRow button:not(.accent),
+.wire .chatwire .msg button {
+  background: transparent;
+  color: white;
+  border: none;
+  padding: 5px;
+  text-align: left;
+}
+.wire .sideDetail button:hover,
+.wire .sideItem[aria-current] {
+  background: var(--field);
+}
+.wire .sideItem {
+  width: 100%;
+  margin-block: 6px;
+}
+.sideItem span {
+  flex: 1;
+  min-width: 0;
+}
+.sideItem small,
+.tile b,
+.tile small,
+.tile button {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sideItem small b {
+  display: block;
+  margin: 3px 0 0 auto;
+  background: var(--yellow);
+  color: #111;
+  width: 20px;
+  text-align: center;
+  border-radius: 12px;
+}
+.sideItem i,
+.roomheadwire i {
+  border-radius: 13px;
+  background: var(--soft);
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.sideItem .facewire {
+  border-radius: 50%;
+}
+.sideItem[aria-current] > i,
+.roomheadwire i,
+.wire .accent,
+.wire .detailShade section > button:last-child:not(.exitWire),
+.wire .publishWire + button {
+  background: var(--yellow);
+  color: #13141a;
+}
+.wire .accent {
+  padding: 10px 16px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.wire .wirebody > .feedwire:not([hidden]) {
+  display: block;
+  padding: 24px 24px 44px 10px;
+}
+.wire .alertsWire > .feedwire:not([hidden]) {
+  padding: 18px;
+}
+.wire .homepanelwire {
+  padding: 28px 32px 30px 12px;
+}
+.wire .feedwire nav {
+  gap: 6px;
+  margin: 6px 0 18px;
+}
+.wire .feedwire nav button {
+  font-size: 12px;
+  padding: 6px 10px;
+}
+.wire .feedwire article {
+  background: var(--panel);
+  border: 0;
+  margin: 7px 0;
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+.wire .friendRow {
+  min-height: 46px;
+}
+.friendRow small {
+  margin-right: auto;
+}
+.wire .tileList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 16px;
+}
+.tile {
+  position: relative;
+  min-width: 0;
+}
+.wire .tile button:first-child {
+  width: 100%;
+  padding: 0;
+}
+.tile small span {
+  float: right;
+}
+.wire .tile .shortBadge {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 11px;
+  background: #101116cc;
+}
+.tile:hover b {
+  color: var(--yellow);
+}
+.tile .coverwire time {
+  left: 9px;
+  right: auto;
+}
+.wire .tile .coverwire img {
+  object-fit: cover;
+}
+.wire .tile .coverwire {
+  border-radius: 14px;
+}
+.wire .tile .wi {
+  color: white;
+  width: 24px;
+  height: 24px;
+}
+.wire .profileDetail,
+.wire .detailViewer {
+  position: fixed;
+  inset: var(--top) 0 0 var(--left);
+  z-index: 32;
+  background: var(--base);
+  padding: 24px;
+  overflow: auto;
+  border-radius: 0;
+}
+.wire:not(.signedwire) .detailViewer {
+  inset: 0;
+}
+.wire .profileBanner {
+  background: var(--panel);
+  padding: 26px;
+  border-radius: 18px;
+  margin: 0 44px 26px 0;
+  flex-wrap: wrap;
+}
+.wire .profileBanner .facewire,
+.wire .detailShade .facewire {
+  width: 92px;
+  height: 92px;
+  font-size: 28px;
+}
+.wire .detailShade .facewire {
+  margin: auto;
+}
+.wire .profileBanner h2 {
+  margin-bottom: 10px;
+}
+.settingsDetail {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 26px;
+  margin-right: 42px;
+}
+.settingsDetail > section {
+  align-self: start;
+}
+.settingsDetail > section button {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  text-align: left;
+}
+.effectRow,
+.settingsDetail fieldset {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 18px;
+  border-radius: 16px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.wire .effectRow img {
+  width: 120px;
+  height: 80px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.wire .detailViewer {
+  left: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2.5fr) minmax(230px, 1fr);
+  gap: 26px;
+  padding: 22px 32px;
+}
+.wire .detailViewer video {
+  border-radius: 18px;
+  margin-bottom: 18px;
+}
+.wire .detailViewer aside .tileList {
+  grid-template-columns: 1fr;
+}
+.wire .detailViewer aside .tileList:first-of-type {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.detailViewer aside .tileList:first-of-type .coverwire {
+  aspect-ratio: 9/15;
+}
+.wire .detailViewer aside .tileList:not(:first-of-type) .coverwire {
+  width: 41%;
+  float: left;
+  margin-right: 12px;
+}
+.wire .detailViewer aside .tileList:first-of-type img {
+  height: 100%;
+}
+.wire .detailViewer aside .tileList small span {
+  display: none;
+}
+.wire .detailViewer .exitWire {
+  position: fixed;
+  right: 12px;
+  top: calc(var(--top) + 8px);
+  background: var(--panel);
+  border-radius: 50%;
+  z-index: 4;
+}
+.wire .viewerActions {
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.viewerContent {
+  min-width: 0;
+}
+.wire .commentBox {
+  margin: 16px 0;
+}
+.wire .commentBox form input,
+.composer form input {
+  flex: 1;
+  min-width: 0;
+}
+.wire .verticalViewer {
+  left: var(--left);
+  display: block;
+}
+.wire .verticalViewer .viewerContent {
+  margin: auto;
+  width: min(420px, 100%);
+}
+.wire .verticalViewer video {
+  height: calc(100dvh - 280px);
+  min-height: 310px;
+  object-fit: contain;
+  background: #090a0e;
+}
+.wire .verticalViewer .viewerActions button {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.wire .detailShade {
+  z-index: 75;
+}
+.wire .detailShade section {
+  max-height: 88dvh;
+  overflow: auto;
+}
+.wire .detailShade fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.wire .detailShade input:not([type="checkbox"]),
+.wire .detailShade select {
+  width: 100%;
+  margin: 6px 0;
+}
+.wire .detailShade label {
+  margin-right: 12px;
+}
+.wire .detailShade section > button:last-child:not(.exitWire) {
+  width: 100%;
+  margin-top: 12px;
+}
+.wire .roomwire {
+  margin: 12px 12px 0 0;
+  background: var(--panel);
+  border-radius: 16px;
+}
+.wire .roomheadwire {
+  padding: 14px 18px;
+  border: 0;
+  flex-wrap: wrap;
+}
+.roomheadwire h2 {
+  font-size: 16px;
+}
+.wire .roomgridwire {
+  min-height: 0;
+  position: relative;
+}
+.wire .idlewire {
+  height: calc(100dvh - 150px);
+}
+.wire .idlewire .streamwire {
+  padding: 0 18px;
+}
+.wire .idlewire .chatwire {
+  min-height: 0;
+  border: 0;
+  border-radius: 16px;
+}
+.wire .idlewire .chatwire .history {
+  max-height: none;
+  flex: 1;
+}
+.wire .idlewire .chatwire h3 {
+  display: none;
+}
+.wire .idlewire .history {
+  display: flex;
+  flex-direction: column;
+}
+.idlewire .history > .msg:first-child {
+  margin-top: auto;
+}
+.idlewire .msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.idlewire .msg.mine {
+  align-items: flex-end;
+}
+.idlewire .msg span {
+  display: block;
+  max-width: 75%;
+  background: var(--field);
+  padding: 10px 16px;
+  border-radius: 19px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.idlewire .mine span,
+.wire .idlewire .mine span button {
+  background: var(--yellow);
+  color: #12131a;
+}
+.wire .history .msg > button {
+  font-size: 12px;
+  color: var(--yellow);
+}
+.wire .composer form {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.wire .composer {
+  margin-top: 10px;
+}
+.wire .composer button,
+.wire .composer input {
+  border-radius: 25px;
+}
+.wire .chatwire {
+  top: var(--top);
+  height: calc(100dvh - var(--top) - 94px);
+  border-radius: 0 16px 16px 0;
+}
+.wire .attachmenu,
+.wire .chatDrawer {
+  background: #202127;
+  padding: 18px;
+  z-index: 26;
+  overflow: auto;
+  position: absolute;
+  box-shadow: 0 12px 30px #0007;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.wire .attachmenu {
+  bottom: 74px;
+  left: 16px;
+  max-width: 95%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.attachmenu label {
+  cursor: pointer;
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 10px;
+}
+.wire .chatDrawer {
+  right: 10px;
+  top: 0;
+  bottom: 10px;
+  width: min(355px, 95%);
+}
+.chatDrawer input {
+  width: 100%;
+}
+.resultItem {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wire .popoverwire {
+  z-index: 91;
+}
+.wire .phoneNav,
+.wire .phoneHome,
+.wire .mobileSwitch,
+.wire .mobileFind {
+  display: none;
+}
+@media (max-width: 1120px) {
+  .wire.signedwire {
+    --left: 248px;
+  }
+  .wire .sideDetail {
+    width: 226px;
+  }
+  .wire .tileList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .wire .roomheadwire {
+    gap: 5px;
+  }
+  .wire .roomheadwire button {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+@media (max-width: 850px) {
+  .wire.signedwire {
+    --left: 0px;
+    --top: 56px;
+    padding-bottom: 66px;
+  }
+  .wire .sideDetail,
+  .wire .topwire > button:not(.wordwire, .mobileFind, .bellwire),
+  .wire .topwire:not(.queryMode) .searchwire,
+  .wire .wirehome {
+    display: none;
+  }
+  .wire .topwire {
+    padding: 0 14px;
+    gap: 12px;
+    flex-wrap: nowrap;
+    background: var(--base);
+    border: 0;
+  }
+  .wire .topwire .mobileSwitch {
+    display: flex;
+    background: var(--field);
+    padding: 4px;
+    border-radius: 24px;
+    margin: auto;
+  }
+  .wire .mobileSwitch button,
+  .wire .phoneNav button {
+    padding: 7px 10px;
+    border-radius: 22px;
+    background: transparent;
+    color: #bfc0ca;
+    font-size: 12px;
+    border: 0;
+  }
+  .wire .mobileSwitch button[aria-pressed="true"] {
+    background: white;
+    color: #18191e;
+  }
+  .wire .phoneNav button[aria-pressed="true"] {
+    background: var(--yellow);
+    color: #111;
+  }
+  .wire .mobileFind,
+  .wire .phoneHome {
+    display: block;
+  }
+  .wire .queryMode .mobileSwitch {
+    display: none;
+  }
+  .wire .queryMode .searchwire {
+    flex: 1;
+  }
+  .wire .phoneNav {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 44;
+    background: var(--panel);
+    margin: 0;
+    padding: 6px 4px max(6px, env(safe-area-inset-bottom));
+    justify-content: space-evenly;
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+  .wire .phoneNav button {
+    display: grid;
+    justify-items: center;
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+  .wire .phoneNav .wi {
+    margin: 0 auto 3px;
+  }
+  .wire .phoneHome h2 {
+    margin: 18px 0 12px;
+    font-size: 16px;
+  }
+  .wire .mobileLives {
+    display: flex;
+    gap: 10px;
+    overflow: auto;
+  }
+  .wire .mobileLives button {
+    border: 0;
+    background: none;
+    font-size: 12px;
+  }
+  .wire .mobileLives i {
+    margin: 4px auto;
+    width: 54px;
+    height: 54px;
+    outline: 2px solid #ff5c62;
+    outline-offset: 3px;
+  }
+  .wire .feedwire,
+  .wire .wirebody > .feedwire:not([hidden]),
+  .wire .homepanelwire {
+    padding: 12px 16px;
+  }
+  .wire .tileList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
+  }
+  .wire .tile small {
+    font-size: 10px;
+  }
+  .wire .tile button {
+    font-size: 13px;
+  }
+  .wire .profileDetail,
+  .wire.signedwire .detailViewer {
+    padding: 14px;
+    bottom: 62px;
+    display: block;
+  }
+  .wire .settingsDetail {
+    display: block;
+    margin: 0;
+  }
+  .wire .settingsDetail > section {
+    margin-bottom: 14px;
+    padding: 10px;
+  }
+  .settingsDetail > section button {
+    display: inline-block;
+    width: auto;
+    font-size: 12px;
+  }
+  .wire .profileBanner {
+    margin: 0 0 16px;
+    padding: 20px;
+    justify-content: center;
+    text-align: center;
+  }
+  .wire .profileBanner > div {
+    width: 100%;
+  }
+  .wire .effectRow img {
+    width: 70px;
+    height: 52px;
+  }
+  .wire .roomwire {
+    margin: 0 6px;
+  }
+  .wire .roomheadwire {
+    padding: 9px;
+    gap: 5px;
+  }
+  .wire .roomheadwire i {
+    display: none;
+  }
+  .wire .roomheadwire h2 {
+    font-size: 14px;
+  }
+  .wire .idlewire {
+    height: calc(100dvh - 206px);
+  }
+  .wire .roomgridwire:not(.idlewire) .chatwire {
+    height: 350px;
+    border: 0;
+  }
+  .wire .verticalViewer video {
+    height: calc(100dvh - 302px);
+  }
+  .wire .viewerActions {
+    flex-wrap: wrap;
+  }
+  .wire .actionsWire button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .wire .feedwire nav {
+    flex-wrap: wrap;
+  }
+  .wire .rowTitle {
+    flex-wrap: wrap;
+  }
+  .wire .chatDrawer {
+    position: fixed;
+    top: 60px;
+    bottom: 68px;
+  }
+}
+.wire .profileDetail.fullSettings {
+  left: 0;
+  padding: 12px 20px;
+}
+.wire .settingsDetail {
+  grid-template-columns: 284px minmax(0, 1fr);
+  gap: 52px;
+}
+.settingsDetail > div {
+  padding: 20px 0;
+}
+.wire .settingsDetail > section button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+}
+.wire .settingsDetail > section button[aria-pressed="true"] {
+  background: var(--field);
+  color: white;
+}
+.effectIcon {
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 80px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: #bfc0cf;
+}
+.effectIcon .wi {
+  width: 28px;
+  height: 28px;
+}
+.wire .streamwire .otherStreams.grouped {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr));
+  gap: 10px;
+  padding: 4px;
+}
+.otherStreams.grouped > button {
+  grid-column: 1/-1;
+  justify-self: start;
+}
+.wire .streamwire .otherStreams article {
+  margin: 0;
+}
+.roomTools[open] {
+  max-height: 40vh;
+  overflow: auto;
+}
+@media (min-width: 1060px) {
+  .wire .idlewire:has(.chatDrawer) {
+    padding-right: 374px;
+  }
+  .wire .idlewire .chatDrawer {
+    right: 0;
+    box-shadow: none;
+    background: var(--panel);
+    border: 0;
+    border-left: 8px solid var(--base);
+  }
+  .wire .idlewire .chatwire {
+    position: static;
+  }
+  .wire .roomwire:has(.idlewire .chatDrawer) .roomheadwire {
+    padding-right: 374px;
+  }
+  .wire .chatDrawer {
+    width: 364px;
+  }
+}
+@media (max-width: 850px) {
+  .effectIcon {
+    width: 70px;
+    height: 52px;
+  }
+  .wire .settingsDetail {
+    margin-right: 0;
+  }
+  .wire .roomheadwire h2 {
+    max-width: 35vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.wire .detailViewer {
+  align-items: start;
+}
+.wire .socialRail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.wire .verticalViewer .viewerContent {
+  position: relative;
+}
+.wire .verticalViewer .socialRail {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 20%;
+  flex-direction: column;
+  width: 86px;
+  gap: 10px;
+}
+.wire .verticalViewer .socialRail button {
+  border-radius: 30px;
+  min-height: 42px;
+  min-width: 42px;
+}
+.wire .verticalViewer video {
+  background: #1a1b22;
+}
+.wire .multiStage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.wire .multiStage .stage12 {
+  outline: 2px solid var(--yellow);
+  border-radius: 10px;
+}
+.wire .multiStage video {
+  border-radius: 10px;
+}
+.wire .multiStage .otherStreams.grouped {
+  display: contents;
+}
+.multiStage .otherStreams.grouped > button {
+  order: 4;
+}
+.multiStage .otherStreams.grouped > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.multiStage .otherStreams.grouped article {
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  padding: 0;
+}
+.multiStage .otherStreams.grouped article video {
+  order: -1;
+}
+.multiStage form input {
+  min-width: 0;
+  max-width: 95%;
+}
+.wire .missionSheet {
+  border: 1px solid var(--line);
+  background: var(--field);
+  border-radius: 12px;
+  padding: 14px;
+}
+@media (max-width: 850px) {
+  .wire .verticalViewer .viewerContent {
+    max-width: 100%;
+  }
+  .wire .verticalViewer .socialRail {
+    left: auto;
+    right: 2px;
+    top: 90px;
+    width: 78px;
+    gap: 8px;
+  }
+  .wire .verticalViewer .socialRail button {
+    background: #11131dcc;
+    color: white;
+    border-color: transparent;
+    padding: 5px;
+  }
+  .wire .verticalViewer video {
+    height: calc(100dvh - 285px);
+  }
+  .wire .verticalViewer .viewerActions {
+    gap: 4px;
+  }
+  .wire .verticalViewer .commentBox {
+    position: fixed;
+    inset: auto 0 62px 0;
+    max-height: 42dvh;
+    overflow: auto;
+    margin: 0;
+    box-shadow: 0 -10px 44px #0006;
+  }
+  .wire .multiStage {
+    gap: 6px;
+  }
+  .wire .multiStage button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .wire .multiStage .tools {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 850px) {
+  .wire:has(.verticalViewer) .topwire {
+    display: none;
+  }
+  .wire.signedwire .verticalViewer {
+    top: 0;
+    padding: 0 0 10px;
+  }
+  .wire .verticalViewer video {
+    height: calc(100dvh - 220px);
+    border-radius: 0;
+    margin-bottom: 8px;
+  }
+  .wire .verticalViewer .viewerActions,
+  .wire .verticalViewer h2 {
+    padding: 0 12px;
+  }
+  .wire .verticalViewer .exitWire {
+    top: 12px;
+  }
+  .wire .verticalViewer .viewerContent > button:last-child {
+    display: none;
+  }
+}
+
+/* 44:21213, 44:21415 — auth and home */
+.wire .coffeeStrip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--yellow);
+  color: #101116;
+  height: 52px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.signedwire .coffeeStrip {
+  top: 56px;
+  position: fixed;
+  z-index: 20;
+}
+.wire .coffeeStrip button {
+  border: 0;
+  background: #101116;
+  color: var(--yellow);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 20px;
+}
+.wire .coffeeStrip button:last-child {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  color: #101116;
+  font-size: 20px;
+}
+.wire .authwire section {
+  border-radius: 28px;
+}
+.wire .authwire footer {
+  margin: 12px 0 16px;
+}
+.wire .authwire .socialwire button:last-child {
+  margin-bottom: 0;
+}
+.wire .authwire input,
+.wire .authwire form button,
+.wire .socialwire button {
+  border-radius: 13px;
+}
+.wire .popularHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 24px 0 14px;
+}
+.wire .popularHead h2 {
+  margin: 0;
+}
+.wire .popularHead button {
+  color: var(--yellow);
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+}
+.wire .sideDetail section {
+  border-radius: 20px;
+  padding: 16px 14px;
+}
+.wire .sideDetail .rowTitle button[aria-label] {
+  background: var(--field);
+  border-radius: 50%;
+  color: var(--yellow);
+}
+.wire .sideDetail .rowTitle {
+  margin-bottom: 8px;
+}
+.wire .profileBanner small span {
+  display: inline-block;
+  background: var(--field);
+  border-radius: 22px;
+  padding: 5px 12px;
+  margin-right: 6px;
+}
+.wire .profileBanner button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 14px;
+  padding: 11px 18px;
+}
+.wire .profileBanner button .wi {
+  width: 16px;
+  height: 16px;
+}
+.wire .settingsDetail fieldset {
+  background: var(--panel);
+  border: 0;
+  padding: 20px;
+  border-radius: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wire .settingsDetail fieldset p {
+  margin: 0 0 16px;
+}
+.wire .friendRow {
+  gap: 14px;
+}
+.wire .friendRow .facewire {
+  height: 46px;
+  width: 46px;
+}
+.wire .feedwire:has(.friendRow) article {
+  border-radius: 18px;
+  padding: 14px 18px;
+}
+.wire .feedwire:has(.friendRow) .rowTitle > button {
+  background: var(--yellow);
+  color: var(--base);
+  border-radius: 14px;
+}
+/* 44:22749, 44:23507 — message layout */
+.wire .chatwire .history {
+  display: flex;
+  flex-direction: column;
+}
+.wire .chatwire .history > .msg:first-child {
+  margin-top: auto;
+}
+.wire .chatwire .history > .msg {
+  position: relative;
+  display: flex;
+  flex-flow: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 7px 0 7px 48px;
+}
+.wire .chatwire .history > .msg.mine {
+  align-items: flex-end;
+  padding-left: 0;
+}
+.wire .chatwire .history > .msg > .facewire {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 38px;
+  height: 38px;
+}
+.wire .chatwire .history > .msg > button {
+  color: var(--muted);
+  font-size: 12px;
+  padding: 0;
+}
+.wire .chatwire .history > .msg > span {
+  border-radius: 21px;
+  background: var(--field);
+  padding: 10px 15px;
+  max-width: 82%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wire .chatwire .history > .msg.mine > span {
+  background: var(--yellow);
+  color: var(--base);
+}
+.wire .chatwire .history > .msg.mine > span button {
+  color: var(--base);
+}
+.wire .chatwire .msg time {
+  font-size: 11px;
+  color: var(--muted);
+}
+.wire .composer {
+  gap: 10px;
+  align-items: center;
+}
+.wire .composer form {
+  display: flex;
+  flex-wrap: nowrap;
+  margin: 0;
+  gap: 10px;
+}
+.wire .composer input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  padding: 0 18px;
+}
+.wire .composer button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 0;
+}
+.wire .composer > button {
+  color: var(--yellow);
+}
+.wire .roomheadwire h2 {
+  margin: 0 auto 0 0;
+}
+.wire .roomheadwire > button[aria-label] {
+  border-radius: 50%;
+  padding: 10px;
+  border: 0;
+}
+@media (min-width: 851px) {
+  .wire.signedwire:has(.coffeeStrip) {
+    padding-top: 108px;
+  }
+  .wire .coffeeStrip ~ .sideDetail {
+    top: 120px;
+  }
+  .wire .homepanelwire,
+  .wire .wirebody > .feedwire:not([hidden]) {
+    padding: 24px 28px;
+  }
+  .wire .tileList,
+  .wire .clipswire {
+    gap: 24px;
+  }
+  .wire .coverwire {
+    border-radius: 18px;
+  }
+  .wire .profileDetail:not(.fullSettings) {
+    padding: 24px 28px;
+  }
+  .wire .profileBanner {
+    min-height: 148px;
+    padding: 24px;
+    border-radius: 26px;
+    gap: 22px;
+  }
+  .wire .profileBanner .facewire {
+    width: 96px;
+    height: 96px;
+  }
+  .wire .profileBanner h2,
+  .wire .settingsDetail h2 {
+    font-size: 26px;
+  }
+  .wire .roomwire:has(.idlewire) {
+    margin: 12px 12px 0 0;
+    background: var(--panel);
+    border-radius: 20px;
+  }
+  .wire .roomwire:has(.idlewire) .chatwire {
+    padding: 10px 20px 16px;
+  }
+  .wire .roomwire:has(.idlewire) .idlewire {
+    height: calc(100dvh - 158px);
+  }
+  .wire.signedwire:has(.manyLive:not([hidden])):not(
+      :has(.profileDetail, .detailViewer)
+    ) {
+    --left: 0px;
+  }
+  .wire:has(.manyLive:not([hidden])):not(:has(.profileDetail, .detailViewer))
+    .sideDetail {
+    display: none;
+  }
+  .wire
+    .multiStage:has(.otherStreams.grouped > div:nth-of-type(2):last-of-type)
+    .otherStreams.grouped
+    > div:nth-of-type(2) {
+    grid-column: 1/-1;
+    width: calc(50% - 6px);
+    justify-self: center;
+  }
+  .wire .roomgridwire:not(.idlewire) .chatwire {
+    width: 340px;
+    flex-shrink: 0;
+    border-radius: 0;
+  }
+}
+@media (max-width: 850px) {
+  .wire .coffeeStrip {
+    display: none;
+  }
+  .wire .phoneNav {
+    height: calc(64px + env(safe-area-inset-bottom));
+    background: var(--panel);
+    padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+  }
+  .wire .phoneNav button {
+    flex: 1;
+  }
+  .wire .phoneNav button[aria-pressed="true"] {
+    color: var(--yellow);
+    background: transparent;
+  }
+  .wire .topwire {
+    padding: 0 20px;
+  }
+  .wire .phoneHome h2 {
+    margin: 16px 0;
+  }
+  .wire .phoneHome .tileList {
+    gap: 12px;
+  }
+  .wire .phoneHome .coverwire {
+    border-radius: 18px;
+  }
+  .wire .phoneHome .tile small {
+    font-size: 10px;
+  }
+  .wire .phoneHome .tile b {
+    font-size: 13px;
+  }
+  .wire .phoneHome .mobileLives {
+    min-height: 80px;
+  }
+  .wire .mobileLives .facewire {
+    width: 60px;
+    height: 60px;
+    outline: 2px solid #ff5555;
+    outline-offset: 2px;
+  }
+  .wire .chatwire .history > .msg {
+    padding-left: 36px;
+  }
+  .wire .chatwire .history > .msg > .facewire {
+    width: 28px;
+    height: 28px;
+  }
+  .wire .composer button {
+    width: 38px;
+    height: 38px;
+  }
+  .wire .composer input {
+    height: 42px;
+  }
+  .wire .composer,
+  .wire .composer form {
+    gap: 8px;
+  }
+  .wire.signedwire:has(.roomwire:not([hidden]) .idlewire):not(
+      :has(.profileDetail, .detailViewer)
+    ) {
+    padding: 0;
+  }
+  .wire:has(.roomwire:not([hidden]) .idlewire):not(
+      :has(.profileDetail, .detailViewer)
+    )
+    :is(.phoneNav, .topwire) {
+    display: none;
+  }
+  .wire .roomwire:has(.idlewire) .idlewire {
+    height: auto;
+    flex: 1;
+    overflow: auto;
+  }
+  .wire .roomwire:has(.idlewire):not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .wire .idlewire .chatwire {
+    padding: 10px 14px;
+    background: var(--base);
+  }
+  .wire .roomheadwire {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .wire .roomheadwire > button[aria-label] {
+    padding: 6px;
+    background: transparent;
+  }
+  .wire .roomheadwire h2 {
+    min-width: 80px;
+    flex: 1;
+  }
+}
+.wire .sideBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+}
+.wire .sidePopup {
+  position: absolute;
+  display: grid;
+  background: #24252c;
+  padding: 9px;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 36px #0007;
+  border-radius: 16px;
+  width: 230px;
+}
+.wire .sidePopup.friend {
+  width: 280px;
+  padding: 13px;
+}
+.wire .sidePopup button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 43px;
+  text-align: left;
+  border: 0;
+  background: transparent;
+}
+.wire .sidePopup button:hover {
+  background: var(--soft);
+  color: white;
+}
+.wire .sidePopup .danger {
+  color: #ff8282;
+}
+.wire .attachmenu {
+  width: min(402px, 95%);
+  gap: 4px;
+  padding: 12px;
+  justify-content: space-around;
+}
+.wire .attachmenu :is(button, label) {
+  display: grid;
+  place-items: center;
+  gap: 7px;
+  flex: 1;
+  white-space: nowrap;
+  background: transparent;
+  color: white;
+  border: 0;
+  font-size: 12px;
+  padding: 0;
+}
+.wire .attachmenu .wi {
+  width: 52px;
+  height: 52px;
+  background: var(--line);
+  border-radius: 18px;
+  padding: 14px;
+}
+.wire .attachmenu :is(button, label):hover .wi {
+  background: var(--yellow);
+  color: var(--base);
+}
+.wire .attachmenu small {
+  width: 100%;
+  text-align: center;
+}
+@media (max-width: 850px) {
+  .wire:not(.signedwire):has(.authwire) .coffeeStrip {
+    display: flex;
+    font-size: 10px;
+    height: 48px;
+    gap: 5px;
+    padding-right: 24px;
+  }
+  .wire:not(.signedwire) .coffeeStrip button {
+    font-size: 10px;
+    padding: 6px;
+  }
+  .wire:not(.signedwire) .coffeeStrip button:last-child {
+    right: 0;
+    font-size: 16px;
+  }
+  .wire:not(.signedwire) .coffeeStrip svg {
+    display: none;
+  }
+  .wire .authwire section {
+    width: 100%;
+    max-width: 420px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .wire .authwire {
+    padding: 60px 24px 24px;
+  }
+  .wire .authwire input,
+  .wire .authwire button:not(footer button) {
+    height: 46px;
+  }
+  .wire .authwire h2 {
+    text-align: center;
+  }
+  .wire .phoneHome {
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 850px) {
+  .wire .roomwire:has(.idlewire) {
+    margin: 0;
+    background: var(--base);
+    border-radius: 0;
+  }
+  .wire .roomwire:has(.idlewire) .roomheadwire {
+    display: grid;
+    grid-template-columns: 32px 1fr 32px 32px;
+    padding: 8px 16px;
+    gap: 4px;
+  }
+  .wire .roomheadwire h2 {
+    max-width: 100%;
+  }
+  .wire .roomwire:has(.idlewire) .roomheadwire .accent {
+    grid-column: 1/4;
+  }
+  .wire
+    .roomwire:has(.idlewire)
+    .roomheadwire
+    > button:last-child:not([aria-label]) {
+    min-width: 42px;
+    justify-self: end;
+  }
+  .wire .roomwire .idlewire {
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    gap: 0;
+  }
+  .wire .roomwire .idlewire .chatwire {
+    width: 100%;
+    margin: 0;
+    padding: 8px 14px 12px;
+  }
+  .wire .roomwire .idlewire .streamwire {
+    padding: 0 16px;
+  }
+  .wire .roomwire .idlewire .roomTools:not([open]) summary {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+}
+@media (min-width: 851px) {
+  .wire .manyLive {
+    margin: 0;
+    border-radius: 0;
+    background: var(--base);
+  }
+  .wire .manyLive .roomheadwire {
+    padding: 5px 20px;
+    height: 52px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wire .manyLive .roomheadwire h2 small,
+  .wire .manyLive .roomheadwire i {
+    display: none;
+  }
+  .wire .manyLive .roomheadwire h2 {
+    font-size: 14px;
+  }
+  .wire .manyLive .roomgridwire .chatwire {
+    height: calc(100dvh - 108px);
+  }
+  .wire .manyLive .streamwire {
+    padding: 12px 20px;
+  }
+  .wire .manyLive .roomTools:not([open]) summary {
+    font-size: 12px;
+    margin-bottom: 8px;
+  }
+  .wire .multiStage .stage12::after,
+  .wire .multiStage article::after {
+    content: "LIVE";
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    pointer-events: none;
+    color: white;
+    background: #fa474e;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 5px;
+  }
+  .wire .multiStage article,
+  .wire .multiStage .stage12 {
+    position: relative;
+  }
+}
+@media (max-width: 850px) {
+  .wire .roomwire:has(.idlewire) .roomheadwire {
+    width: 100%;
+    grid-template-columns: 32px minmax(0, 1fr) 32px 44px;
+  }
+  .wire .roomwire:has(.idlewire) .roomheadwire h2 {
+    width: 100%;
+  }
+  .wire .roomwire:has(.idlewire) .roomheadwire > .accent {
+    justify-self: stretch;
+  }
+}
+@media (min-width: 851px) {
+  .wire .multiStage:has(.grouped > div:nth-of-type(2)) {
+    max-width: clamp(500px, calc((100dvh - 300px) * 1.77), 100%);
+    margin-inline: auto;
+  }
+  .wire .multiStage .grouped article > b {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    max-width: 80%;
+    padding: 3px 7px;
+    font-size: 12px;
+    background: #101116cf;
+    border-radius: 6px;
+    pointer-events: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wire .multiStage .grouped article {
+    border-radius: 10px;
+  }
+  .wire .multiStage .grouped form {
+    margin: 3px 0;
+    gap: 4px;
+    flex-wrap: nowrap;
+  }
+  .wire .multiStage .grouped form > * {
+    font-size: 12px;
+    padding: 5px 7px;
+    margin: 0;
+  }
+}

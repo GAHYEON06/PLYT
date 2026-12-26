@@ -1,0 +1,449 @@
+.v12.wire dialog.editPlyt {
+  margin: auto;
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 24px;
+  background: #17191e;
+  color: #f2f3f5;
+  border: 1px solid #343944;
+  border-radius: 22px;
+  box-shadow: 0 18px 60px #0006;
+  text-align: left;
+}
+.editPlyt::backdrop {
+  background: #06070bbd;
+}
+.v12.wire .editPlyt form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  width: 100%;
+  margin: 0;
+  flex-wrap: nowrap;
+}
+.v12.wire .editPlyt .profileHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.v12.wire .editPlyt h2 {
+  margin: 0;
+  color: #f2f3f5;
+  font-size: 20px;
+  line-height: 28px;
+}
+.v12.wire .editPlyt .profileHeading button {
+  background: none;
+  border: 0;
+  font-size: 26px;
+  padding: 0;
+  color: #a9afbc;
+  width: 34px;
+  height: 34px;
+}
+.v12.wire .editPlyt .portraitEdit {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.v12.wire .editPlyt .portraitEdit .facewire {
+  width: 88px;
+  height: 88px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+}
+.v12.wire .editPlyt .portraitEdit > div:last-child {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.v12.wire .editPlyt .portraitEdit :is(button, label) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin: 0;
+  font-size: 13px;
+  cursor: pointer;
+  color: #f2f3f5;
+  background: #22252c;
+  border: 1px solid #343944;
+  border-radius: 10px;
+  min-height: 38px;
+  padding: 7px 13px;
+  overflow: hidden;
+}
+.v12.wire .editPlyt .portraitEdit input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.v12.wire .editPlyt .portraitEdit label:focus-within {
+  outline: 2px solid #ffff68;
+}
+.v12.wire .editPlyt :is(.nickField, .bioField) {
+  display: block;
+  position: static;
+  width: 100%;
+  font-size: 13px;
+  color: #cbd0d9;
+  margin: 0;
+  padding: 0;
+  height: auto;
+}
+.v12.wire .editPlyt .nickField > small:first-child {
+  position: static;
+  display: block;
+  margin: 0;
+  color: #cbd0d9;
+  font-size: 13px;
+}
+.v12.wire .editPlyt .nickField > div {
+  display: block;
+  position: relative;
+  width: 100%;
+  margin: 7px 0 0;
+}
+.v12.wire .editPlyt :is(.nickField input, textarea) {
+  display: block;
+  width: 100%;
+  color: #f2f3f5;
+  background: #22252c;
+  border: 1px solid #343944;
+  border-radius: 10px;
+  margin: 0;
+  padding: 0 120px 0 12px;
+  height: 48px;
+  font: inherit;
+  font-size: 15px;
+  box-sizing: border-box;
+}
+.v12.wire .editPlyt .nickField button[aria-label] {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.v12.wire .editPlyt .nickField small[role="status"] {
+  position: static;
+  display: block;
+  margin: 6px 0 0;
+  transform: none;
+  background: none;
+  box-shadow: none;
+}
+.v12.wire .editPlyt .bioField span {
+  float: right;
+  color: #a9afbc;
+}
+.v12.wire .editPlyt .bioField textarea {
+  height: 84px;
+  min-height: 72px;
+  resize: vertical;
+  margin-top: 7px;
+  padding: 11px 12px;
+  line-height: 1.45;
+}
+.v12.wire .editPlyt .profileSave {
+  display: flex;
+  gap: 10px;
+}
+.v12.wire .editPlyt .profileSave button {
+  flex: 1;
+  height: 46px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: white;
+  background: #2b303a;
+  border: none;
+}
+.v12.wire .editPlyt .profileSave button.accent {
+  background: #ffff68;
+  color: #17130a;
+}
+.v12.wire .editPlyt :is(.nickError, [role="alert"]) {
+  color: #ff8282;
+}
+.v12.wire .editPlyt button:disabled {
+  opacity: 0.54;
+}
+.v12.wire .profileBanner[data-self="true"] > button.profileLogout:not(.accent) {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff9898;
+  font-size: 14px;
+  padding: 9px 14px;
+  background: #22252c;
+  white-space: nowrap;
+}
+.v12.wire .topwire button.topLogout {
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 850px) {
+  .v12.wire .topwire button.topLogout {
+    display: none;
+  }
+  .v12.wire
+    .profileBanner[data-self="true"]
+    > button.profileLogout:not(.accent) {
+    width: 100%;
+    min-height: 42px;
+  }
+  .v12.wire
+    .profileBanner[data-self="true"]
+    > button:not(.accent, .profileLogout) {
+    position: static;
+    width: auto;
+    display: inline-flex;
+    gap: 6px;
+    color: #f2f3f5;
+    font-size: 13px;
+    background: #22252c;
+  }
+  .v12.wire .profileBanner[data-self="true"] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    justify-items: center;
+    gap: 10px;
+  }
+  .v12.wire .profileBanner[data-self="true"] > :is(.facewire, div) {
+    grid-column: 1/-1;
+  }
+  .v12.wire .profileBanner[data-self="true"] > button {
+    width: 100% !important;
+    justify-content: center;
+  }
+  .v12.wire dialog.editPlyt {
+    padding: 18px;
+  }
+}
+
+.v12.wire .liveFloat {
+  position: absolute;
+  left: 2.5%;
+  top: 14%;
+  z-index: 4;
+  display: grid;
+  gap: 5px;
+  width: min(320px, 66%);
+  pointer-events: none;
+  max-height: 76%;
+  overflow: hidden;
+  align-content: end;
+}
+.v12.wire .liveFloat > div {
+  background: #111319e6;
+  border: 1px solid #ffffff26;
+  border-left: 3px solid #74e1cc;
+  padding: 6px 11px;
+  border-radius: 9px;
+  text-align: left;
+  min-width: 0;
+  font-size: 13px;
+  color: white;
+}
+.v12.wire .liveFloat [data-cheer="true"] {
+  border-left-color: #ffff68;
+  background: #252418ee;
+}
+.v12.wire .liveFloat b {
+  color: #74e1cc;
+  font-size: 12px;
+}
+.v12.wire .liveFloat [data-cheer="true"] b {
+  color: #ffff68;
+}
+.v12.wire .liveFloat span {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.v12.wire .liveOverlayControl {
+  display: grid;
+  gap: 7px;
+  background: #22252c;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin: 8px 0;
+  text-align: left;
+}
+.v12.wire .liveOverlayControl .pinRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #ffff68;
+  font-weight: 600;
+}
+.v12.wire .liveOverlayControl small {
+  color: #bec3ce;
+  word-break: keep-all;
+}
+.v12.wire .liveOverlayControl select {
+  background: #17191e;
+  width: auto;
+}
+
+.v12.wire .captureOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 8px;
+}
+.v12.wire .captureOptions button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  gap: 10px;
+  min-height: 92px;
+  margin: 0;
+  padding: 16px 3px;
+  line-height: 1.4;
+  border: 1px solid #343944;
+  border-radius: 14px;
+  color: #f2f3f5;
+  background: #22252c;
+  font-size: 14px;
+  cursor: pointer;
+  word-break: keep-all;
+}
+.v12.wire .captureOptions button:hover {
+  background: #303440;
+}
+.v12.wire .captureOptions button[aria-pressed="true"] {
+  color: #ffff68;
+  background: #303024;
+  border: 1px solid #ffff68;
+}
+.v12.wire .captureOptions button[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  right: 9px;
+  top: 6px;
+  font-weight: bold;
+}
+.v12.wire .captureOptions button .wi {
+  width: 24px;
+  height: 24px;
+}
+.v12.wire .captureHint {
+  color: #c9ced8;
+  margin: 8px 0 16px;
+  font-size: 13px;
+  word-break: keep-all;
+}
+.v12.wire .detailShade .captureFail {
+  color: #ff9393;
+}
+.v12.wire .detailShade section button.startLive {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.v12.wire .detailShade section button.startLive:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.v12.wire .detailShade fieldset:has(.captureOptions) label {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 10px;
+  gap: 4px;
+}
+.v12.wire .detailShade fieldset:has(.captureOptions) label:has(select) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 10px 0;
+}
+.v12.wire .detailShade input[type="checkbox"] {
+  accent-color: #ffff68;
+}
+@media (max-width: 480px) {
+  .v12.wire .captureOptions {
+    gap: 6px;
+  }
+  .v12.wire .captureOptions button {
+    font-size: 12px;
+    min-height: 80px;
+  }
+  .v12.wire .detailShade fieldset:has(.captureOptions) label {
+    font-size: 12px;
+    margin-right: 6px;
+  }
+}
+
+.v12.wire .detailShade .captureFail {
+  position: static;
+  transform: none;
+  max-width: none;
+  display: block;
+  padding: 8px 0;
+  margin: 0 0 8px;
+  font-size: 14px;
+  background: transparent;
+}
+
+body dialog.coffeePay .coffeeHeading {
+  margin-bottom: 12px;
+}
+body dialog.coffeePay p.coffeeIntro {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #e5e7ed;
+  text-align: left;
+  word-break: keep-all;
+  margin: 0 0 18px;
+}
+@media (max-width: 580px) {
+  .v12.wire:not(.signedwire):has(.authwire[data-step="0"]) .coffeeStrip {
+    height: auto;
+    min-height: 56px;
+    padding-block: 8px;
+    white-space: normal;
+  }
+  .v12.wire .coffeeStrip > span {
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+}
+
+.v12.wire .liveOverlayControl button.pinLive {
+  color: #17130a;
+  background: #ffff68;
+  min-height: 38px;
+  border: 0;
+  font-weight: 600;
+}
+
+.v12.wire .stage12:fullscreen {
+  background: #080a10;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+.v12.wire .stage12:fullscreen video,
+.v12.wire .stage12:fullscreen canvas.ink {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.v12.wire .stage12:fullscreen .tools {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 5;
+}

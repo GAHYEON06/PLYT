@@ -1,0 +1,53 @@
+name: PLYT iOS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate Xcode project
+        run: |
+          export HOMEBREW_NO_AUTO_UPDATE=1
+          brew install xcodegen
+          xcodegen generate
+      - name: Build app and broadcast extension
+        run: |
+          set -o pipefail
+          xcodebuild -project PLYT.xcodeproj -scheme PLYT -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee /tmp/plyt.log | grep -E 'error:|warning:|BUILD |Resolve Package|SwiftCompile' || { tail -40 /tmp/plyt.log; exit 1; }
+          ditto -c -k --keepParent build/Build/Products/Debug-iphonesimulator/PLYT.app "$RUNNER_TEMP/PLYT-Simulator.zip"
+      - name: Package unsigned app for personal device signing
+        run: |
+          set -eo pipefail
+          xcodebuild -project PLYT.xcodeproj -scheme PLYT -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee /tmp/plyt-device.log | grep -E 'error:|BUILD ' || { tail -40 /tmp/plyt-device.log; exit 1; }
+          app=build/Build/Products/Release-iphoneos/PLYT.app
+          lipo "$app/PLYT" -verify_arch arm64
+          plutil -p "$app/Info.plist" | grep 'com.plyt.mobile.cloud.ios'
+          mkdir -p "$RUNNER_TEMP/device/Payload"
+          ditto "$app" "$RUNNER_TEMP/device/Payload/PLYT.app"
+          cd "$RUNNER_TEMP/device"
+          ditto -c -k --keepParent Payload "$RUNNER_TEMP/PLYT-Unsigned.ipa"
+          # Personal signing doesn't require the screen-broadcast extension for login.
+          mv Payload/PLYT.app/PlugIns "$RUNNER_TEMP/PLYT-Extensions"
+          ditto -c -k --keepParent Payload "$RUNNER_TEMP/PLYT-Login-Unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PLYT-Device
+          path: ${{ runner.temp }}/PLYT-*.ipa
+          retention-days: 1
+      - name: Test callback and cold session restore on iPhone and iPad
+        run: bash Tests/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PLYT-Simulator
+          path: |
+            ${{ runner.temp }}/PLYT-Simulator.zip
+            ${{ runner.temp }}/iPhone*.png
+            ${{ runner.temp }}/iPad*.png
+            ${{ runner.temp }}/OAuth-check.txt
+          retention-days: 1

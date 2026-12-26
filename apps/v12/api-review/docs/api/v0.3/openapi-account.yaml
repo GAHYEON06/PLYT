@@ -1,0 +1,470 @@
+openapi: 3.0.3
+info:
+  title: PLYT 계정 및 상태
+  version: 0.3.0
+servers:
+- url: http://127.0.0.1:18082
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+paths:
+  /api/auth/register:
+    post:
+      operationId: A01
+      summary: 회원가입
+      description: 공개 · 이름 1~80바이트, 이메일 최대 254바이트, 비밀번호 8~128바이트. 가입과 동시에 로그인합니다.
+        C++ 전용 토큰은 7일간 유효합니다. 방송 API에는 쓸 수 없습니다.
+      tags:
+      - C++ 계정·상태
+      security: []
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      email:
+                        type: string
+                      role:
+                        type: string
+                  token:
+                    type: string
+                  ok:
+                    type: boolean
+                  code:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          role:
+                            type: string
+                      token:
+                        type: string
+                  error:
+                    type: string
+                    nullable: true
+                  requestId:
+                    type: string
+              example:
+                user:
+                  id: <userId>
+                  name: 가현
+                  email: player@example.test
+                  role: member
+                token: <token>
+                ok: true
+                code: OK
+                data:
+                  user:
+                    id: <userId>
+                    name: 가현
+                    email: player@example.test
+                    role: member
+                  token: <accountToken>
+                error: null
+                requestId: <requestId>
+        '400':
+          description: 입력 오류
+        '409':
+          description: 이메일 중복
+        '429':
+          description: 시도 제한
+        default:
+          description: HTTP 상태를 먼저 확인. 오류 본문은 JSON 또는 텍스트
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: UTF-8 1~254바이트, 이메일 형식
+                password:
+                  type: string
+                  description: UTF-8 최대 128바이트, 가입 시 최소 8바이트
+                name:
+                  type: string
+                  description: UTF-8 1~80바이트
+              required:
+              - email
+              - password
+              - name
+            example:
+              email: player@example.test
+              password: example-only-123
+              name: 가현
+  /api/auth/login:
+    post:
+      operationId: A02
+      summary: 로그인
+      description: 공개 · C++ 전용 토큰은 7일간 유효합니다. 방송 API에는 쓸 수 없습니다.
+      tags:
+      - C++ 계정·상태
+      security: []
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      email:
+                        type: string
+                      role:
+                        type: string
+                  token:
+                    type: string
+                  ok:
+                    type: boolean
+                  code:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          name:
+                            type: string
+                          email:
+                            type: string
+                          role:
+                            type: string
+                      token:
+                        type: string
+                  error:
+                    type: string
+                    nullable: true
+                  requestId:
+                    type: string
+              example:
+                user:
+                  id: <userId>
+                  name: 가현
+                  email: player@example.test
+                  role: member
+                token: <token>
+                ok: true
+                code: OK
+                data:
+                  user:
+                    id: <userId>
+                    name: 가현
+                    email: player@example.test
+                    role: member
+                  token: <accountToken>
+                error: null
+                requestId: <requestId>
+        '401':
+          description: 인증 실패
+        '429':
+          description: 시도 제한
+        '400':
+          description: 요청 본문 확인
+        default:
+          description: HTTP 상태를 먼저 확인. 오류 본문은 JSON 또는 텍스트
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  description: UTF-8 1~254바이트, 이메일 형식
+                password:
+                  type: string
+                  description: UTF-8 최대 128바이트, 가입 시 최소 8바이트
+              required:
+              - email
+              - password
+            example:
+              email: player@example.test
+              password: example-only-123
+  /api/me:
+    get:
+      operationId: A03
+      summary: 내 정보 조회
+      description: 회원 · 계정 역할 member와 방별 역할 owner·viewer는 별개입니다.
+      tags:
+      - C++ 계정·상태
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  email:
+                    type: string
+                  role:
+                    type: string
+                  ok:
+                    type: boolean
+                  code:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      email:
+                        type: string
+                      role:
+                        type: string
+                  error:
+                    type: string
+                    nullable: true
+                  requestId:
+                    type: string
+              example:
+                id: <userId>
+                name: 가현
+                email: player@example.test
+                role: member
+                ok: true
+                code: OK
+                data:
+                  id: <userId>
+                  name: 가현
+                  email: player@example.test
+                  role: member
+                error: null
+                requestId: <requestId>
+        '401':
+          description: 세션 만료
+        default:
+          description: HTTP 상태를 먼저 확인. 오류 본문은 JSON 또는 텍스트
+  /api/auth/logout:
+    post:
+      operationId: A04
+      summary: 로그아웃
+      description: 회원 · 현재 C++ 세션을 삭제합니다.
+      tags:
+      - C++ 계정·상태
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  code:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      ok:
+                        type: boolean
+                  error:
+                    type: string
+                    nullable: true
+                  requestId:
+                    type: string
+              example:
+                ok: true
+                code: OK
+                data:
+                  ok: true
+                error: null
+                requestId: <requestId>
+        '401':
+          description: 유효하지 않은 세션
+        '400':
+          description: 요청 본문 확인
+        default:
+          description: HTTP 상태를 먼저 확인. 오류 본문은 JSON 또는 텍스트
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+            example: {}
+  /api/health:
+    get:
+      operationId: A05
+      summary: PLYT C++ 상태 확인
+      description: 공개 · C++ 프로세스 응답을 확인합니다.
+      tags:
+      - C++ 계정·상태
+      security: []
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  service:
+                    type: string
+                  code:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      ok:
+                        type: boolean
+                      service:
+                        type: string
+                  error:
+                    type: string
+                    nullable: true
+                  requestId:
+                    type: string
+              example:
+                ok: true
+                service: PLYT C++
+                code: OK
+                data:
+                  ok: true
+                  service: PLYT C++
+                error: null
+                requestId: <requestId>
+        default:
+          description: HTTP 상태를 먼저 확인. 오류 본문은 JSON 또는 텍스트
+  /api/health/postgres:
+    get:
+      operationId: A06
+      summary: postgresql 상태 확인
+      description: 공개 · 저장소 연결 상태를 확인합니다.
+      tags:
+      - C++ 계정·상태
+      security: []
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  service:
+                    type: string
+                  code:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      ok:
+                        type: boolean
+                      service:
+                        type: string
+                  error:
+                    type: string
+                    nullable: true
+                  requestId:
+                    type: string
+              example:
+                ok: true
+                service: postgresql
+                code: OK
+                data:
+                  ok: true
+                  service: postgresql
+                error: null
+                requestId: <requestId>
+        '503':
+          description: DB_UNAVAILABLE
+        default:
+          description: HTTP 상태를 먼저 확인. 오류 본문은 JSON 또는 텍스트
+  /api/health/redis:
+    get:
+      operationId: A07
+      summary: redis 상태 확인
+      description: 공개 · 저장소 연결 상태를 확인합니다.
+      tags:
+      - C++ 계정·상태
+      security: []
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  service:
+                    type: string
+                  code:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      ok:
+                        type: boolean
+                      service:
+                        type: string
+                  error:
+                    type: string
+                    nullable: true
+                  requestId:
+                    type: string
+              example:
+                ok: true
+                service: redis
+                code: OK
+                data:
+                  ok: true
+                  service: redis
+                error: null
+                requestId: <requestId>
+        '503':
+          description: REDIS_UNAVAILABLE
+        default:
+          description: HTTP 상태를 먼저 확인. 오류 본문은 JSON 또는 텍스트

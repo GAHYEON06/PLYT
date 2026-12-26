@@ -1,0 +1,10 @@
+psutil>=6,<8
+qrcode==8.2
+cryptography>=45,<47
+psycopg[binary]==3.3.10
+aiohttp>=3.13,<4
+aiortc==1.14.0
+av>=14,<17
+pyOpenSSL==25.3.0
+aioice==0.10.2; sys_platform == "win32"
+Pillow==12.3.0

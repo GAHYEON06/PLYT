@@ -1,0 +1,2580 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PLYT WebSocket 1.3",
+  "definitions": {
+    "User": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "userId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 20,
+          "description": "공개 닉네임",
+          "pattern": "\\S"
+        },
+        "avatarUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "userId",
+        "name"
+      ]
+    },
+    "Me": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "user": {
+          "$ref": "#/definitions/User"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "email",
+              "kakao",
+              "google"
+            ]
+          }
+        }
+      },
+      "required": [
+        "user",
+        "email",
+        "bio",
+        "providers"
+      ]
+    },
+    "Session": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "me": {
+          "$ref": "#/definitions/Me"
+        },
+        "accessToken": {
+          "type": "string",
+          "description": "사용 예시 전용. 다음 요청부터 Bearer로 전송"
+        },
+        "expiresIn": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "남은 초"
+        }
+      },
+      "required": [
+        "me",
+        "accessToken",
+        "expiresIn"
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "user": {
+          "$ref": "#/definitions/User"
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "followerCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "followingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "following": {
+          "type": "boolean"
+        },
+        "mutual": {
+          "type": "boolean"
+        },
+        "blocked": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "user",
+        "bio",
+        "followerCount",
+        "followingCount",
+        "following",
+        "mutual",
+        "blocked"
+      ]
+    },
+    "Room": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "ownerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "imageUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "memberCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "liveId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "roomId",
+        "conversationId",
+        "title",
+        "ownerId",
+        "memberCount",
+        "lastActivityAt"
+      ]
+    },
+    "Member": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "user": {
+          "$ref": "#/definitions/User"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "member"
+          ]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "online": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "user",
+        "role",
+        "joinedAt",
+        "online"
+      ]
+    },
+    "Invite": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "invitationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "roomId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "accepted",
+            "declined",
+            "revoked",
+            "expired"
+          ]
+        },
+        "recipientId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "링크 발급 시에만 반환"
+        }
+      },
+      "required": [
+        "invitationId",
+        "roomId",
+        "expiresAt",
+        "status"
+      ]
+    },
+    "Live": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "liveId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "roomId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "publisher": {
+          "$ref": "#/definitions/User"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "live",
+            "preparing",
+            "reconnecting",
+            "ended"
+          ]
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "viewerCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "drawingEnabled": {
+          "type": "boolean"
+        },
+        "streams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Stream"
+          }
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "gameName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "liveId",
+        "roomId",
+        "publisher",
+        "state",
+        "startedAt",
+        "viewerCount",
+        "drawingEnabled",
+        "streams",
+        "revision",
+        "title",
+        "gameName"
+      ]
+    },
+    "Friend": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "user": {
+          "$ref": "#/definitions/User"
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "live": {
+          "$ref": "#/definitions/Live"
+        },
+        "streamId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "user",
+        "online"
+      ]
+    },
+    "Notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "notificationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "roomInvite",
+            "liveStarted",
+            "follow",
+            "comment",
+            "clipReady"
+          ]
+        },
+        "actor": {
+          "$ref": "#/definitions/User"
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "알림 종류에 따른 초대, 방송, 사용자 또는 클립 ID"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "readAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "notificationId",
+        "kind",
+        "resourceId",
+        "createdAt"
+      ]
+    },
+    "Clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clipId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "author": {
+          "$ref": "#/definitions/User"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "visibility": {
+          "type": "string",
+          "enum": [
+            "private",
+            "public"
+          ]
+        },
+        "likeCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "commentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "liked": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "viewCount": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "재생 URL별 첫 MP4 응답을 1회로 집계"
+        },
+        "streamId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "clipId",
+        "author",
+        "title",
+        "thumbnailUrl",
+        "durationMs",
+        "visibility",
+        "likeCount",
+        "commentCount",
+        "liked",
+        "createdAt"
+      ]
+    },
+    "Playback": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clip": {
+          "$ref": "#/definitions/Clip"
+        },
+        "playbackUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "clip",
+        "playbackUrl",
+        "expiresAt"
+      ]
+    },
+    "DM": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "conversationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "peer": {
+          "$ref": "#/definitions/User"
+        },
+        "unreadCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lastActivityAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "conversationId",
+        "peer",
+        "unreadCount",
+        "lastActivityAt"
+      ]
+    },
+    "Message": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "conversationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "author": {
+          "$ref": "#/definitions/User"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "text",
+            "clip",
+            "result",
+            "cheer",
+            "file"
+          ],
+          "description": "text는 text 필수, clip은 clipId 필수. result와 cheer는 서버에서만 생성"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        },
+        "clipId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "liveId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "clientEventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "fileId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "messageId",
+        "conversationId",
+        "seq",
+        "kind",
+        "createdAt",
+        "author"
+      ]
+    },
+    "Comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "author": {
+          "$ref": "#/definitions/User"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "commentId",
+        "author",
+        "text",
+        "createdAt"
+      ]
+    },
+    "Range": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "startMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "startMs",
+        "endMs"
+      ]
+    },
+    "Window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "earliestMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latestMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "windowMs": {
+          "type": "integer",
+          "minimum": 0,
+          "enum": [
+            120000
+          ]
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Range"
+          }
+        },
+        "playlistUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "streamId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "earliestMs",
+        "latestMs",
+        "windowMs",
+        "gaps",
+        "playlistUrl",
+        "expiresAt",
+        "streamId"
+      ]
+    },
+    "Edit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "editId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "liveId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "originMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "anchorMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "earliestMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "windowMs": {
+          "type": "integer",
+          "minimum": 0,
+          "enum": [
+            120000,
+            300000
+          ]
+        },
+        "playlistUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "streamId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "editId",
+        "liveId",
+        "originMs",
+        "anchorMs",
+        "earliestMs",
+        "windowMs",
+        "playlistUrl",
+        "expiresAt",
+        "streamId"
+      ]
+    },
+    "Job": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "encoding",
+            "ready",
+            "failed"
+          ]
+        },
+        "clipId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "failureCode": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "jobId",
+        "status"
+      ]
+    },
+    "Mission": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "missionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "liveId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "author": {
+          "$ref": "#/definitions/User"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "accepted",
+            "rejected",
+            "success",
+            "failure",
+            "expired"
+          ]
+        },
+        "winAssetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "loseAssetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "streamId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "missionId",
+        "liveId",
+        "author",
+        "text",
+        "state",
+        "version",
+        "streamId"
+      ]
+    },
+    "Asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "usage": {
+          "type": "string",
+          "enum": [
+            "avatar",
+            "room",
+            "cheer",
+            "win",
+            "lose"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "assetId",
+        "usage",
+        "status"
+      ]
+    },
+    "Point": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    },
+    "Ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "done": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "done"
+      ]
+    },
+    "Ice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "username": {
+          "type": "string"
+        },
+        "credential": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "urls"
+      ]
+    },
+    "Connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "connectionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "answer"
+          ]
+        },
+        "sdp": {
+          "type": "string",
+          "description": "예시는 축약. 실제로는 ICE 수집을 마친 SDP 전문"
+        },
+        "streamId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "required": [
+        "connectionId",
+        "type",
+        "sdp",
+        "streamId"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "retryAfterSec": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "DeletedRoom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "roomId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "restoreUntil": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "roomId",
+        "title",
+        "restoreUntil"
+      ]
+    },
+    "Effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cheerUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "winUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "loseUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "cheerUrl",
+        "winUrl",
+        "loseUrl"
+      ]
+    },
+    "Failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "error": {
+          "$ref": "#/definitions/Error"
+        },
+        "ok": {
+          "type": "boolean",
+          "enum": [
+            false
+          ]
+        }
+      },
+      "required": [
+        "requestId",
+        "error",
+        "ok"
+      ]
+    },
+    "session.auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clientEventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "session.auth"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "ticket": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ticket"
+          ]
+        }
+      },
+      "required": [
+        "clientEventId",
+        "type",
+        "payload"
+      ]
+    },
+    "session.ready": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "session.ready"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "connectionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "heartbeatSec": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "connectionId",
+            "heartbeatSec"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "subscription.add": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clientEventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "subscription.add"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "topic": {
+              "type": "string",
+              "enum": [
+                "conversation",
+                "live",
+                "personal"
+              ]
+            },
+            "resourceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "afterSeq": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "topic",
+            "resourceId"
+          ]
+        }
+      },
+      "required": [
+        "clientEventId",
+        "type",
+        "payload"
+      ]
+    },
+    "subscription.ready": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "subscription.ready"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "topic": {
+              "type": "string",
+              "enum": [
+                "conversation",
+                "live",
+                "personal"
+              ]
+            },
+            "resourceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "lastSeq": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "topic",
+            "resourceId"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "subscription.remove": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clientEventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "subscription.remove"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "topic": {
+              "type": "string",
+              "enum": [
+                "conversation",
+                "live",
+                "personal"
+              ]
+            },
+            "resourceId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "topic",
+            "resourceId"
+          ]
+        }
+      },
+      "required": [
+        "clientEventId",
+        "type",
+        "payload"
+      ]
+    },
+    "message.send": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clientEventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "message.send"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "conversationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "pattern": "\\S"
+            },
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "conversationId",
+            "text"
+          ]
+        }
+      },
+      "required": [
+        "clientEventId",
+        "type",
+        "payload"
+      ]
+    },
+    "message.created": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "message.created"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/Message"
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "conversation.read": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "conversation.read"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "conversationId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "lastReadSeq": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "conversationId",
+            "userId",
+            "lastReadSeq"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "notification.created": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "notification.created"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/Notice"
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "presence.changed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "presence.changed"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "online": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "userId",
+            "online"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "room.member": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "room.member"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "roomId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "userId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "action": {
+              "type": "string",
+              "enum": [
+                "join",
+                "leave",
+                "kick",
+                "transfer"
+              ]
+            }
+          },
+          "required": [
+            "roomId",
+            "userId",
+            "action"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "room.deleted": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "room.deleted"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "roomId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "restoreUntil": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "roomId",
+            "restoreUntil"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "live.changed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "live.changed"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/Live"
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "live.viewers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "live.viewers"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "viewerCount": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "liveId",
+            "viewerCount"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "mission.changed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "mission.changed"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/Mission"
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "effect.play": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "effect.play"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "missionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "result": {
+              "type": "string",
+              "enum": [
+                "success",
+                "failure"
+              ]
+            },
+            "effect": {
+              "type": "string",
+              "enum": [
+                "ink",
+                "stone",
+                "custom"
+              ]
+            },
+            "assetUrl": {
+              "type": "string",
+              "format": "uri"
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "missionId",
+            "result",
+            "effect",
+            "expiresAt",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "cheer.created": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "cheer.created"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "cheerId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "sender": {
+              "$ref": "#/definitions/User"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "pattern": "\\S"
+            },
+            "assetUrl": {
+              "type": "string",
+              "format": "uri"
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "cheerId",
+            "sender",
+            "assetUrl",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "drawing.settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "drawing.settings"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "ttlSec": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "enabled",
+            "ttlSec",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "drawing.stroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clientEventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "drawing.stroke"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "strokeId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Point"
+              },
+              "minItems": 1,
+              "maxItems": 1500
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[a-fA-F0-9]{6}$"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "strokeId",
+            "points",
+            "color",
+            "width",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "clientEventId",
+        "type",
+        "payload"
+      ]
+    },
+    "drawing.created": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "drawing.created"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "strokeId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "authorId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Point"
+              },
+              "minItems": 1,
+              "maxItems": 1500
+            },
+            "color": {
+              "type": "string",
+              "pattern": "^#[a-fA-F0-9]{6}$"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "strokeId",
+            "authorId",
+            "points",
+            "color",
+            "width",
+            "expiresAt",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "drawing.remove": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clientEventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "drawing.remove"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "strokeId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "strokeId",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "clientEventId",
+        "type",
+        "payload"
+      ]
+    },
+    "drawing.removed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "drawing.removed"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "strokeId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "strokeId",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "drawing.clear": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clientEventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "drawing.clear"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "clientEventId",
+        "type",
+        "payload"
+      ]
+    },
+    "drawing.cleared": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "drawing.cleared"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "streamId"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "clip.job": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "clip.job"
+          ]
+        },
+        "payload": {
+          "$ref": "#/definitions/Job"
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "ack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "ack"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "clientEventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "resourceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "seq": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "clientEventId"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "error"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "clientEventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "retryAfterSec": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ]
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "Stream": {
+      "type": "object",
+      "properties": {
+        "streamId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "liveId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "publisher": {
+          "$ref": "#/definitions/User"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "live",
+            "preparing",
+            "reconnecting",
+            "ended"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "gameName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "\\S"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "drawingEnabled": {
+          "type": "boolean"
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "streamId",
+        "liveId",
+        "publisher",
+        "state",
+        "title",
+        "gameName",
+        "startedAt",
+        "drawingEnabled"
+      ],
+      "additionalProperties": false
+    },
+    "stream.joined": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "stream.joined"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stream": {
+              "$ref": "#/definitions/Stream"
+            }
+          },
+          "required": [
+            "liveId",
+            "revision",
+            "stream"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "stream.updated": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "stream.updated"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stream": {
+              "$ref": "#/definitions/Stream"
+            }
+          },
+          "required": [
+            "liveId",
+            "revision",
+            "stream"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    },
+    "stream.left": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "stream.left"
+          ]
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "liveId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "streamId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "liveId",
+            "revision",
+            "streamId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "eventId",
+        "createdAt",
+        "type",
+        "payload"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/definitions/session.auth"
+    },
+    {
+      "$ref": "#/definitions/session.ready"
+    },
+    {
+      "$ref": "#/definitions/subscription.add"
+    },
+    {
+      "$ref": "#/definitions/subscription.ready"
+    },
+    {
+      "$ref": "#/definitions/subscription.remove"
+    },
+    {
+      "$ref": "#/definitions/message.send"
+    },
+    {
+      "$ref": "#/definitions/message.created"
+    },
+    {
+      "$ref": "#/definitions/conversation.read"
+    },
+    {
+      "$ref": "#/definitions/notification.created"
+    },
+    {
+      "$ref": "#/definitions/presence.changed"
+    },
+    {
+      "$ref": "#/definitions/room.member"
+    },
+    {
+      "$ref": "#/definitions/room.deleted"
+    },
+    {
+      "$ref": "#/definitions/live.changed"
+    },
+    {
+      "$ref": "#/definitions/live.viewers"
+    },
+    {
+      "$ref": "#/definitions/mission.changed"
+    },
+    {
+      "$ref": "#/definitions/effect.play"
+    },
+    {
+      "$ref": "#/definitions/cheer.created"
+    },
+    {
+      "$ref": "#/definitions/drawing.settings"
+    },
+    {
+      "$ref": "#/definitions/drawing.stroke"
+    },
+    {
+      "$ref": "#/definitions/drawing.created"
+    },
+    {
+      "$ref": "#/definitions/drawing.remove"
+    },
+    {
+      "$ref": "#/definitions/drawing.removed"
+    },
+    {
+      "$ref": "#/definitions/drawing.clear"
+    },
+    {
+      "$ref": "#/definitions/drawing.cleared"
+    },
+    {
+      "$ref": "#/definitions/clip.job"
+    },
+    {
+      "$ref": "#/definitions/ack"
+    },
+    {
+      "$ref": "#/definitions/error"
+    },
+    {
+      "$ref": "#/definitions/stream.joined"
+    },
+    {
+      "$ref": "#/definitions/stream.updated"
+    },
+    {
+      "$ref": "#/definitions/stream.left"
+    }
+  ]
+}
