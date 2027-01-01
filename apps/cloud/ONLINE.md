@@ -61,6 +61,8 @@ iPhone과 iPad에서는 iOS 또는 iPadOS 17 이상이 필요하다. PLYT를 열
 
 ## Vercel Git 배포
 
+새 프로젝트를 가져올 때 Vercel이 `Services`를 자동으로 선택하면 Application Preset을 `Other`로 변경한다. 저장소 루트의 `vercel.json`이 빌드 명령과 출력 경로를 지정한다.
+
 기존 운영 프로젝트 `plyt-cloud-06`에서 Git 저장소를 `GAHYEON06/PLYT`, Production Branch를 `main`, Root Directory를 저장소 루트로 설정한다. Node 24를 사용한다. 운영 환경에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`가 필요하다. 서버 키를 VITE_ 변수에 넣지 않는다. 세 값 중 하나라도 없으면 배포 빌드가 중단된다.
 
 루트에서 `npm ci`와 `npm run build`를 실행하면 웹과 API가 함께 준비된다. `vercel.json`과 `apps/cloud/frontend/release/vercel.json`의 공통 설정을 동기화한다. 배포 후 /online 응답과 /v1 로그인, 친구 → 공식 봇 → 샘플 클립을 확인한다. 모바일 앱은 별도로 빌드한다.
