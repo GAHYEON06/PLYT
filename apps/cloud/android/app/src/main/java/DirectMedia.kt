@@ -9,6 +9,7 @@ class DirectMedia(private val m: Media) {
  private var socket:WebSocket?=null
  private val links=mutableMapOf<String,PeerConnection>()
  private var retries=0
+ private var relays=emptyList<PeerConnection.IceServer>()
  fun open(){
   if(m.closed)return
   m.state("라이브 연결 중")
@@ -20,7 +21,12 @@ class DirectMedia(private val m: Media) {
    override fun onMessage(w:WebSocket,text:String){
     val d=runCatching{J(text)}.getOrNull()?:return
     m.ui{if(w===socket)when(d.s("kind")){
-     "ready"->{if(pub)m.state("송출 중")else peer("host",null)}
+     "ready"->{
+      relays=d.rows("iceServers").map{x->
+       val urls=x.getJSONArray("urls")
+       PeerConnection.IceServer.builder(List(urls.length()){urls.getString(it)}).setUsername(x.s("username")).setPassword(x.s("credential")).createIceServer()
+      }
+      if(pub)m.state("송출 중")else peer("host",null)}
      "offer"->if(pub)peer(d.s("id"),d.s("sdp"))
      "answer"->if(!pub)links["host"]?.setRemoteDescription(Signal(),SessionDescription(SessionDescription.Type.ANSWER,d.s("sdp")))
      "left"->links.remove(d.s("id"))?.dispose()
@@ -42,7 +48,7 @@ class DirectMedia(private val m: Media) {
  }
  private fun peer(id:String,offer:String?){
   val ice=listOf("stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478").map{PeerConnection.IceServer.builder(it).createIceServer()}
-  val config=PeerConnection.RTCConfiguration(ice).apply{
+  val config=PeerConnection.RTCConfiguration(ice+relays).apply{
    sdpSemantics=PeerConnection.SdpSemantics.UNIFIED_PLAN
    bundlePolicy=PeerConnection.BundlePolicy.MAXBUNDLE
   }

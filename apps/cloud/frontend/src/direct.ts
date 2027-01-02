@@ -1,6 +1,6 @@
 import { liveToken } from "./supabase";
 
-const iceServers = [
+const fallback = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
 ];
 const talkers = new WeakMap<HTMLVideoElement, () => Promise<boolean>>();
@@ -32,6 +32,7 @@ export async function direct(
   drawing = false,
 ) {
   if (publish && !source) throw Error("화면을 선택해 주세요.");
+  let iceServers: RTCIceServer[]=fallback;
   const peers = new Map<string, RTCPeerConnection>(),
     audio = new Map<string, HTMLAudioElement>();
   let ws: WebSocket,
@@ -77,7 +78,7 @@ export async function direct(
       if (pc.connectionState === "connected") retry = 0;
       if (pc.connectionState === "failed") {
         drop(id);
-        if (!publish && !closed) lost();
+        if (!publish && !closed) ws.close();
       }
     };
     return pc;
@@ -103,9 +104,10 @@ export async function direct(
       socket.onmessage = async ({ data }) => {
         if (closed || socket !== ws) return;
         try {
-          const { kind, id, sdp, error } = JSON.parse(data);
+          const { kind, id, sdp, error, iceServers: relay } = JSON.parse(data);
           if (kind === "error") throw Error(error);
           if (kind === "ready") {
+            iceServers=[...fallback,...(Array.isArray(relay)?relay:[])];
             ready = true;
             clearTimeout(timeout);
             resolve();
@@ -194,7 +196,7 @@ export async function direct(
         }
         timer = window.setTimeout(
           () => void start().catch(lost),
-          publish ? 500 : 2100,
+          (publish ? 500 : 2100) * 2 ** (retry-1),
         );
       };
     });

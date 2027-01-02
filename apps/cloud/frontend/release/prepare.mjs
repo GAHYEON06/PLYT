@@ -40,7 +40,7 @@ for (const path of readdirSync(dest, { recursive: true })) {
   if (!/\.(html|mjs|js|json)$/.test(path) || path.startsWith(".vercel"))
     continue;
   const source = readFileSync(dest + path, "utf8");
-  for (const key of ["SUPABASE_SERVICE_ROLE_KEY", "VITE_TOSS_ACCOUNT"]) {
+  for (const key of ["SUPABASE_SERVICE_ROLE_KEY", "VITE_TOSS_ACCOUNT", "PLYT_TURN_SECRET"]) {
     const val =
       process.env[key]?.trim() ||
       local

@@ -670,7 +670,7 @@ export function WireHome({
     const game = live.gameName?.trim();
     if (game) counts.set(game, (counts.get(game) ?? 0) + 1);
   }
-  const games = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const games: [string,number][] = home.trending?.length ? home.trending.map((g:Data)=>[g.name,g.count]) : [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5);
   return (
     <div className="wirehome">
       <h2>지금 라이브 중인 친구</h2>
@@ -735,7 +735,7 @@ export function WireHome({
                 </div>
               </div>
               <b>{name}</b>
-              <small>친구 라이브 {count}개</small>
+              <small>{home.trending?.length ? "라이브" : "친구 라이브"} {count}개</small>
             </div>
           ))}
         </div>

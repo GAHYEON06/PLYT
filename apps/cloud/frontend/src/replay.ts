@@ -1,9 +1,10 @@
 import { useEffect, useState, type RefObject } from "react";
 
-// Browser-only trial. The production replay endpoint will replace this recorder.
+
 export function useReplay(
   stream: MediaStream | null,
   el: RefObject<HTMLVideoElement | null>,
+  pinned?: RefObject<boolean>,
 ) {
   const [bounds, set] = useState<[number, number]>([0, 0]);
   const [error, fail] = useState("");
@@ -41,7 +42,7 @@ export function useReplay(
               const end = r.end(r.length - 1),
                 start = r.start(r.length - 1);
               set([Math.max(start, end - 120), end]);
-              if (end - start > 127) {
+              if (!pinned?.current && end - start > 127) {
                 sb.remove(0, end - 122);
                 return;
               }
@@ -77,6 +78,6 @@ export function useReplay(
       v.load();
       URL.revokeObjectURL(url);
     };
-  }, [stream, el]);
+  }, [stream, el, pinned]);
   return { bounds, error };
 }

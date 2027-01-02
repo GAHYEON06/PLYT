@@ -10,6 +10,7 @@ final class Peer: NSObject, RTCPeerConnectionDelegate {
     private var voice: RTCAudioTrack?
     private var stopped = false
     private var failures = 0
+    private var relays: [RTCIceServer] = []
     private let token: String
     private let live: String
     private let stream: String
@@ -74,6 +75,10 @@ final class Peer: NSObject, RTCPeerConnectionDelegate {
         let id=msg.text("id")
         switch msg.text("kind"){
         case "ready":
+            relays = (msg["iceServers"] as? [JSON] ?? []).compactMap { item in
+                guard let urls = item["urls"] as? [String], !urls.isEmpty else { return nil }
+                return RTCIceServer(urlStrings: urls, username: item.text("username"), credential: item.text("credential"))
+            }
             if !publishing { create("host",offer:nil) }
             else { onStatus?("송출 중") }
         case "offer" where publishing: create(id,offer:msg.text("sdp"))
@@ -87,7 +92,7 @@ final class Peer: NSObject, RTCPeerConnectionDelegate {
     private func create(_ id:String,offer:String?){
         let config=RTCConfiguration()
         config.sdpSemantics = .unifiedPlan
-        config.iceServers=[RTCIceServer(urlStrings:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"])]
+        config.iceServers=[RTCIceServer(urlStrings:["stun:stun.l.google.com:19302","stun:stun.cloudflare.com:3478"])] + relays
         guard let pc=factory.peerConnection(with:config,constraints:constraints,delegate:self) else{return}
         connections[id]?.close(); connections[id]=pc;sent.remove(id)
         let done: (RTCSessionDescription?, Error?)->Void = { [weak self,weak pc] sdp,_ in

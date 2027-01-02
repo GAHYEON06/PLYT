@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 0.5 });
-test("설계서 1~3 · 실제 서비스의 빈 상태와 18개 화면", async ({
+test("설계서 1~3 · 실제 서비스의 빈 상태와 송출 설정", async ({
   page,
 }, info) => {
   test.setTimeout(180000);
@@ -119,6 +119,14 @@ test("설계서 1~3 · 실제 서비스의 빈 상태와 18개 화면", async ({
   await page.keyboard.press("Escape");
   await rows.first().click();
   await shot("301", ".memberPane");
+  await page.locator(".roomheadwire").getByRole("button",{name:"라이브 시작하기"}).click();
+  const publish=page.getByRole("dialog",{name:"송출할 화면 선택"});
+  await expect(publish.getByRole("heading",{name:"라이브 시작하기"})).toBeVisible();
+  await expect(publish.getByRole("button",{name:"게임 창",exact:true})).toHaveAttribute("aria-pressed","true");
+  await shot("501",".captureOptions");
+  await publish.getByRole("button",{name:"브라우저 탭",exact:true}).click();
+  await expect(publish.locator(".startLive")).toHaveText("브라우저 탭 송출하기");
+  await publish.getByLabel("창 닫기").click();
   await expect(page.locator(".history .msg")).toHaveCount(0);
   await page.locator(".roomTools summary").click();
   await shot("302", ".roomMenu");

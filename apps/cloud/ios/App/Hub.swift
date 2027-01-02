@@ -262,7 +262,7 @@ struct Dashboard:View{
                     Button{s.go(.friends)}label:{Blank(text:"지금 방송 중인 친구가 없어요. 친구 목록 보기")}.buttonStyle(.plain)
                 }else{
                     ScrollView(.horizontal,showsIndicators:false) {
-                        HStack(alignment:.top,spacing:18) {
+                        HStack(alignment:.top,spacing:10) {
                             ForEach(s.hub.lives.indices,id:\.self){i in
                                 let live=s.hub.lives[i]
                                 Button{s.hub.path.append(.chat(live.text("roomId")))}label:{
@@ -273,10 +273,10 @@ struct Dashboard:View{
                     }
                 }
                 HStack{Text("인기 클립").font(.headline);Spacer();Button("더 보기"){s.hub.path.append(.library)}.font(.subheadline)}
-                ClipGrid(items:Array(s.clips.prefix(4)))
+                ClipGrid(items:Array(s.clips.prefix(wide ? 4 : 2)))
                 Text("친구들의 새로운 클립").font(.headline)
                 let friends=Set(s.friends.map{$0.obj("user").text("userId")})
-                ClipGrid(items:Array(s.hub.recent.filter{friends.contains($0.obj("author").text("userId"))}.prefix(8)),empty:"친구들이 공개한 클립이 여기에 표시돼요.")
+                ClipGrid(items:Array(s.hub.recent.filter{friends.contains($0.obj("author").text("userId"))}.prefix(wide ? 8 : 2)),empty:"친구들이 공개한 클립이 여기에 표시돼요.")
             }.padding(.horizontal,wide ? 24:20).padding(.vertical,16)
         }.background(base.ignoresSafeArea()).refreshable{await s.refreshHub()}
     }

@@ -7,10 +7,12 @@ import { Face, Icon } from "./Wire";
 import { request as api, type Data } from "./v12";
 type Action = (x: Data) => void;
 export function Sheet({
+  heading,
   title,
   close,
   children,
 }: {
+  heading?: string;
   title: string;
   close: () => void;
   children: ReactNode;
@@ -33,7 +35,7 @@ export function Sheet({
         <button className="exitWire" aria-label="창 닫기" onClick={close}>
           ×
         </button>
-        <h2>{title}</h2>
+        <h2>{heading ?? title}</h2>
         {children}
       </section>
     </div>

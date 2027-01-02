@@ -25,7 +25,7 @@ struct ClipTile:View{
     func format(_ n:Int)->String{n>=10000 ? String(format:"%.1f만",Double(n)/10000):n.formatted()}
     var body:some View {
         VStack(alignment:.leading,spacing:7){
-            well.aspectRatio(1.6,contentMode:.fit).overlay{
+            well.aspectRatio(169.0/110.0,contentMode:.fit).overlay{
                 if let url=URL(string:clip.text("thumbnailUrl")),url.scheme=="https"{
                     GeometryReader{g in
                         AsyncImage(url:url){im in im.resizable().scaledToFill()}placeholder:{Color.clear}
@@ -37,7 +37,7 @@ struct ClipTile:View{
                 let sec=max(0,clip.num("durationMs")/1000)
                 if sec>0{Text(String(format:"%d:%02d",sec/60,sec%60)).font(.caption).foregroundStyle(bright)
                     .padding(.horizontal,7).padding(.vertical,4).slab(.black.opacity(0.65),8).padding(10)}
-            }.clipShape(RoundedRectangle(cornerRadius:16))
+            }.clipShape(RoundedRectangle(cornerRadius:18))
             Text(clip.text("title").or("클립")).font(.subheadline.weight(.medium)).lineLimit(1)
             HStack(spacing:4){
                 Text(clip.obj("author").text("name")).lineLimit(1)

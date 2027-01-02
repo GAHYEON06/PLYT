@@ -368,7 +368,7 @@ class MainActivity: Activity() {
  else put(HorizontalScrollView(context)).row(94,-2).apply{for(l in list){
  val u=l.obj("publisher")
  col(66).apply{gravity=CENTER;setOnClickListener{watch(l)}
- col(62,62).apply{box(red,32);pad(3);if(u.has("avatarUrl"))photo(u.s("avatarUrl"),56) else t(u.s("name").take(1),16,white,-1,-1).box(face,30)}
+ col(64,64).apply{box(red,32);pad(4);if(u.has("avatarUrl"))photo(u.s("avatarUrl"),56) else t(u.s("name").take(1),16,white,-1,-1).box(face,30)}
  g(5);t(u.s("name").take(6),12)};g(12)}}
  if(d.optInt("unreadCount")>0)t("읽지 않은 알림 "+d.optInt("unreadCount")+"개",13,accent,-1,40){show("알림")}
  }}
@@ -382,7 +382,16 @@ class MainActivity: Activity() {
  if(j==1)g(12)
  col(0,-2,1f).apply{
  setOnClickListener{openClips(items,items.indexOf(c))}
- photo(c.s("thumbnailUrl"),-1,110);g(8);t(c.s("title"),14).maxLines=1;g(4)
+ put(FrameLayout(context),-1,110).apply{
+ box(tile,18);clipToOutline=true
+ photo(c.s("thumbnailUrl"),-1,110)
+ icon("play26788",24,28,"재생").layoutParams=FrameLayout.LayoutParams(dp(28),dp(28),CENTER)
+ val seconds=c.optInt("durationMs")/1000
+ if(seconds>0)t("%d:%02d".format(seconds/60,seconds%60),12).apply{
+ box("#aa000000",8);pad(7,4)
+ layoutParams=FrameLayout.LayoutParams(-2,-2,BOTTOM or START).apply{setMargins(dp(12),0,0,dp(12))}
+ }
+ };g(8);t(c.s("title"),14).maxLines=1;g(4)
  t(c.obj("author").s("name").take(8)+"   조회 "+c.optInt("viewCount")+"   ♡ "+c.optInt("likeCount"),11,gray)
  }};if(pair.size==1)col(0,1,1f)};g(16)}
  }

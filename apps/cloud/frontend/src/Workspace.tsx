@@ -519,7 +519,20 @@ export function Workspace() {
       clearTimeout(timer);
     };
   }, [overlayMode, source, streamId]);
-  const creatorUrl = home.creatorLinks?.[primary?.publisher.userId];
+  const [broadcast,setBroadcast]=useState<Data>();
+  const [expanded,expand]=useState(false);
+  useEffect(()=>{
+    setBroadcast(undefined);expand(false);
+    if(!cloud||!streamId||!import.meta.env.VITE_DIRECT)return;
+    let active=true;
+    const refreshClips=()=>void cloudRequest(115,{streamId},undefined,{},undefined)
+      .then(x=>{if(active)setBroadcast({...x,streamId})}).catch(()=>{});
+    refreshClips();
+    window.addEventListener("plyt:posted",refreshClips);
+    return ()=>{active=false;window.removeEventListener("plyt:posted",refreshClips)};
+  },[streamId]);
+  const currentBroadcast=broadcast?.streamId===streamId?broadcast:undefined;
+  const creatorUrl = currentBroadcast?.creatorUrl ?? home.creatorLinks?.[primary?.publisher.userId];
   const wheelAt = useRef(0);
   const editRequest = useRef(0);
   useEffect(() => {
@@ -861,7 +874,7 @@ export function Workspace() {
   useEffect(() => {
     if (uid) {
       setNotice(localStorage.getItem("notice." + uid) !== "off");
-      api(66, {}, undefined, { sort: "popular" })
+      const refreshPopular=()=>api(66, {}, undefined, { sort: "popular" })
         .then((x) => {
           setPopularClips(x.items);
           shortPage.current = {
@@ -872,6 +885,9 @@ export function Workspace() {
           suggestions(x.items);
         })
         .catch(fail);
+      void refreshPopular();
+      window.addEventListener("plyt:posted",refreshPopular);
+      return ()=>window.removeEventListener("plyt:posted",refreshPopular);
     }
   }, [uid]);
   useEffect(() => {
@@ -1966,10 +1982,7 @@ export function Workspace() {
                     <Icon name="more" />
                   </button>
                 </div>
-                <h3 className="liveChatTitle">
-                        채팅
-                        {l && live?.viewerCount != null && <small>{live.viewerCount}명 시청 중</small>}
-                      </h3>
+                <h3>채팅</h3>
                 <button
                   className="channelLink"
                   aria-current={!liveNow.length ? "page" : undefined}
@@ -3886,6 +3899,9 @@ export function Workspace() {
                               }
                               hidden={!l}
                             >
+                              {connected && streams.length<2 && !edit && !replay && live?.state==="live" && (
+                                <span className="studioLiveBadge">LIVE</span>
+                              )}
                               {connected && !edit && !replay && floatOn && (
                                 <div className="liveFloat" aria-live="polite">
                                   {floating.map((v) => (
@@ -4002,6 +4018,11 @@ export function Workspace() {
                               className="actionsWire"
                               data-interaction={interaction}
                             >
+                              {primary?.publisher && <div className="studioIdentity">
+                                <Face x={primary.publisher} />
+                                <div><b>{primary.title || "라이브"}</b>
+                                <small>{[primary.publisher.name,primary.gameName].filter(Boolean).join(" · ")}</small></div>
+                              </div>}
                               {!edit && !replay && (
                                 <>
                                   {!host && (
@@ -4092,6 +4113,7 @@ export function Workspace() {
                                 video.current && (
                                   <DirectTools
                                     key={streamId}
+                                    streamId={streamId!}
                                     host={!!source}
                                     video={video.current}
                                   />
@@ -4241,6 +4263,12 @@ export function Workspace() {
                               )}
                             </div>
                           )}
+                          {l && connected && !!currentBroadcast?.items?.length && (
+                            <section className="broadcastClips">
+                              <div className="rowTitle"><h3>이 방송의 클립</h3>{currentBroadcast.items.length>3&&<button onClick={()=>expand(!expanded)}>{expanded?"접기":"더 보기"}</button>}</div>
+                              <Cards items={currentBroadcast.items.slice(0,expanded?30:3)} open={x=>visit(x)}/>
+                            </section>
+                          )}
                           {source && (
                             <div>
                               {cloud && !import.meta.env.VITE_DIRECT && (
@@ -4332,11 +4360,32 @@ export function Workspace() {
                           {publishDialog && (
                             <Sheet
                               title="송출할 화면 선택"
+                              heading="라이브 시작하기"
                               close={() => publishPanel(false)}
                             >
+                              {!host && !edit && (
+                                <fieldset className="publishWire">
+                                  <legend>송출 정보</legend>
+                                  <input
+                                    aria-label="방송 제목"
+                                    placeholder="라이브 제목"
+                                    value={title}
+                                    maxLength={80}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                  />
+                                  <input
+                                    placeholder="게임 이름"
+                                    value={gameName}
+                                    maxLength={60}
+                                    onChange={(e) =>
+                                      setGameName(e.target.value)
+                                    }
+                                  />
+                                </fieldset>
+                              )}
                               {(!host || !connected) && (
                                 <fieldset>
-                                  <legend>방송 설정</legend>
+                                  <legend>공유할 화면</legend>
                                   <div
                                     className="captureOptions"
                                     role="group"
@@ -4416,29 +4465,10 @@ export function Workspace() {
                                   )}
                                 </fieldset>
                               )}
-                              {!host && !edit && (
-                                <fieldset className="publishWire">
-                                  <legend>송출 정보</legend>
-                                  <input
-                                    placeholder="방송 제목"
-                                    value={title}
-                                    maxLength={80}
-                                    onChange={(e) => setTitle(e.target.value)}
-                                  />
-                                  <input
-                                    placeholder="게임 이름"
-                                    value={gameName}
-                                    maxLength={60}
-                                    onChange={(e) =>
-                                      setGameName(e.target.value)
-                                    }
-                                  />
-                                </fieldset>
-                              )}
-                              <p>
-                                브라우저에서 공유를 승인하면 방송이 시작돼요.
-                                방송 중 PC 플로팅을 켜면 댓글과 그림이 게임 위에
-                                표시돼요.
+                              <p className="studioRecordNotice">
+                                {import.meta.env.VITE_DIRECT
+                                  ? "지원되는 브라우저에서는 시청을 시작한 뒤 최근 120초까지 되감을 수 있어요."
+                                  : "브라우저에서 공유를 승인하면 방송이 시작돼요."}
                               </p>
                               {captureError && (
                                 <p role="alert" className="captureFail">
@@ -4493,14 +4523,14 @@ export function Workspace() {
                           )}
                           {l && (
                             <>
-                              <p>
+                              {!connected && <><p>
                                 {live?.state === "live" ? "LIVE" : "연결 중"} ·
                                 관전자 {live?.viewerCount}
                               </p>
                               <b>
                                 {primary?.publisher.name} · {primary?.title} ·{" "}
                                 {primary?.gameName}
-                              </b>
+                              </b></>}
                               {!ending &&
                                 !connected &&
                                 (host || live?.state === "live") &&
@@ -4680,7 +4710,10 @@ export function Workspace() {
                       </aside>
                     )}
                     <div className="chatwire">
-                      <h3>채팅</h3>
+                      <h3 className="liveChatTitle">
+                        채팅
+                        {l && live?.viewerCount != null && <small>{live.viewerCount}명 시청 중</small>}
+                      </h3>
                       <ChatTools
                         deleted={deletedFiles}
                         removeFile={removeFile}

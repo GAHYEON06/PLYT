@@ -79,6 +79,34 @@ export function adapter(db, redirect) {
     const user = (await db.auth.getSession()).data.session?.user;
     ensure(user, "SESSION_EXPIRED");
     const userId = user.id;
+    const studio = async (task, payload) => checked(await admin.rpc("plyt_studio", {task,actor_id:userId,p:payload}));
+    if (op === 118) return studio("popular",{limit:p.limit,cursor:p.cursor});
+    if (op === 116) return studio("games",{});
+    if (op === 115) {
+      const data=await studio("list",{streamId:p.streamId});
+      let creatorUrl;
+      try {
+        const approved=JSON.parse(process.env.PLYT_CREATOR_LINKS || "{}")[data.publisher];
+        const url=new URL(approved);
+        if(typeof approved==="string" && approved.startsWith("https://") && url.protocol==="https:"&&!url.username&&!url.password)creatorUrl=url.href;
+      } catch {}
+      return {items:data.items,creatorUrl};
+    }
+    if (op === 114) {
+      ensure(p instanceof FormData,'INVALID_INPUT');
+      const file=p.get("file"), durationMs=Number(p.get("durationMs"));
+      const title=String(p.get("title")||"").trim(), visibility=p.get("visibility"), streamId=p.get("streamId");
+      ensure(file && file.size>32 && file.size<=4000000,"FILE_SIZE");
+      ensure(Number.isInteger(durationMs)&&durationMs>=1000&&durationMs<=120000&&title.length>0&&title.length<=80&&["private","public"].includes(visibility),"INVALID_INPUT");
+      const bytes=Buffer.from(await file.arrayBuffer());
+      const ext=bytes.toString("ascii",4,8)==="ftyp"?"mp4":bytes.readUInt32BE(0)===0x1a45dfa3?"webm":null;
+      ensure(ext,"INVALID_VIDEO");
+      await studio("list",{streamId});
+      const objectKey=userId+"/studio/"+randomUUID()+"."+ext;
+      checked(await bucket.upload(objectKey,bytes,{contentType:"video/"+ext}));
+      try { return await studio("save",{title,visibility,streamId,durationMs,objectKey}); }
+      catch(e){await bucket.remove([objectKey]);throw e}
+    }
     if (op === 113) {
       const { objectKey } = checked(
         await admin.rpc("plyt_remove_attachment", {
@@ -248,3 +276,11 @@ export function adapter(db, redirect) {
   }
   return { rpc, gateway, ...makeAdapter(db, origin, "", redirect, gateway) };
 }
+
+export function relayConfig(userId) {
+      const urls = (process.env.PLYT_TURN_URLS || "").split(",").map(x=>x.trim()).filter(x=>/^turns?:[a-z0-9.-]+(:[0-9]+)?(\?transport=(udp|tcp))?$/i.test(x));
+      if (!urls.length || !process.env.PLYT_TURN_SECRET) return {iceServers:[]};
+      const username = String(Math.floor(Date.now()/1000)+3600)+":"+userId;
+      const credential=createHmac("sha1",process.env.PLYT_TURN_SECRET).update(username).digest("base64");
+      return {iceServers:[{urls,username,credential}]};
+    }

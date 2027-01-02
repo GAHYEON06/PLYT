@@ -66,3 +66,21 @@ iPhone과 iPad에서는 iOS 또는 iPadOS 17 이상이 필요하다. PLYT를 열
 기존 운영 프로젝트 `plyt-cloud-06`에서 Git 저장소를 `GAHYEON06/PLYT`, Production Branch를 `main`, Root Directory를 저장소 루트로 설정한다. Node 24를 사용한다. 운영 환경에 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`가 필요하다. 서버 키를 VITE_ 변수에 넣지 않는다. 세 값 중 하나라도 없으면 배포 빌드가 중단된다.
 
 루트에서 `npm ci`와 `npm run build`를 실행하면 웹과 API가 함께 준비된다. `vercel.json`과 `apps/cloud/frontend/release/vercel.json`의 공통 설정을 동기화한다. 배포 후 /online 응답과 /v1 로그인, 친구 → 공식 봇 → 샘플 클립을 확인한다. 모바일 앱은 별도로 빌드한다.
+
+## 라이브 편집과 네트워크 설정
+
+웹 직접 연결 모드에서 송출 또는 시청 중인 스트림의 최근 120초를 브라우저 메모리에 보관한다. 시청 시작 전 영상은 포함되지 않는다. 스트림 전환과 재접속으로 영상 트랙이 교체되면 새로 기록한다. WebM MediaSource와 MediaRecorder를 지원해야 하며, 구간 파일 생성에는 video.captureStream이 필요하다. 편집기를 열면 선택 범위가 고정되고 오른쪽 아래에 현재 라이브가 표시된다. 3분 안에 편집을 마친다. 1~120초를 선택하고 제목을 입력하면 재생 시간만큼 다시 녹화한다. 하단의 기존 클립 녹화 버튼은 즉시 녹화하는 15초 기능이다.
+
+### 운영 반영
+
+1. Supabase에서 기존 room_files.sql 적용 이후 [live_studio.sql](supabase/live_studio.sql)을 실행한다. 운영 데이터에는 test_studio.sql을 실행하지 않는다. 새 함수는 service_role만 호출할 수 있다. 앱에서 보낸 사용자 ID나 저장소 경로를 사용하지 않는다.
+2. 공개 또는 비공개 저장은 생성된 파일이 4MB 이하여야 하며 계정당 편집 클립은 최대 30개다. 초과 시 다운로드할 수 있다. 게시된 영상은 기존 클립 재생·공유·삭제 권한을 따른다. 방송 중 또는 종료 후 5분 안에 저장해야 한다. 공개는 확인을 거쳐 커뮤니티와 숏츠에 반영된다. 기존 비공개 녹화 5개 제한은 별도다.
+3. Vercel 서버의 PLYT_CREATOR_LINKS에 운영자가 확인한 방송인 UUID와 HTTPS 후원 페이지 URL의 JSON 매핑을 설정한다. 예시로 {"방송인 UUID":"https://example.org/creator"} 형식을 쓴다. 삭제 시 승인이 해제된다. 외부 후원 페이지에서 결제하며 자체 결제·정산 처리는 없다.
+4. TURN REST 방식의 중계 서버가 있을 때 PLYT_TURN_URLS에 쉼표로 구분한 주소를 지정하고 PLYT_TURN_SECRET에 서버 공유 비밀을 설정한다. 두 값 모두 서버 전용이다. 예시 주소는 turn:relay.example.org:3478?transport=udp,turns:relay.example.org:5349이다. 권한을 확인한 WebSocket의 ready 메시지에서 웹·Android·iOS에 한 시간짜리 자격 증명을 전달한다. 미설정 시 STUN만 사용한다. SFU나 시청 인원 제한은 변경하지 않는다.
+5. Git 배포의 Node 게이트웨이가 /cloud/114(편집 파일), 115(방송 클립과 후원 링크), 116(진행 중인 게임 집계), 118(공개 클립 순위)을 처리한다. DB 함수를 적용하기 전에는 공개·비공개 저장과 방송별 목록이 동작하지 않는다. 홈은 기존 친구 게임과 인기 피드로 돌아간다. 독립 실행용 Python 게이트웨이는 이 확장의 대상에 포함되지 않는다.
+
+### 검증
+
+- frontend 폴더에서 npm test, npm run build, node release/prepare.mjs, node release/check-studio.mjs를 순서대로 실행한다. 마지막 검사는 임시 키와 모의 저장소만 사용한다.
+- Chrome에서 npm run test:e2e -- studio.spec.ts multistream.spec.ts를 실행한다. PLYT_SOAK=1 환경 변수를 지정하면 120초 버퍼가 교체되는지, 3개 스트림이 270초 동안 프레임을 보내고 연결 하나가 끊겨도 복구되는지 검사한다. 영상은 테스트 캔버스에서 생성하고 시그널링은 로컬에서 대체한다.
+- 별도 테스트 DB에 기본 스키마와 위 마이그레이션을 적용한 뒤 [test_studio.sql](supabase/test_studio.sql)을 실행한다. 빈 DB에서 일회용 계정으로 실행하며 마지막에 롤백한다.

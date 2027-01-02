@@ -33,7 +33,7 @@ export default createServer(async (req, res) => {
     for await (const part of req) {
       size += part.length;
       ensure(
-        size <= (url.pathname === "/cloud/110" ? 4050000 : 2100000),
+        size <= (["/cloud/110","/cloud/114"].includes(url.pathname) ? 4050000 : 2100000),
         "FILE_SIZE",
       );
       raw.push(part);

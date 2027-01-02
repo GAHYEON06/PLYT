@@ -4,6 +4,7 @@ import {
   client,
   origin,
   allowedOrigin,
+  relayConfig,
   authenticated,
   adapter,
   worker,
@@ -137,7 +138,7 @@ new WebSocketServer({ server, maxPayload: 64000, perMessageDeflate: false }).on(
         if (publisher && msg.drawing)
           await api.rpc(51, { liveId: live, streamId: sid, enabled: true });
         ready = true;
-        send({ kind: "ready", id: cid });
+        send({ kind: "ready", id: cid, ...relayConfig(userId) });
         return;
       }
       ensure(ready);

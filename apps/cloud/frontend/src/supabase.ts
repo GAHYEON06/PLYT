@@ -312,6 +312,11 @@ export function makeAdapter(
       if (res.error) throw res.error;
       return { authorizationUrl: origin + "/v1" };
     }
+    if (op===115) {
+      const result=await bridge(op,params);
+      return {...result,items:await Promise.all(result.items.map((v:Data)=>row(66,v,params)))};
+    }
+    if ([114,116].includes(op)) return bridge(op,body??{});
     if (op === 113)
       return bridge(op, {
         conversationId: params.conversationId ?? body?.conversationId,
@@ -379,7 +384,9 @@ export function makeAdapter(
       const result = await bridge(op, p);
       return { ...result, clip: await row(66, result.clip, p) };
     }
-    const x = await ([55, 57].includes(op) ? bridge(op, p) : rpc(op, p));
+    const x = op===66 && p.sort==="popular" && (gateway||import.meta.env?.VITE_DIRECT)
+      ? await bridge(118,p).catch(()=>rpc(op,p))
+      : await ([55, 57].includes(op) ? bridge(op, p) : rpc(op, p));
     if (op === 31)
       return {
         items: await Promise.all(x.map(message)),
@@ -440,6 +447,7 @@ export function makeAdapter(
             x.clips.map((v: Data) => row(11, v, p)),
           ),
           creatorLinks: {},
+          trending: gateway || !import.meta.env?.VITE_DIRECT ? [] : await bridge(116,{}).catch(()=>[]),
         };
       case 16:
       case 17:
