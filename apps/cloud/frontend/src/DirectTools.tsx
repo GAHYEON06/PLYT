@@ -4,10 +4,10 @@ import { cloudRequest } from "./supabase";
 import { useEffect, useRef, useState } from "react";
 import { talk } from "./direct";
 export function DirectTools({
-  streamId, video,
+  streamId, video, studioAvailable,
   host,
 }: {
-  streamId: string; video: HTMLVideoElement;
+  studioAvailable: boolean; streamId: string; video: HTMLVideoElement;
   host: boolean;
 }) {
   const [clip, setClip] = useState<Blob>(),
@@ -107,7 +107,7 @@ export function DirectTools({
   }
   return (
     <>
-      <ReplayStudio video={video} streamId={streamId} busy={active} />
+      <ReplayStudio studioAvailable={studioAvailable} video={video} streamId={streamId} busy={active} />
       {!host && (
         <button
           onClick={async () => {

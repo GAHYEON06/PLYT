@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { WebSocket } from "ws";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-const origin = "https://plyt-cloud-06.vercel.app",
+const origin = "https://plyt-iota.vercel.app",
   run = crypto.randomUUID().slice(0, 9);
 const db = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -61,7 +61,7 @@ async function account(i) {
   return accessToken;
 }
 async function connect(token, publish, liveId, streamId) {
-  const ws = new WebSocket("wss://plyt-cloud-06.vercel.app/api/ws", { origin });
+  const ws = new WebSocket("wss://plyt-iota.vercel.app/api/ws", { origin });
   sockets.push(ws);
   const next = () =>
     new Promise((resolve, reject) => {
@@ -93,7 +93,7 @@ try {
   await page.screenshot({ path: "test-results/online-login.png" });
   console.log(
     "web login and service worker",
-    await page.evaluate(async () => !!(await navigator.serviceWorker.ready)),
+    await page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())),
   );
   const a = await account(1),
     b = await account(2);
@@ -175,7 +175,7 @@ try {
       .first()
       .click();
     await tab
-      .locator(".channelRail button[title^='PLYT test']")
+      .locator(".sideDetail .sideItem:visible").filter({hasText:"PLYT test"})
       .first()
       .click();
   }
@@ -192,7 +192,7 @@ try {
   await publisher.getByText("클립 녹화", { exact: true }).first().waitFor();
   await watch.reload();
   await watch
-    .locator(".channelRail button[title^='PLYT test']")
+    .locator(".sideDetail .sideItem:visible").filter({hasText:"PLYT test"})
     .first()
     .click();
   await watch
@@ -210,6 +210,8 @@ try {
       .first()
       .evaluate((v) => [v.videoWidth, v.videoHeight, v.currentTime]),
   );
+  await watch.getByRole("button",{name:/되감기 [1-9]/}).first().waitFor();
+  await watch.locator(".liveChatTitle small").filter({hasText:"1명 시청 중"}).waitFor();
   await watch.screenshot({ path: "test-results/online-viewer.png" });
   await watch.getByText("클립 녹화", { exact: true }).first().click();
   await watch.waitForTimeout(1800);

@@ -79,7 +79,20 @@ export function adapter(db, redirect) {
     const user = (await db.auth.getSession()).data.session?.user;
     ensure(user, "SESSION_EXPIRED");
     const userId = user.id;
-    const studio = async (task, payload) => checked(await admin.rpc("plyt_studio", {task,actor_id:userId,p:payload}));
+    const studio = async (task, payload) => {
+      const response=await admin.rpc("plyt_studio",{task,actor_id:userId,p:payload});
+      if(response.error?.code==="PGRST202"){
+        if(task==="popular")return rpc(66,{...payload,sort:"popular"});
+        if(task==="games")return [];
+        if(task==="list" && op===115){
+          if(!p.liveId)return {items:[],studioAvailable:false};
+          const live=await rpc(35,{liveId:p.liveId});
+          const stream=live?.streams?.find(x=>x.id===payload.streamId);
+          return {items:[],publisher:stream?.actor,studioAvailable:false};
+        }
+      }
+      return checked(response);
+    };
     if (op === 118) return studio("popular",{limit:p.limit,cursor:p.cursor});
     if (op === 116) return studio("games",{});
     if (op === 115) {
@@ -90,7 +103,7 @@ export function adapter(db, redirect) {
         const url=new URL(approved);
         if(typeof approved==="string" && approved.startsWith("https://") && url.protocol==="https:"&&!url.username&&!url.password)creatorUrl=url.href;
       } catch {}
-      return {items:data.items,creatorUrl};
+      return {items:data.items,creatorUrl,studioAvailable:data.studioAvailable!==false};
     }
     if (op === 114) {
       ensure(p instanceof FormData,'INVALID_INPUT');

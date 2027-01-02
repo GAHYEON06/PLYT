@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { WebSocket } from "ws";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-const origin = "https://plyt-cloud-06.vercel.app",
+const origin = "https://plyt-iota.vercel.app",
   run = crypto.randomUUID().slice(0, 9);
 const db = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -61,7 +61,7 @@ async function account(i) {
   return accessToken;
 }
 async function connect(token, publish, liveId, streamId) {
-  const ws = new WebSocket("wss://plyt-cloud-06.vercel.app/api/ws", { origin });
+  const ws = new WebSocket("wss://plyt-iota.vercel.app/api/ws", { origin });
   sockets.push(ws);
   const next = () =>
     new Promise((resolve, reject) => {
@@ -158,7 +158,7 @@ try {
       .first()
       .click();
     await tab
-      .locator(".channelRail button[title^='PLYT test']")
+      .locator(".sideDetail .sideItem:visible").filter({hasText:"PLYT test"})
       .first()
       .click();
   }
@@ -175,7 +175,7 @@ try {
   await publisher.getByText("클립 녹화", { exact: true }).first().waitFor();
   await watch.reload();
   await watch
-    .locator(".channelRail button[title^='PLYT test']")
+    .locator(".sideDetail .sideItem:visible").filter({hasText:"PLYT test"})
     .first()
     .click();
   await watch
@@ -196,7 +196,7 @@ try {
 
   const active=(await call(a,'rooms/'+room)).liveId;
   const sid=(await call(a,'lives/'+active)).streams[0].streamId;
-  const mobile = new WebSocket("wss://plyt-cloud-06.vercel.app/api/ws");
+  const mobile = new WebSocket("wss://plyt-iota.vercel.app/api/ws");
   sockets.push(mobile);
   const seen=[];
   const sendPacket=(type,payload)=>mobile.send(JSON.stringify({type,payload}));

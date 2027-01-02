@@ -32,7 +32,7 @@ final class Peer: NSObject, RTCPeerConnectionDelegate {
     func mute(_ muted:Bool){voice?.isEnabled = !muted}
     func start() {
         guard !stopped else { return }
-        let task=URLSession.shared.webSocketTask(with:URL(string:"wss://plyt-cloud-06.vercel.app/api/ws")!)
+        let task=URLSession.shared.webSocketTask(with:URL(string:"wss://plyt-iota.vercel.app/api/ws")!)
         socket=task
         task.resume()
         send(["type":"open","token":token,"liveId":live,"streamId":stream,"publish":publishing,"drawing":publishing])

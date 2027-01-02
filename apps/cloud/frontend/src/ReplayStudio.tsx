@@ -4,9 +4,9 @@ import { useReplay } from "./replay";
 import { cloudRequest } from "./supabase";
 import "./studio.css";
 
-type Props = { video: HTMLVideoElement; streamId: string; busy: boolean };
+type Props = { video: HTMLVideoElement; streamId: string; studioAvailable?: boolean; busy: boolean };
 type CaptureVideo = HTMLVideoElement & { captureStream?: () => MediaStream };
-export function ReplayStudio({ video, streamId, busy }: Props) {
+export function ReplayStudio({ video, streamId, busy, studioAvailable=false }: Props) {
   const player = useRef<HTMLVideoElement>(null),
     pip = useRef<HTMLVideoElement>(null);
   const pinned = useRef(false),
@@ -207,13 +207,14 @@ export function ReplayStudio({ video, streamId, busy }: Props) {
     data.set("title", title.trim());
     data.set("visibility", visibility);
     try {
-      await cloudRequest(114, {}, data, {}, undefined);
+      if (!studioAvailable && visibility==="public") return;
+      await cloudRequest(studioAvailable?114:110, {}, data, {}, undefined);
       posted(true);
       window.dispatchEvent(new Event("plyt:posted"));
       note(
         visibility === "public"
           ? "커뮤니티에 게시했어요."
-          : "내 클립에 저장했어요.",
+          : studioAvailable ? "내 클립에 저장했어요." : "비공개 녹화에 저장했어요.",
       );
     } catch {
       note("서버에 저장하지 못했어요. 다운로드하거나 다시 시도해 주세요.");
@@ -392,10 +393,10 @@ export function ReplayStudio({ video, streamId, busy }: Props) {
                           </button>
                           <button
                             className="primary"
-                            disabled={working || !title.trim()}
+                            disabled={!studioAvailable || working || !title.trim()}
                             onClick={() => upload("public")}
                           >
-                            공개 게시
+                            {studioAvailable?"공개 게시":"공개 게시 준비 중"}
                           </button>
                         </>
                       )}

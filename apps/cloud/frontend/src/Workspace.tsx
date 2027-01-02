@@ -525,7 +525,7 @@ export function Workspace() {
     setBroadcast(undefined);expand(false);
     if(!cloud||!streamId||!import.meta.env.VITE_DIRECT)return;
     let active=true;
-    const refreshClips=()=>void cloudRequest(115,{streamId},undefined,{},undefined)
+    const refreshClips=()=>void cloudRequest(115,{streamId,liveId:l},undefined,{},undefined)
       .then(x=>{if(active)setBroadcast({...x,streamId})}).catch(()=>{});
     refreshClips();
     window.addEventListener("plyt:posted",refreshClips);
@@ -1369,6 +1369,9 @@ export function Workspace() {
           setChat((old) =>
             old.some((m) => m.messageId === p.messageId) ? old : [...old, p],
           );
+        if (type === "live.viewers" && Number.isInteger(p.count)) {
+          setLive(old=>old && old.liveId===p.liveId ? {...old,viewerCount:p.count} : old);
+        }
         if (type === "live.changed" && p.roomId === r) {
           serial++;
           const watch = p.streams?.find(
@@ -1630,6 +1633,12 @@ export function Workspace() {
       };
       const stopThis = stop.current;
       connecting(true);
+      if (cloud && !publish) {
+        void api(35, x).then(fresh => {
+          if (stop.current === stopThis)
+            setLive(old => old && old.liveId===fresh.liveId ? {...old, viewerCount:fresh.viewerCount} : old);
+        }).catch(()=>{});
+      }
       if (input)
         input.stream.getVideoTracks()[0].onended = () => {
           if (currentId.current !== chosen || stop.current !== stopThis) return;
@@ -4114,6 +4123,7 @@ export function Workspace() {
                                   <DirectTools
                                     key={streamId}
                                     streamId={streamId!}
+                                    studioAvailable={currentBroadcast?.studioAvailable===true}
                                     host={!!source}
                                     video={video.current}
                                   />

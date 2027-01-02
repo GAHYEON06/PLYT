@@ -259,3 +259,5 @@
   .v12.wire .detailShade .captureOptions button {min-height:78px;font-size:12px}
   .v12.wire .detailShade .publishWire {grid-template-columns:1fr}
 }
+
+.wire .roomgridwire:not(.idlewire) .stage12:has(.studioLiveBadge)::after { content:none; }

@@ -180,7 +180,7 @@ struct Panels:View{
         TextField("대화방 또는 친구 초대 링크",text:$input).entry().keyboardType(.URL)
         Button("초대 수락"){
             save{
-                guard let url=URL(string:input.clean),url.scheme=="https",url.host=="plyt-cloud-06.vercel.app",
+                guard let url=URL(string:input.clean),url.scheme=="https",url.host=="plyt-iota.vercel.app",
                       let fragment=url.fragment,let pos=fragment.firstIndex(of:"=") else{throw Issue("PLYT 초대 링크를 확인하세요.")}
                 let key=String(fragment[..<pos]),token=String(fragment[fragment.index(after:pos)...])
                 guard ["invite","friend"].contains(key),!token.isEmpty else{throw Issue("올바른 초대 링크를 입력해 주세요.")}

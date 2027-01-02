@@ -265,7 +265,7 @@ class MainActivity: Activity() {
      return dialog.present()
  }
  fun openPolicy(path:String){
-     val url="https://plyt-cloud-06.vercel.app/"+path
+     val url="https://plyt-iota.vercel.app/"+path
      runCatching { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url))) }
        .onFailure { msg("브라우저에서 열어 주세요 · "+url) }
  }

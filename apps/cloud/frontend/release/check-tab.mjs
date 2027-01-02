@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { WebSocket } from "ws";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-const origin = "https://plyt-cloud-06.vercel.app",
+const origin = "https://plyt-iota.vercel.app",
   run = crypto.randomUUID().slice(0, 9);
 const db = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -131,7 +131,7 @@ try {
       .first()
       .click();
     await tab
-      .locator(".channelRail button[title^='PLYT test']")
+      .locator(".sideDetail .sideItem:visible").filter({hasText:"PLYT test"})
       .first()
       .click();
   }
@@ -162,7 +162,7 @@ try {
   console.log("real tab capture", surface);
   await watch.reload();
   await watch
-    .locator(".channelRail button[title^='PLYT test']")
+    .locator(".sideDetail .sideItem:visible").filter({hasText:"PLYT test"})
     .first()
     .click();
   await watch
@@ -183,7 +183,7 @@ try {
 
   const active = (await call(a, "rooms/" + room)).liveId;
   const sid = (await call(a, "lives/" + active)).streams[0].streamId;
-  const mobile = new WebSocket("wss://plyt-cloud-06.vercel.app/api/ws");
+  const mobile = new WebSocket("wss://plyt-iota.vercel.app/api/ws");
   sockets.push(mobile);
   const seen = [];
   const sendPacket = (type, payload) =>
@@ -279,7 +279,7 @@ try {
   assert.equal((await received("drawing.cleared")).streamId, sid);
   console.log("clear OK");
 
-  const sender = new WebSocket("wss://plyt-cloud-06.vercel.app/api/ws");
+  const sender = new WebSocket("wss://plyt-iota.vercel.app/api/ws");
   sockets.push(sender);
   await new Promise((resolve, reject) => {
     const timeout = setTimeout(

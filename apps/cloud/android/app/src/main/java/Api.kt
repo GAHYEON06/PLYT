@@ -21,7 +21,7 @@ fun J.rows(k:String="items"):List<J>{val a=optJSONArray(k)?:return emptyList();r
 fun uuid()=UUID.randomUUID().toString()
 class Api(context:Context){
  val prefs=context.getSharedPreferences(if(BuildConfig.BUILD_TYPE=="internetQA")"instrumentation-only" else "online-v1",0)
- val online=if(BuildConfig.DIRECT)"https://plyt-cloud-06.vercel.app" else "http://127.0.0.1:18414"
+ val online=if(BuildConfig.DIRECT)"https://plyt-iota.vercel.app" else "http://127.0.0.1:18414"
  val origin=online
  val http=OkHttpClient.Builder().pingInterval(20,TimeUnit.SECONDS).followRedirects(false).retryOnConnectionFailure(false).readTimeout(35,TimeUnit.SECONDS).connectTimeout(6,TimeUnit.SECONDS).build()
  private val routes=J(context.assets.open("routes.json").bufferedReader().use{it.readText()})

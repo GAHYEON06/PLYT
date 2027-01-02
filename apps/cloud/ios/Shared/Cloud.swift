@@ -13,7 +13,7 @@ struct Issue: LocalizedError {
     var errorDescription: String? { message }
 }
 enum Cloud {
-    static let origin = "https://plyt-cloud-06.vercel.app"
+    static let origin = "https://plyt-iota.vercel.app"
     static var handoff: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.plyt.mobile.cloud")?.appendingPathComponent("live.json")
     }

@@ -54,7 +54,7 @@ import Foundation
         #endif
         guard !sid.isEmpty, !room.isEmpty else { return }
         while !Task.isCancelled {
-            let ws = URLSession.shared.webSocketTask(with: URL(string:"wss://plyt-cloud-06.vercel.app/api/ws")!)
+            let ws = URLSession.shared.webSocketTask(with: URL(string:"wss://plyt-iota.vercel.app/api/ws")!)
             socket = ws
             ws.resume()
             await withTaskCancellationHandler(operation: {

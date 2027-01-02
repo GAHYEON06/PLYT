@@ -1,3 +1,7 @@
+## main 운영 주소
+
+웹과 앱의 운영 주소는 https://plyt-iota.vercel.app/v1 이다. Vercel 프로젝트 plyt의 Production 환경에 PLYT_ORIGIN=https://plyt-iota.vercel.app 을 지정한다. 아래 plyt-cloud-06은 별도 구버전 배포다. 새 도메인 로그인 복귀 주소도 Supabase Auth 허용 목록에 추가해야 한다. 편집용 DB 함수가 없는 환경에서는 비공개 녹화로 저장하고 공개 게시 버튼을 비활성화한다.
+
 # PLYT Online 시험 배포
 
 [웹앱](https://plyt-cloud-06.vercel.app/v1) · [상태 확인](https://plyt-cloud-06.vercel.app/online) · [비공개 iOS 저장소](https://github.com/GAHYEON06/PLYT-iOS-Cloud)
