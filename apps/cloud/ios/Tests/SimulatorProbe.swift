@@ -234,7 +234,7 @@ enum SimulatorProbe {
     }
     static func respond(to req: URLRequest) throws -> (Data, URLResponse) {
         let url = req.url!
-        precondition(url.host == "plyt-cloud-06.vercel.app" && !req.httpShouldHandleCookies)
+        precondition(url.host == "plyt-iota.vercel.app" && !req.httpShouldHandleCookies)
         let json = try req.httpBody.map { try JSONSerialization.jsonObject(with: $0) as! JSON } ?? [:]
         var headers = ["Content-Type":"application/json"]
         var data: JSON = [:]
