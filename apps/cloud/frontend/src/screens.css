@@ -1437,3 +1437,63 @@
 .v12.wire .idlewire .composer button[aria-label="첨부"]:hover {
   background: #343944;
 }
+
+@media (min-width: 1000px) {
+  .v12.wire .wirehome .livewire .bywire {
+    right: 14px;
+    z-index: 1;
+    text-shadow: 0 1px 4px #0009;
+  }
+  .wirehome .livewire .coverwire:has(img)::after {
+    content: "";
+    position: absolute;
+    inset: 40% 0 0;
+    background: linear-gradient(transparent, #101116dc);
+  }
+  .wirehome .livewire .bywire :is(b, small) {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wirehome .livewire .bywire small { margin-top: 4px; }
+  .v12.wire .roomgridwire:not(.idlewire) .liveChatTitle {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr auto 1fr;
+    margin: 0 0 16px;
+    height: 52px;
+    border-bottom: 1px solid #343944;
+    font-size: 16px;
+  }
+  .liveChatTitle::before { content: ""; }
+  .v12.wire .liveChatTitle small {
+    justify-self: end;
+    font-size: 12px;
+    font-weight: 400;
+    color: #a6adbc;
+  }
+}
+.liveRoomLabel::before {
+  content: "";
+  display: inline-block;
+  margin: 0 5px 0 8px;
+  width: 12px;
+  height: 10px;
+  background: var(--yellow);
+  border-radius: 5px 5px 5px 0;
+}
+.v12.wire .actionsWire > button:has(.wi) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.v12.wire .actionsWire > button .wi { width: 18px; height: 18px; }
+.v12.wire .actionsWire > .clipAction { background: var(--yellow); color: #101116; }
+@media (hover: none) {
+  .wire .gameArt > div { opacity: 1; }
+}

@@ -41,12 +41,12 @@ for (const width of [1280, 375]) {
       .poll(() => page.evaluate(() => navigator.clipboard.readText()))
       .toBe("테스트#0042");
     const sidebar = page.locator(".channels");
-    const rail = sidebar.locator(".channelRail");
+    const detail = sidebar.locator(".sideDetail");
     const homeBounds = await sidebar.boundingBox();
     const checkSidebar = async () => {
       if (width < 851) return;
-      await expect(rail.getByLabel("홈으로")).toBeInViewport();
-      await expect(rail.getByLabel("그룹 대화방 만들기")).toBeInViewport();
+      await expect(page.locator(".topwire").getByRole("button", { name: "홈", exact: true })).toBeInViewport();
+      await expect(detail.getByLabel("그룹 대화방 만들기")).toBeInViewport();
       expect(await sidebar.boundingBox()).toEqual(homeBounds);
     };
     await page.reload();
@@ -222,11 +222,13 @@ for (const width of [1440, 375]) {
     const row = feed.locator(".friendRow").filter({ hasText: peer.name });
     await row.getByRole("button", { name: "친구 메뉴" }).click();
     await expect(page.getByRole("menu")).toBeVisible();
-    await page.getByRole("menu").getByText("메시지 보내기").click();
+    await expect(page.getByRole("menu").getByLabel("친구에게 메시지 보내기")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await row.getByRole("button", { name: "DM", exact: true }).click();
     const dm = page.locator(".directDM");
     await expect(dm.locator(".msg")).toHaveCount(2);
     if (width >= 851)
-      await expect(page.locator(".channelRail")).toBeInViewport();
+      await expect(page.locator(".channels .sideDetail")).toBeInViewport();
     await expect(dm.locator(".dmDate, .msg .facewire")).toHaveCount(0);
     await dm.getByLabel("이모지").click();
     await dm.getByText("😀").click();

@@ -973,6 +973,12 @@ export function Workspace() {
     setFriends([...f.items].sort((a,b) => friendRank(a) - friendRank(b)));
     setHome({
       ...a,
+      liveRooms: {
+        ...Object.fromEntries((a.recentRooms ?? [])
+          .filter((room: Data) => room.roomId && room.title && !room.peer)
+          .map((room: Data) => [room.roomId, room.title])),
+        ...a.liveRooms,
+      },
       unreadCount: a.unreadCount ?? (view === "알림" ? b : unread)?.items?.length ?? 0,
       recentRooms: a.recentRooms ?? [],
     });
@@ -1794,7 +1800,7 @@ export function Workspace() {
           ? "chat"
           : !room && ["홈", "알림"].includes(view)
             ? "home"
-            : undefined
+            : inFriends ? "friends" : undefined
       }
       className={uid ? "v12 wire signedwire" + (inFriends ? " socialWire" : "") : "v12 wire"}
     >
@@ -1960,7 +1966,10 @@ export function Workspace() {
                     <Icon name="more" />
                   </button>
                 </div>
-                <h3>채팅</h3>
+                <h3 className="liveChatTitle">
+                        채팅
+                        {l && live?.viewerCount != null && <small>{live.viewerCount}명 시청 중</small>}
+                      </h3>
                 <button
                   className="channelLink"
                   aria-current={!liveNow.length ? "page" : undefined}
@@ -4003,7 +4012,7 @@ export function Workspace() {
                                         )
                                       }
                                     >
-                                      미션
+                                      <Icon name="target" /> 미션
                                     </button>
                                   )}
                                   {!host && (
@@ -4017,7 +4026,7 @@ export function Workspace() {
                                           )
                                         }
                                       >
-                                        후원
+                                        <Icon name="gift" /> 후원
                                       </button>
 
                                       <button
@@ -4033,7 +4042,7 @@ export function Workspace() {
                                           setDrawingMenu(!drawingMenu);
                                         }}
                                       >
-                                        그리기
+                                        <Icon name="pen" /> 그리기
                                       </button>
                                     </>
                                   )}
@@ -4105,7 +4114,7 @@ export function Workspace() {
                                 ))}
                               {!import.meta.env.VITE_DIRECT &&
                                 !edit &&
-                                btn("클립 만들기", async () => {
+                                <button className="accent clipAction" onClick={() => run(async () => {
                                   const requestId = ++editRequest.current;
                                   const snapshot = await api(53, L, undefined, {
                                     streamId,
@@ -4119,7 +4128,7 @@ export function Workspace() {
                                   }
                                   setReplay(false);
                                   setEdit(snapshot);
-                                })}
+                                })}><Icon name="cut" /> 클립 생성</button>}
 
                               {!edit &&
                                 !replay &&

@@ -9,6 +9,10 @@ import closeIcon from "./plyt-icons/21213-X.svg";
 import { useEffect, useState, type ReactNode } from "react";
 import { request as api, type Data } from "./v12";
 const paths = {
+  target: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M18 12a6 6 0 1 1-12 0 6 6 0 1 1 12 0M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  gift: "M2 8h20v4H2zM4 12v9h16v-9M12 8v13M12 8C0 8 7-5 12 8C17-5 24 8 12 8Z",
+  pen: "M3 21l5-1L21 7l-4-4L4 16zM14 6l4 4",
+  cut: "M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 8l13 13M8 16L21 3",
   smile: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9h.1M15 9h.1",
   send: "M22 2 15 22l-4-9-9-4Z M11 13 22 2",
   pin: "M14 3l7 7-4 1-5 5v4l-8-8h4l5-5zM9 15l-6 6",
@@ -682,7 +686,10 @@ export function WireHome({
               <div>
                 <b>{x.title}</b>
                 <small>
-                  {x.publisher.name} · {x.gameName} {home.liveRooms?.[x.roomId]}
+                  {[x.publisher.name, x.gameName].filter(Boolean).join(" · ")}
+                  {home.liveRooms?.[x.roomId] && (
+                    <span className="liveRoomLabel">{home.liveRooms[x.roomId]}</span>
+                  )}
                 </small>
               </div>
             </div>
@@ -697,7 +704,7 @@ export function WireHome({
       </div>
       <div className="popularHead">
         <h2>인기 클립</h2>
-        <button onClick={() => go("최신")}>더 보기 ›</button>
+        <button onClick={() => go("최신")}>더 보기</button>
       </div>
       {popular}
       {games.length > 0 && (

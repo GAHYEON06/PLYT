@@ -1,3 +1,4 @@
+import { Icon } from "./Wire";
 import { cloudRequest } from "./supabase";
 import { useEffect, useRef, useState } from "react";
 import { talk } from "./direct";
@@ -124,7 +125,7 @@ export function DirectTools({
           {speaking ? "마이크 끄기" : "방송자에게 말하기"}
         </button>
       )}
-      <button onClick={save}>{active ? "녹화 종료" : "클립 녹화"}</button>
+      <button className="accent clipAction" onClick={save}><Icon name="cut" /> {active ? "녹화 종료" : "클립 녹화"}</button>
       {clip && (
         <button disabled={uploading} onClick={upload}>
           {uploading ? "저장 중" : "비공개로 저장"}
